@@ -2996,7 +2996,7 @@ async function main(): Promise<void> {
     await seedPlatformOwner(prisma, roleIdByName.get("PLATFORM_OWNER")!, passwordHash);
     await seedSecondClient(prisma, roleIdByName, passwordHash);
 
-    // Real-looking people for trying the product: Rangrekha Institute of Design
+    // Real-looking people for trying the product: Vijay Design Studio (VDS)
     // (1 admin, 2 coordinators, 4 mentors, 20 students, each with their own data).
     // eslint-disable-next-line no-console -- seed script CLI output
     console.log(await seedPeople(prisma, roleIdByName, passwordHash));

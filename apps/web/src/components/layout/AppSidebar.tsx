@@ -4,10 +4,10 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@examora/auth-client";
-import type { LicenceModuleKey, PermissionCode, RoleName } from "@examora/types";
+import type { LicenceModuleKey, PermissionCode } from "@examora/types";
 import { ChevronDown, ExternalLink, MoreHorizontal } from "lucide-react";
 import { cn } from "@examora/ui";
-import { AppLogo } from "@/components/common/AppLogo";
+import { ClientBrand, PoweredByExamora } from "@/components/common/ClientBrand";
 import { MENU_GROUPS, STUDENT_MENU_GROUPS, type MenuItem, type MenuSubItem } from "@/config/menu";
 import { useSidebar } from "@/context/SidebarContext";
 import { STUDENT_HOME, isStudentView } from "@/lib/student-view";
@@ -17,19 +17,6 @@ function matches(pathname: string | null, path: string, exact?: boolean): boolea
   if (exact) return pathname === path;
   return pathname === path || pathname.startsWith(`${path}/`);
 }
-
-const ROLE_LABELS: Record<RoleName, string> = {
-  ADMINISTRATOR: "Admin",
-  MENTOR: "Mentor",
-  REVIEWER: "Reviewer",
-  GUARDIAN: "Guardian",
-  STUDENT: "Student",
-  PLATFORM_OWNER: "Platform owner",
-  COORDINATOR: "Coordinator",
-};
-
-/** Highest-privilege role first, so the footer strip reads e.g. "Admin Dashboard". */
-const ROLE_PRIORITY: RoleName[] = ["ADMINISTRATOR", "MENTOR", "REVIEWER", "GUARDIAN", "STUDENT"];
 
 /**
  * TMS `layout/AppSidebar.vue` — fixed rail that collapses to icons,
@@ -57,9 +44,6 @@ export function AppSidebar() {
   const licensed = user?.client?.modules;
   const hasModule = (key?: LicenceModuleKey) => !key || !licensed || licensed.includes(key);
   const lacksModule = (key?: LicenceModuleKey) => !key || (!!licensed && !licensed.includes(key));
-
-  const role = ROLE_PRIORITY.find((r) => user?.roles.includes(r));
-  const roleLabel = role ? ROLE_LABELS[role] : null;
 
   function visibleSubItems(item: MenuItem): MenuSubItem[] {
     return (item.subItems ?? []).filter(
@@ -120,8 +104,8 @@ export function AppSidebar() {
       <div
         className={cn("hidden py-6 lg:flex", showLabels ? "justify-start px-2" : "justify-center")}
       >
-        <Link href={student ? STUDENT_HOME : "/dashboard"} aria-label="Examora home">
-          <AppLogo variant={showLabels ? "full" : "icon"} />
+        <Link href={student ? STUDENT_HOME : "/dashboard"} aria-label="Home" className="min-w-0">
+          <ClientBrand variant={showLabels ? "full" : "icon"} />
         </Link>
       </div>
 
@@ -292,11 +276,9 @@ export function AppSidebar() {
         </nav>
       </div>
 
-      {showLabels && roleLabel ? (
-        <div className="absolute inset-x-0 bottom-0 flex items-center justify-center bg-primary-600/90 p-3 text-sm text-white">
-          {roleLabel} Dashboard
-        </div>
-      ) : null}
+      <div className="absolute inset-x-0 bottom-0 border-t border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+        <PoweredByExamora compact={!showLabels} />
+      </div>
     </aside>
   );
 }

@@ -2,7 +2,7 @@
  * A realistic institute to try the product with real-looking people
  * (local development only; never runs in production).
  *
- * The demo client is presented as "Rangrekha Institute of Design", with its
+ * The demo client is presented as "Vijay Design Studio" (VDS), with its
  * head office in Pune and a second centre in Nashik:
  *
  * - 1 admin (both centres), 2 coordinators (one per centre), 4 mentors
@@ -22,8 +22,10 @@ import { deterministicUuid } from "./seed-id.js";
 
 const sid = (label: string) => deterministicUuid("examora-people", label);
 
-export const PEOPLE_DOMAIN = "rangrekha.test";
-export const INSTITUTE_NAME = "Rangrekha Institute of Design";
+export const PEOPLE_DOMAIN = "vds.test";
+export const INSTITUTE_NAME = "Vijay Design Studio";
+/** Where these accounts lived before the client was renamed (moved, not duplicated). */
+const OLD_DOMAINS = ["rangrekha.test"];
 const PUNE = DEMO_INSTITUTE_ID;
 const NASHIK = sid("institute:nashik");
 
@@ -581,6 +583,12 @@ export async function seedPeople(
   // ---- accounts
   const idOf = new Map<string, string>();
   for (const p of PEOPLE) {
+    for (const old of OLD_DOMAINS) {
+      await prisma.user.updateMany({
+        where: { email: `${p.key}@${old}` },
+        data: { email: emailOf(p) },
+      });
+    }
     const joined = p.persona ? daysAgo(p.persona.joined) : daysAgo(200);
     const user = await prisma.user.upsert({
       where: { email: emailOf(p) },

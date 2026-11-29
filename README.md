@@ -68,57 +68,57 @@ password:**
 
 > Password: **`a-strong-password-123`**
 
-They belong to a sample institute, **Rangrekha Institute of Design**, with two centres: **Pune –
+They belong to a sample institute, **Vijay Design Studio (VDS)**, with two centres: **Pune –
 Deccan Gymkhana** (head office) and **Nashik – College Road**. Every student has their own
 history — lessons done, test scores, daily-quiz streak, attendance and XP — so dashboards and
 reports look different for each.
 
 **Admin** — runs both centres
 
-| Name           | Email                           | Log in as |
-| -------------- | ------------------------------- | --------- |
-| Meera Kulkarni | `meera.kulkarni@rangrekha.test` | Admin     |
+| Name           | Email                     | Log in as |
+| -------------- | ------------------------- | --------- |
+| Meera Kulkarni | `meera.kulkarni@vds.test` | Admin     |
 
 **Coordinators** — batches, timetable, attendance, notices and admissions for their centre
 
-| Name            | Email                            | Centre |
-| --------------- | -------------------------------- | ------ |
-| Rohan Deshpande | `rohan.deshpande@rangrekha.test` | Pune   |
-| Sneha Patil     | `sneha.patil@rangrekha.test`     | Nashik |
+| Name            | Email                      | Centre |
+| --------------- | -------------------------- | ------ |
+| Rohan Deshpande | `rohan.deshpande@vds.test` | Pune   |
+| Sneha Patil     | `sneha.patil@vds.test`     | Nashik |
 
 **Mentors**
 
-| Name         | Email                         | Centre | Batch                               |
-| ------------ | ----------------------------- | ------ | ----------------------------------- |
-| Ananya Iyer  | `ananya.iyer@rangrekha.test`  | Pune   | NID 2027 – Weekend (Pune)           |
-| Kabir Mehta  | `kabir.mehta@rangrekha.test`  | Pune   | NIFT 2027 – Evening (Pune)          |
-| Farah Sheikh | `farah.sheikh@rangrekha.test` | Nashik | UCEED 2027 – Weekend (Nashik)       |
-| Vikram Joshi | `vikram.joshi@rangrekha.test` | Nashik | NID 2027 – Evening (Nashik, online) |
+| Name         | Email                   | Centre | Batch                               |
+| ------------ | ----------------------- | ------ | ----------------------------------- |
+| Ananya Iyer  | `ananya.iyer@vds.test`  | Pune   | NID 2027 – Weekend (Pune)           |
+| Kabir Mehta  | `kabir.mehta@vds.test`  | Pune   | NIFT 2027 – Evening (Pune)          |
+| Farah Sheikh | `farah.sheikh@vds.test` | Nashik | UCEED 2027 – Weekend (Nashik)       |
+| Vikram Joshi | `vikram.joshi@vds.test` | Nashik | NID 2027 – Evening (Nashik, online) |
 
 **Students** (log in as Student)
 
-| Name           | Email                           | Batch                         | What their data looks like          |
-| -------------- | ------------------------------- | ----------------------------- | ----------------------------------- |
-| Aarav Shah     | `aarav.shah@rangrekha.test`     | NID 2027 – Weekend (Pune)     | Topper: high scores, never misses   |
-| Diya Nair      | `diya.nair@rangrekha.test`      | NID 2027 – Weekend (Pune)     | Steady and consistent               |
-| Ishaan Rao     | `ishaan.rao@rangrekha.test`     | NID 2027 – Weekend (Pune)     | Average                             |
-| Kavya Menon    | `kavya.menon@rangrekha.test`    | NID 2027 – Weekend (Pune)     | Struggling with tests               |
-| Arjun Bhat     | `arjun.bhat@rangrekha.test`     | NID 2027 – Weekend (Pune)     | At risk: stopped coming 3 weeks ago |
-| Saanvi Gupta   | `saanvi.gupta@rangrekha.test`   | NID 2027 – Weekend (Pune)     | Joined last week                    |
-| Vihaan Reddy   | `vihaan.reddy@rangrekha.test`   | NIFT 2027 – Evening (Pune)    | Steady                              |
-| Myra Kapoor    | `myra.kapoor@rangrekha.test`    | NIFT 2027 – Evening (Pune)    | Topper                              |
-| Advait Joshi   | `advait.joshi@rangrekha.test`   | NIFT 2027 – Evening (Pune)    | Average                             |
-| Tara Fernandes | `tara.fernandes@rangrekha.test` | NIFT 2027 – Evening (Pune)    | Average                             |
-| Neil Kulkarni  | `neil.kulkarni@rangrekha.test`  | NIFT 2027 – Evening (Pune)    | Struggling                          |
-| Zara Khan      | `zara.khan@rangrekha.test`      | NIFT 2027 – Evening (Pune)    | Steady                              |
-| Reyansh Pawar  | `reyansh.pawar@rangrekha.test`  | UCEED 2027 – Weekend (Nashik) | Topper                              |
-| Anika Jadhav   | `anika.jadhav@rangrekha.test`   | UCEED 2027 – Weekend (Nashik) | Average                             |
-| Om Shinde      | `om.shinde@rangrekha.test`      | UCEED 2027 – Weekend (Nashik) | Struggling                          |
-| Riya Chavan    | `riya.chavan@rangrekha.test`    | UCEED 2027 – Weekend (Nashik) | Steady                              |
-| Yash More      | `yash.more@rangrekha.test`      | NID 2027 – Evening (Nashik)   | Average                             |
-| Ira Bhosale    | `ira.bhosale@rangrekha.test`    | NID 2027 – Evening (Nashik)   | Steady                              |
-| Aditya Wagh    | `aditya.wagh@rangrekha.test`    | NID 2027 – Evening (Nashik)   | At risk                             |
-| Navya Gaikwad  | `navya.gaikwad@rangrekha.test`  | NID 2027 – Evening (Nashik)   | Joined last week                    |
+| Name           | Email                     | Batch                         | What their data looks like          |
+| -------------- | ------------------------- | ----------------------------- | ----------------------------------- |
+| Aarav Shah     | `aarav.shah@vds.test`     | NID 2027 – Weekend (Pune)     | Topper: high scores, never misses   |
+| Diya Nair      | `diya.nair@vds.test`      | NID 2027 – Weekend (Pune)     | Steady and consistent               |
+| Ishaan Rao     | `ishaan.rao@vds.test`     | NID 2027 – Weekend (Pune)     | Average                             |
+| Kavya Menon    | `kavya.menon@vds.test`    | NID 2027 – Weekend (Pune)     | Struggling with tests               |
+| Arjun Bhat     | `arjun.bhat@vds.test`     | NID 2027 – Weekend (Pune)     | At risk: stopped coming 3 weeks ago |
+| Saanvi Gupta   | `saanvi.gupta@vds.test`   | NID 2027 – Weekend (Pune)     | Joined last week                    |
+| Vihaan Reddy   | `vihaan.reddy@vds.test`   | NIFT 2027 – Evening (Pune)    | Steady                              |
+| Myra Kapoor    | `myra.kapoor@vds.test`    | NIFT 2027 – Evening (Pune)    | Topper                              |
+| Advait Joshi   | `advait.joshi@vds.test`   | NIFT 2027 – Evening (Pune)    | Average                             |
+| Tara Fernandes | `tara.fernandes@vds.test` | NIFT 2027 – Evening (Pune)    | Average                             |
+| Neil Kulkarni  | `neil.kulkarni@vds.test`  | NIFT 2027 – Evening (Pune)    | Struggling                          |
+| Zara Khan      | `zara.khan@vds.test`      | NIFT 2027 – Evening (Pune)    | Steady                              |
+| Reyansh Pawar  | `reyansh.pawar@vds.test`  | UCEED 2027 – Weekend (Nashik) | Topper                              |
+| Anika Jadhav   | `anika.jadhav@vds.test`   | UCEED 2027 – Weekend (Nashik) | Average                             |
+| Om Shinde      | `om.shinde@vds.test`      | UCEED 2027 – Weekend (Nashik) | Struggling                          |
+| Riya Chavan    | `riya.chavan@vds.test`    | UCEED 2027 – Weekend (Nashik) | Steady                              |
+| Yash More      | `yash.more@vds.test`      | NID 2027 – Evening (Nashik)   | Average                             |
+| Ira Bhosale    | `ira.bhosale@vds.test`    | NID 2027 – Evening (Nashik)   | Steady                              |
+| Aditya Wagh    | `aditya.wagh@vds.test`    | NID 2027 – Evening (Nashik)   | At risk                             |
+| Navya Gaikwad  | `navya.gaikwad@vds.test`  | NID 2027 – Evening (Nashik)   | Joined last week                    |
 
 **Examora team (platform owner)** — `owner@examora.test`, signs in at http://localhost:3002/login.
 Manages clients, plans and licences only.
