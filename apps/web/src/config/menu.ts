@@ -1,6 +1,7 @@
 import type { LicenceModuleKey, PermissionCode } from "@examora/types";
 import {
   BarChart3,
+  Bell,
   BookOpen,
   Brush,
   CalendarCheck,
@@ -120,6 +121,22 @@ export const MENU_GROUPS: MenuGroup[] = [
   {
     title: "Others",
     items: [
+      { name: "Settings", icon: Settings, path: "/profile" },
+      { name: "Help", icon: HelpCircle, path: "/faq" },
+    ],
+  },
+];
+
+/** A parent's menu (phase 7, ADR-0030): their children, and their account. */
+export const PARENT_MENU_GROUPS: MenuGroup[] = [
+  {
+    title: "Family",
+    items: [{ name: "My children", icon: Users, path: "/parent", permission: "parent:access" }],
+  },
+  {
+    title: "Me",
+    items: [
+      { name: "Notifications", icon: Bell, path: "/notifications" },
       { name: "Settings", icon: Settings, path: "/profile" },
       { name: "Help", icon: HelpCircle, path: "/faq" },
     ],

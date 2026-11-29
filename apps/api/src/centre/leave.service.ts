@@ -10,6 +10,7 @@ import type { LeaveInput, LeaveStatus, LeaveType, LeaveView } from "@examora/typ
 import { AuditService } from "../audit/audit.service";
 import { addDays, isoDay, parseDay, todayIndia } from "../mentor-desk/desk-util";
 import { NotificationsService } from "../notifications/notifications.service";
+import { GuardiansService } from "../guardians/guardians.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { CentreContext, nameOf } from "./centre-context";
 
@@ -30,6 +31,7 @@ const INCLUDE = {
     },
   },
   decidedBy: { select: { id: true, firstName: true, lastName: true, email: true } },
+  requestedBy: { select: { id: true, firstName: true, lastName: true, email: true } },
 } as const;
 
 type Row = Prisma.LeaveRequestGetPayload<{ include: typeof INCLUDE }>;
@@ -74,6 +76,7 @@ function view(r: Row): LeaveView {
     decisionNote: r.decisionNote,
     createdAt: r.createdAt.toISOString(),
     classesAffected: classesBetween(schedules, r.fromDate, r.toDate),
+    requestedBy: r.requestedBy ? { id: r.requestedBy.id, name: nameOf(r.requestedBy) } : null,
   };
 }
 
@@ -89,6 +92,7 @@ export class LeaveService {
     private readonly centre: CentreContext,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
+    private readonly guardians: GuardiansService,
   ) {}
 
   async mine(userId: string): Promise<LeaveView[]> {
@@ -101,7 +105,8 @@ export class LeaveService {
     return rows.map(view);
   }
 
-  async apply(userId: string, input: LeaveInput): Promise<LeaveView> {
+  /** `requestedById`: a parent asking for their child (phase 7). */
+  async apply(userId: string, input: LeaveInput, requestedById?: string): Promise<LeaveView> {
     const from = parseDay(input.fromDate);
     const to = parseDay(input.toDate);
     if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) {
@@ -138,6 +143,7 @@ export class LeaveService {
         fromDate: from,
         toDate: to,
         reason: input.reason.trim(),
+        requestedById: requestedById ?? null,
       },
       include: INCLUDE,
     });
@@ -145,7 +151,7 @@ export class LeaveService {
     await this.centre.tellCoordinators(instituteId, {
       eventType: "leave.requested",
       title: "Leave request",
-      body: `${nameOf(me)} asked for leave ${range(v)}${v.classesAffected ? ` (${v.classesAffected} classes)` : ""}.`,
+      body: `${v.requestedBy ? `${v.requestedBy.name} (parent) asked for leave for ${nameOf(me)}` : `${nameOf(me)} asked for leave`} ${range(v)}${v.classesAffected ? ` (${v.classesAffected} classes)` : ""}.`,
       data: { leaveId: row.id },
     });
     return v;
@@ -231,6 +237,13 @@ export class LeaveService {
       category: "centre",
       title: approve ? "Leave approved" : "Leave not approved",
       body: `Your leave ${range(v)} was ${approve ? "approved" : "not approved"}.${note?.trim() ? ` “${note.trim()}”` : ""}`,
+      data: { leaveId: id },
+    });
+    await this.guardians.tell(row.userId, {
+      eventType: approve ? "leave.approved" : "leave.rejected",
+      category: "centre",
+      title: approve ? "Leave approved" : "Leave not approved",
+      body: `Leave ${range(v)} was ${approve ? "approved" : "not approved"}.${note?.trim() ? ` “${note.trim()}”` : ""}`,
       data: { leaveId: id },
     });
     await this.audit.record({

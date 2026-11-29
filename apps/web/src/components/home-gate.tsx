@@ -5,9 +5,16 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@examora/auth-client";
 import type { AuthenticatedUser } from "@examora/types";
 import { ADMIN_ORIGIN } from "@/components/admin-dashboard/admin-links";
-import { STUDENT_HOME, isStudentView, usesStaffWorkspace } from "@/lib/student-view";
+import {
+  PARENT_HOME,
+  STUDENT_HOME,
+  isParentView,
+  isStudentView,
+  usesStaffWorkspace,
+} from "@/lib/student-view";
 
 function landingRouteFor(user: AuthenticatedUser): string {
+  if (isParentView(user)) return PARENT_HOME;
   if (user.permissions.includes("analytics:admin")) return "/admin";
   if (user.permissions.includes("mentor:workflow")) return "/mentor/dashboard";
   if (isStudentView(user)) return STUDENT_HOME;

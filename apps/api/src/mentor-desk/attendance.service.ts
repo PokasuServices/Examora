@@ -13,6 +13,7 @@ import {
   type MyAttendanceView,
   type SessionRoster,
 } from "@examora/types";
+import { GuardiansService } from "../guardians/guardians.service";
 import { PrismaService } from "../prisma/prisma.service";
 import type { RequestUser } from "../auth/types/request-user";
 import { StaffScopeService, type StaffScope } from "../staff/staff-scope.service";
@@ -76,6 +77,7 @@ export class AttendanceService {
     private readonly prisma: PrismaService,
     private readonly scope: StaffScopeService,
     private readonly excel: ExcelService,
+    private readonly guardians: GuardiansService,
   ) {}
 
   // ------------------------------------------------------------ sessions
@@ -272,6 +274,18 @@ export class AttendanceService {
         ? { ...r, status: "EXCUSED" as const, note: r.note?.trim() || "On approved leave" }
         : r,
     );
+    // Parents hear about a new absence (phase 7), not about re-saving one.
+    const before = new Map(
+      (
+        await this.prisma.attendanceRecord.findMany({
+          where: { sessionId, userId: { in: records.map((r) => r.userId) } },
+          select: { userId: true, status: true },
+        })
+      ).map((r) => [r.userId, r.status]),
+    );
+    const newlyAbsent = records
+      .filter((r) => r.status === "ABSENT" && before.get(r.userId) !== "ABSENT")
+      .map((r) => r.userId);
     await this.prisma.$transaction([
       ...records.map((r) =>
         this.prisma.attendanceRecord.upsert({
@@ -289,6 +303,21 @@ export class AttendanceService {
         },
       }),
     ]);
+    if (newlyAbsent.length) {
+      const day = s.date.toLocaleDateString("en-IN", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        timeZone: "UTC",
+      });
+      await this.guardians.tell(newlyAbsent, {
+        eventType: "attendance.absent",
+        category: "attendance",
+        title: "Absent from class",
+        body: `Marked absent from ${s.cohort.name} on ${day} (${s.start}–${s.end}). If this is a mistake, please contact the centre.`,
+        data: { sessionId },
+      });
+    }
     return this.roster(actor, sessionId);
   }
 

@@ -8,9 +8,15 @@ import type { LicenceModuleKey, PermissionCode } from "@examora/types";
 import { ChevronDown, ExternalLink, MoreHorizontal } from "lucide-react";
 import { cn } from "@examora/ui";
 import { ClientBrand, PoweredByExamora } from "@/components/common/ClientBrand";
-import { MENU_GROUPS, STUDENT_MENU_GROUPS, type MenuItem, type MenuSubItem } from "@/config/menu";
+import {
+  MENU_GROUPS,
+  PARENT_MENU_GROUPS,
+  STUDENT_MENU_GROUPS,
+  type MenuItem,
+  type MenuSubItem,
+} from "@/config/menu";
 import { useSidebar } from "@/context/SidebarContext";
-import { STUDENT_HOME, isStudentView } from "@/lib/student-view";
+import { PARENT_HOME, STUDENT_HOME, isParentView, isStudentView } from "@/lib/student-view";
 
 function matches(pathname: string | null, path: string, exact?: boolean): boolean {
   if (!pathname) return false;
@@ -76,7 +82,8 @@ export function AppSidebar() {
   }
 
   const student = isStudentView(user);
-  const groups = (student ? STUDENT_MENU_GROUPS : MENU_GROUPS)
+  const parent = isParentView(user);
+  const groups = (parent ? PARENT_MENU_GROUPS : student ? STUDENT_MENU_GROUPS : MENU_GROUPS)
     .filter((group) => hasAccess(group.permission))
     .map((group) => ({
       ...group,
@@ -104,7 +111,11 @@ export function AppSidebar() {
       <div
         className={cn("hidden py-6 lg:flex", showLabels ? "justify-start px-2" : "justify-center")}
       >
-        <Link href={student ? STUDENT_HOME : "/dashboard"} aria-label="Home" className="min-w-0">
+        <Link
+          href={parent ? PARENT_HOME : student ? STUDENT_HOME : "/dashboard"}
+          aria-label="Home"
+          className="min-w-0"
+        >
           <ClientBrand variant={showLabels ? "full" : "icon"} />
         </Link>
       </div>

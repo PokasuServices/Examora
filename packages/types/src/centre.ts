@@ -196,6 +196,8 @@ export interface LeaveView {
   createdAt: string;
   /** Classes the person would miss (students: their batches; mentors: batches they teach). */
   classesAffected: number;
+  /** A parent who asked on the person's behalf (phase 7). */
+  requestedBy: { id: string; name: string } | null;
 }
 
 export interface LeaveInput {
@@ -222,6 +224,8 @@ export interface NoticeInput {
     userIds?: string[];
     /** With "centre" or "batches": also the staff (mentors, coordinators). */
     includeStaff?: boolean;
+    /** Also the students' parents (phase 7). */
+    includeParents?: boolean;
     /** Head-office admins: the centre to write to (default: the head office)… */
     instituteId?: string;
     /** …or every centre. */

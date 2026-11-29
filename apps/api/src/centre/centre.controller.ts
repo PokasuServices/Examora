@@ -130,6 +130,7 @@ class AudienceDto {
   @IsOptional() @IsArray() @ArrayMaxSize(50) @IsUUID("4", { each: true }) cohortIds?: string[];
   @IsOptional() @IsArray() @ArrayMaxSize(500) @IsUUID("4", { each: true }) userIds?: string[];
   @IsOptional() @IsBoolean() includeStaff?: boolean;
+  @IsOptional() @IsBoolean() includeParents?: boolean;
   @IsOptional() @IsUUID("4") instituteId?: string;
   @IsOptional() @IsBoolean() allCentres?: boolean;
 }

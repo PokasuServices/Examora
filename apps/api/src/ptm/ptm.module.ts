@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { BullModule } from "@nestjs/bullmq";
 import { AuditModule } from "../audit/audit.module";
 import { CentreModule } from "../centre/centre.module";
+import { GuardiansModule } from "../guardians/guardians.module";
 import { NotificationModule } from "../notifications/notification.module";
 import { PtmBookingsService } from "./ptm-bookings.service";
 import { PtmEventsService } from "./ptm-events.service";
@@ -17,10 +18,12 @@ import { MyPtmController, PtmEventsController, PtmMeetingsController } from "./p
   imports: [
     AuditModule,
     CentreModule,
+    GuardiansModule,
     NotificationModule,
     BullModule.registerQueue({ name: PTM_REMINDER_QUEUE }),
   ],
   controllers: [PtmEventsController, PtmMeetingsController, MyPtmController],
   providers: [PtmEventsService, PtmBookingsService, PtmRemindersProcessor, PtmRemindersScheduler],
+  exports: [PtmBookingsService],
 })
 export class PtmModule {}

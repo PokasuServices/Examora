@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { runAsSystem, runWithTenant } from "@examora/tenancy";
 import { financialYear, type RoleName } from "@examora/types";
 import type { AuditService } from "../audit/audit.service";
+import type { GuardiansService } from "../guardians/guardians.service";
 import { CentreContext } from "../centre/centre-context";
 import type { NotificationsService } from "../notifications/notifications.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -21,10 +22,11 @@ describe("fees & payments (integration)", () => {
     },
   } as unknown as NotificationsService;
   const audit = { record: async () => undefined } as unknown as AuditService;
+  const guardians = { tell: async () => 0 } as unknown as GuardiansService;
   const ctx = new CentreContext(prisma, tenancy, notifications);
   const config = new FeeConfigService(prisma, ctx, audit);
   const accounts = new FeeAccountsService(prisma, ctx, config, audit);
-  const payments = new FeePaymentsService(prisma, ctx, config, notifications, audit);
+  const payments = new FeePaymentsService(prisma, ctx, config, notifications, audit, guardians);
 
   const tag = `fees-spec-${Date.now()}`;
   const clientId = randomUUID();

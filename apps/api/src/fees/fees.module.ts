@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { BullModule } from "@nestjs/bullmq";
 import { AuditModule } from "../audit/audit.module";
 import { CentreModule } from "../centre/centre.module";
+import { GuardiansModule } from "../guardians/guardians.module";
 import { NotificationModule } from "../notifications/notification.module";
 import { FeeAccountsService } from "./fee-accounts.service";
 import { FeeConfigService } from "./fee-config.service";
@@ -18,6 +19,7 @@ import { FeeConfigController, FeesController, MyFeesController } from "./fees.co
   imports: [
     AuditModule,
     CentreModule,
+    GuardiansModule,
     NotificationModule,
     BullModule.registerQueue({ name: FEE_REMINDER_QUEUE }),
   ],
@@ -29,6 +31,6 @@ import { FeeConfigController, FeesController, MyFeesController } from "./fees.co
     FeeRemindersProcessor,
     FeeRemindersScheduler,
   ],
-  exports: [FeeAccountsService],
+  exports: [FeeAccountsService, FeePaymentsService],
 })
 export class FeesModule {}

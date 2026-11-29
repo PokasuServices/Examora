@@ -154,6 +154,12 @@ export const PERMISSION_CODES = [
   "ptm:manage",
   "ptm:host",
   "ptm:book",
+  // Parents (phase 7, ADR-0030). `parent:access`: a parent's own children —
+  // attendance, results, fees, meetings and leave (GUARDIAN only);
+  // `parents:manage`: parent logins and linking them to students
+  // (coordinators and admins).
+  "parent:access",
+  "parents:manage",
 ] as const;
 
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
@@ -216,6 +222,19 @@ export const MENTOR_PERMISSION_CODES: PermissionCode[] = [
   "ptm:host",
 ];
 
+/**
+ * GUARDIAN (a parent): their own account, notifications and their children,
+ * read through `parent:access`. None of the student baseline (courses,
+ * quizzes, community, store): a parent isn't a learner.
+ */
+export const GUARDIAN_PERMISSION_CODES: PermissionCode[] = [
+  "profile:read:own",
+  "profile:update:own",
+  "sessions:manage:own",
+  "notification:read",
+  "parent:access",
+];
+
 /** Codes that belong to the Examora platform owner only, never to a client role. */
 export const PLATFORM_PERMISSION_CODES: PermissionCode[] = ["platform:manage"];
 
@@ -250,4 +269,5 @@ export const COORDINATOR_PERMISSION_CODES: PermissionCode[] = [
   "fees:collect",
   "ptm:manage",
   "ptm:host",
+  "parents:manage",
 ];

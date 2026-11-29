@@ -11,6 +11,7 @@ import type {
 import { AuditService } from "../audit/audit.service";
 import { CentreContext, nameOf } from "../centre/centre-context";
 import { NotificationsService } from "../notifications/notifications.service";
+import { GuardiansService } from "../guardians/guardians.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { EVENT_INCLUDE, eventView, invitedOf, roleWord, summaryView } from "./ptm-views";
 import {
@@ -33,6 +34,7 @@ export class PtmEventsService {
     private readonly ctx: CentreContext,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
+    private readonly guardians: GuardiansService,
   ) {}
 
   async load(id: string) {
@@ -302,6 +304,17 @@ export class PtmEventsService {
         channels: ["EMAIL"],
       });
     }
+    await this.guardians.tell(
+      invited.map((s) => s.id),
+      {
+        eventType: "ptm.invited",
+        category: "ptm",
+        title: `Parent–teacher meeting on ${dayLabel(e.date)}`,
+        body: `${e.title}, ${e.startTime}–${e.endTime}. Book a time to meet the mentors.`,
+        data: { eventId: id },
+        channels: ["EMAIL"],
+      },
+    );
     for (const h of e.hosts) {
       await this.notifications.enqueue({
         userId: h.userId,
@@ -335,6 +348,18 @@ export class PtmEventsService {
         ...e.slots.map((s) => s.studentId).filter((x): x is string => !!x),
         ...e.hosts.map((h) => h.userId),
       ]);
+      await this.guardians.tell(
+        e.slots.map((s) => s.studentId).filter((x): x is string => !!x),
+        {
+          eventType: "ptm.cancelled",
+          category: "ptm",
+          title: `PTM on ${dayLabel(e.date)} is cancelled`,
+          body: `${e.title}: ${reason.trim()}`,
+          data: { eventId: id },
+          channels: ["EMAIL"],
+          isTransactional: true,
+        },
+      );
       for (const userId of people) {
         await this.notifications.enqueue({
           userId,
@@ -378,6 +403,17 @@ export class PtmEventsService {
     const e = await this.load(id);
     if (e.status !== "PUBLISHED") throw new BadRequestException("Publish the meeting first");
     const view = eventView(e);
+    await this.guardians.tell(
+      view.notBooked.map((s) => s.id),
+      {
+        eventType: "ptm.book_reminder",
+        category: "ptm",
+        title: `Book a PTM slot for ${dayLabel(e.date)}`,
+        body: `${e.title}, ${e.startTime}–${e.endTime}. You haven't got a time yet.`,
+        data: { eventId: id },
+        channels: ["EMAIL"],
+      },
+    );
     for (const s of view.notBooked) {
       await this.notifications.enqueue({
         userId: s.id,

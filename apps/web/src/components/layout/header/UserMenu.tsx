@@ -17,10 +17,17 @@ import {
 } from "lucide-react";
 import { cn } from "@examora/ui";
 import { useClickOutside } from "@/hooks/useClickOutside";
-import { isStudentView } from "@/lib/student-view";
+import { isParentView, isStudentView } from "@/lib/student-view";
 
 const MENU_ITEMS: { href: string; icon: LucideIcon; text: string }[] = [
   { href: "/profile", icon: UserIcon, text: "Edit profile" },
+  { href: "/profile", icon: Settings, text: "Account settings" },
+  { href: "/faq", icon: CircleHelp, text: "Support" },
+];
+
+/** Parents (phase 7): their account, notifications and help. */
+const PARENT_MENU_ITEMS: { href: string; icon: LucideIcon; text: string }[] = [
+  { href: "/notifications", icon: Bell, text: "Notifications" },
   { href: "/profile", icon: Settings, text: "Account settings" },
   { href: "/faq", icon: CircleHelp, text: "Support" },
 ];
@@ -97,7 +104,12 @@ export function UserMenu() {
           </div>
 
           <ul className="flex flex-col gap-1 border-b border-neutral-200 pb-3 pt-4 dark:border-neutral-800">
-            {(isStudentView(user) ? STUDENT_MENU_ITEMS : MENU_ITEMS).map((item) => {
+            {(isParentView(user)
+              ? PARENT_MENU_ITEMS
+              : isStudentView(user)
+                ? STUDENT_MENU_ITEMS
+                : MENU_ITEMS
+            ).map((item) => {
               const Icon = item.icon;
               return (
                 <li key={item.text}>

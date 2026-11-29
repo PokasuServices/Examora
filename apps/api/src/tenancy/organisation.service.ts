@@ -319,6 +319,29 @@ export class OrganisationService {
       data: { instituteId },
     });
     await this.prisma.studentFee.updateMany({ where: open, data: { instituteId, cohortId: null } });
+    await this.moveParents(userIds);
+  }
+
+  /**
+   * Parents sit at their children's centre, or client-wide when the children
+   * are at different centres (phase 7, ADR-0030).
+   */
+  private async moveParents(studentIds: string[]) {
+    const links = await this.prisma.guardianLink.findMany({
+      where: { studentId: { in: studentIds } },
+      select: { guardianId: true },
+    });
+    for (const guardianId of new Set(links.map((l) => l.guardianId))) {
+      const kids = await this.prisma.guardianLink.findMany({
+        where: { guardianId },
+        select: { student: { select: { instituteId: true } } },
+      });
+      const centres = [...new Set(kids.map((k) => k.student.instituteId))];
+      await this.prisma.user.update({
+        where: { id: guardianId },
+        data: { instituteId: centres.length === 1 ? centres[0]! : null },
+      });
+    }
   }
 
   /**

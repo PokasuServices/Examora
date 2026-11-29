@@ -557,6 +557,11 @@ model User {
   ptmSlotsHosted            PtmSlot[]              @relation("PtmSlotHost")
   ptmSlotsBooked            PtmSlot[]              @relation("PtmSlotStudent")
   ptmSlotsBookedBy          PtmSlot[]              @relation("PtmSlotBookedBy")
+  // Parents (phase 7)
+  guardianOf                GuardianLink[]         @relation("GuardianOf")
+  guardians                 GuardianLink[]         @relation("GuardiansOfStudent")
+  guardianLinksMade         GuardianLink[]         @relation("GuardianLinksMade")
+  leaveRequestedFor         LeaveRequest[]         @relation("LeaveRequestedBy")
   deletionRequestsMade      DeletionRequest[]      @relation("DeletionRequestsMade")
   deletionRequestsDecided   DeletionRequest[]      @relation("DeletionRequestsDecided")
   staffRequestsMade         StaffRequest[]         @relation("StaffRequestsMade")
@@ -3612,26 +3617,29 @@ model AdmissionEnquiry {
 /// A student or staff member asking for days off.
 model LeaveRequest {
   /// Tenant (licensing): the client this row belongs to. Set by the tenancy guard.
-  clientId     String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  clientId      String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   /// The applicant's centre (the head office for client-wide staff).
-  instituteId  String    @map("institute_id") @db.Uuid
-  id           String    @id @default(uuid()) @db.Uuid
-  userId       String    @map("user_id") @db.Uuid
+  instituteId   String    @map("institute_id") @db.Uuid
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
   /// SICK | FAMILY | EXAM | TRAVEL | OTHER
-  type         String    @default("OTHER")
-  fromDate     DateTime  @map("from_date") @db.Date
-  toDate       DateTime  @map("to_date") @db.Date
-  reason       String
+  type          String    @default("OTHER")
+  fromDate      DateTime  @map("from_date") @db.Date
+  toDate        DateTime  @map("to_date") @db.Date
+  reason        String
   /// PENDING | APPROVED | REJECTED | CANCELLED
-  status       String    @default("PENDING")
-  decidedById  String?   @map("decided_by_id") @db.Uuid
-  decidedAt    DateTime? @map("decided_at")
-  decisionNote String?   @map("decision_note")
-  createdAt    DateTime  @default(now()) @map("created_at")
+  status        String    @default("PENDING")
+  decidedById   String?   @map("decided_by_id") @db.Uuid
+  decidedAt     DateTime? @map("decided_at")
+  decisionNote  String?   @map("decision_note")
+  /// Someone asking on the person's behalf (a parent); null = the person themselves.
+  requestedById String?   @map("requested_by_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at")
 
-  institute Institute @relation(fields: [instituteId], references: [id], onDelete: Restrict)
-  user      User      @relation("LeaveRequests", fields: [userId], references: [id], onDelete: Cascade)
-  decidedBy User?     @relation("LeaveDecisions", fields: [decidedById], references: [id], onDelete: SetNull)
+  institute   Institute @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  user        User      @relation("LeaveRequests", fields: [userId], references: [id], onDelete: Cascade)
+  decidedBy   User?     @relation("LeaveDecisions", fields: [decidedById], references: [id], onDelete: SetNull)
+  requestedBy User?     @relation("LeaveRequestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
 
   @@index([clientId])
   @@index([instituteId, status])
@@ -3964,4 +3972,30 @@ model PtmSlot {
   @@index([studentId])
   @@index([hostId, startsAt])
   @@map("ptm_slots")
+}
+
+// ---------------------------------------------------------------------------
+// Parents (licensing phase 7, ADR-0030).
+// ---------------------------------------------------------------------------
+
+/// A parent or guardian account linked to one of their children.
+model GuardianLink {
+  /// Tenant (licensing): the client this row belongs to. Set by the tenancy guard.
+  clientId    String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  id          String   @id @default(uuid()) @db.Uuid
+  guardianId  String   @map("guardian_id") @db.Uuid
+  studentId   String   @map("student_id") @db.Uuid
+  /// MOTHER | FATHER | GUARDIAN | OTHER
+  relation    String   @default("GUARDIAN")
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  guardian  User  @relation("GuardianOf", fields: [guardianId], references: [id], onDelete: Cascade)
+  student   User  @relation("GuardiansOfStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  createdBy User? @relation("GuardianLinksMade", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([guardianId, studentId])
+  @@index([studentId])
+  @@index([clientId])
+  @@map("guardian_links")
 }

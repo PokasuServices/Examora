@@ -35,6 +35,8 @@ function NoticesContent() {
   const [search, setSearch] = React.useState("");
   const [found, setFound] = React.useState<Person[]>([]);
   const [includeStaff, setIncludeStaff] = React.useState(false);
+  const [includeParents, setIncludeParents] = React.useState(false);
+  const parentsOn = !!user?.client?.modules?.includes("parents");
   const [email, setEmail] = React.useState(false);
   const [title, setTitle] = React.useState("");
   const [body, setBody] = React.useState("");
@@ -96,6 +98,7 @@ function NoticesContent() {
         audience: {
           kind,
           includeStaff,
+          includeParents: parentsOn && includeParents,
           ...(kind === "batches" ? { cohortIds: chosenBatches } : {}),
           ...(kind === "people" ? { userIds: people.map((p) => p.id) } : {}),
           ...(headOffice && kind === "centre"
@@ -262,6 +265,17 @@ function NoticesContent() {
                   onChange={(e) => setIncludeStaff(e.target.checked)}
                 />
                 Include mentors and staff
+              </label>
+            ) : null}
+            {parentsOn ? (
+              <label className="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-primary-600"
+                  checked={includeParents}
+                  onChange={(e) => setIncludeParents(e.target.checked)}
+                />
+                Also send to the students&rsquo; parents
               </label>
             ) : null}
 

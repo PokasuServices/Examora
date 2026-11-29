@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { AuditModule } from "../audit/audit.module";
+import { GuardiansModule } from "../guardians/guardians.module";
 import { MentorDeskModule } from "../mentor-desk/mentor-desk.module";
 import { NotificationModule } from "../notifications/notification.module";
 import { UsersModule } from "../users/users.module";
@@ -19,7 +20,7 @@ import { TimetableService } from "./timetable.service";
 
 /** Coordinator tools (licensing phase 4, ADR-0027). */
 @Module({
-  imports: [AuditModule, MentorDeskModule, NotificationModule, UsersModule],
+  imports: [AuditModule, GuardiansModule, MentorDeskModule, NotificationModule, UsersModule],
   controllers: [
     CentreController,
     AdmissionsController,
@@ -29,6 +30,6 @@ import { TimetableService } from "./timetable.service";
     NoticesController,
   ],
   providers: [CentreContext, AdmissionsService, LeaveService, NoticesService, TimetableService],
-  exports: [CentreContext],
+  exports: [CentreContext, LeaveService],
 })
 export class CentreModule {}

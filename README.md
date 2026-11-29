@@ -88,7 +88,7 @@ new enquiries, leave to decide, attendance concerns), **Admissions** (enquiries 
 form, walk-ins and calls, then **Admit** into a batch), **Timetable** (cancel a class, give it a
 cover mentor, add an extra one), **Attendance**, **Leave requests** and **Notices**. Under
 **Fees** they apply fees, take payments and print receipts, follow up dues and count the day's
-collection. **Parent meetings** plans PTM days: invite batches, choose who meets parents,
+collection. **Parents** gives parents their logins. **Parent meetings** plans PTM days: invite batches, choose who meets parents,
 publish, see who has booked, book for a family that phones, remind the rest.
 
 | Name            | Email                      | Centre |
@@ -105,30 +105,30 @@ publish, see who has booked, book for a family that phones, remind the rest.
 | Farah Sheikh | `farah.sheikh@vds.test` | Nashik | UCEED 2027 – Weekend (Nashik)       |
 | Vikram Joshi | `vikram.joshi@vds.test` | Nashik | NID 2027 – Evening (Nashik, online) |
 
-**Students** (log in as Student)
+**Students** (log in as Student) and their **parents** (log in as Parent)
 
-| Name           | Email                     | Batch                         | What their data looks like          |
-| -------------- | ------------------------- | ----------------------------- | ----------------------------------- |
-| Aarav Shah     | `aarav.shah@vds.test`     | NID 2027 – Weekend (Pune)     | Topper: high scores, never misses   |
-| Diya Nair      | `diya.nair@vds.test`      | NID 2027 – Weekend (Pune)     | Steady and consistent               |
-| Ishaan Rao     | `ishaan.rao@vds.test`     | NID 2027 – Weekend (Pune)     | Average                             |
-| Kavya Menon    | `kavya.menon@vds.test`    | NID 2027 – Weekend (Pune)     | Struggling with tests               |
-| Arjun Bhat     | `arjun.bhat@vds.test`     | NID 2027 – Weekend (Pune)     | At risk: stopped coming 3 weeks ago |
-| Saanvi Gupta   | `saanvi.gupta@vds.test`   | NID 2027 – Weekend (Pune)     | Joined last week                    |
-| Vihaan Reddy   | `vihaan.reddy@vds.test`   | NIFT 2027 – Evening (Pune)    | Steady                              |
-| Myra Kapoor    | `myra.kapoor@vds.test`    | NIFT 2027 – Evening (Pune)    | Topper                              |
-| Advait Joshi   | `advait.joshi@vds.test`   | NIFT 2027 – Evening (Pune)    | Average                             |
-| Tara Fernandes | `tara.fernandes@vds.test` | NIFT 2027 – Evening (Pune)    | Average                             |
-| Neil Kulkarni  | `neil.kulkarni@vds.test`  | NIFT 2027 – Evening (Pune)    | Struggling                          |
-| Zara Khan      | `zara.khan@vds.test`      | NIFT 2027 – Evening (Pune)    | Steady                              |
-| Reyansh Pawar  | `reyansh.pawar@vds.test`  | UCEED 2027 – Weekend (Nashik) | Topper                              |
-| Anika Jadhav   | `anika.jadhav@vds.test`   | UCEED 2027 – Weekend (Nashik) | Average                             |
-| Om Shinde      | `om.shinde@vds.test`      | UCEED 2027 – Weekend (Nashik) | Struggling                          |
-| Riya Chavan    | `riya.chavan@vds.test`    | UCEED 2027 – Weekend (Nashik) | Steady                              |
-| Yash More      | `yash.more@vds.test`      | NID 2027 – Evening (Nashik)   | Average                             |
-| Ira Bhosale    | `ira.bhosale@vds.test`    | NID 2027 – Evening (Nashik)   | Steady                              |
-| Aditya Wagh    | `aditya.wagh@vds.test`    | NID 2027 – Evening (Nashik)   | At risk                             |
-| Navya Gaikwad  | `navya.gaikwad@vds.test`  | NID 2027 – Evening (Nashik)   | Joined last week                    |
+| Name           | Email                     | Batch                         | What their data looks like          | Parent login (log in as Parent)                    |
+| -------------- | ------------------------- | ----------------------------- | ----------------------------------- | -------------------------------------------------- |
+| Aarav Shah     | `aarav.shah@vds.test`     | NID 2027 – Weekend (Pune)     | Topper: high scores, never misses   | `nilesh.shah@vds.test` (Nilesh Shah)               |
+| Diya Nair      | `diya.nair@vds.test`      | NID 2027 – Weekend (Pune)     | Steady and consistent               | `lakshmi.nair@vds.test` (Lakshmi Nair)             |
+| Ishaan Rao     | `ishaan.rao@vds.test`     | NID 2027 – Weekend (Pune)     | Average                             | `prakash.rao@vds.test` (Prakash Rao)               |
+| Kavya Menon    | `kavya.menon@vds.test`    | NID 2027 – Weekend (Pune)     | Struggling with tests               | `suresh.menon@vds.test` (Suresh Menon)             |
+| Arjun Bhat     | `arjun.bhat@vds.test`     | NID 2027 – Weekend (Pune)     | At risk: stopped coming 3 weeks ago | `geeta.bhat@vds.test` (Geeta Bhat)                 |
+| Saanvi Gupta   | `saanvi.gupta@vds.test`   | NID 2027 – Weekend (Pune)     | Joined last week                    | `rajat.gupta@vds.test` (Rajat Gupta)               |
+| Vihaan Reddy   | `vihaan.reddy@vds.test`   | NIFT 2027 – Evening (Pune)    | Steady                              | `srinivas.reddy@vds.test` (Srinivas Reddy)         |
+| Myra Kapoor    | `myra.kapoor@vds.test`    | NIFT 2027 – Evening (Pune)    | Topper                              | `anjali.kapoor@vds.test` (Anjali Kapoor)           |
+| Advait Joshi   | `advait.joshi@vds.test`   | NIFT 2027 – Evening (Pune)    | Average                             | `mandar.joshi@vds.test` (Mandar Joshi)             |
+| Tara Fernandes | `tara.fernandes@vds.test` | NIFT 2027 – Evening (Pune)    | Average                             | `clara.fernandes@vds.test` (Clara Fernandes)       |
+| Neil Kulkarni  | `neil.kulkarni@vds.test`  | NIFT 2027 – Evening (Pune)    | Struggling                          | `shubhangi.kulkarni@vds.test` (Shubhangi Kulkarni) |
+| Zara Khan      | `zara.khan@vds.test`      | NIFT 2027 – Evening (Pune)    | Steady                              | `imran.khan@vds.test` (Imran Khan)                 |
+| Reyansh Pawar  | `reyansh.pawar@vds.test`  | UCEED 2027 – Weekend (Nashik) | Topper                              | `sandeep.pawar@vds.test` (Sandeep Pawar)           |
+| Anika Jadhav   | `anika.jadhav@vds.test`   | UCEED 2027 – Weekend (Nashik) | Average                             | `swati.jadhav@vds.test` (Swati Jadhav)             |
+| Om Shinde      | `om.shinde@vds.test`      | UCEED 2027 – Weekend (Nashik) | Struggling                          | `dattatray.shinde@vds.test` (Dattatray Shinde)     |
+| Riya Chavan    | `riya.chavan@vds.test`    | UCEED 2027 – Weekend (Nashik) | Steady                              | `vaishali.chavan@vds.test` (Vaishali Chavan)       |
+| Yash More      | `yash.more@vds.test`      | NID 2027 – Evening (Nashik)   | Average                             | `ganesh.more@vds.test` (Ganesh More)               |
+| Ira Bhosale    | `ira.bhosale@vds.test`    | NID 2027 – Evening (Nashik)   | Steady                              | `prajakta.bhosale@vds.test` (Prajakta Bhosale)     |
+| Aditya Wagh    | `aditya.wagh@vds.test`    | NID 2027 – Evening (Nashik)   | At risk                             | `kishor.wagh@vds.test` (Kishor Wagh)               |
+| Navya Gaikwad  | `navya.gaikwad@vds.test`  | NID 2027 – Evening (Nashik)   | Joined last week                    | `rupali.gaikwad@vds.test` (Rupali Gaikwad)         |
 
 **Leave:** students ask from **Leave** in their menu on the website; mentors and coordinators from
 **My leave**. The centre's coordinator approves it, and approved days count as excused, not absent.
@@ -146,6 +146,12 @@ not yet. Students book their parents a time under **Parent meetings** on the web
 who is coming under **Parent meetings** in their workspace and, after the meeting, mark who came
 and write notes, which they can share with the family. Nashik held one two weeks ago, with notes;
 Reyansh Pawar can see his. Another is still a draft.
+
+**Parents** sign in on the website as **Parent** and see each child: attendance, test results, fees
+and receipts, parent–teacher meetings (they can book) and leave (they can ask). They also get the
+important news: absences, fee receipts and reminders, PTM invitations and reminders, leave decisions
+and centre notices sent to parents. Try `suresh.menon@vds.test` (Kavya Menon's father: overdue fee,
+bounced cheque, a PTM booked). Coordinators give parents logins under **Centre → Parents**.
 
 **Examora team (platform owner)** — `owner@examora.test`, signs in at http://localhost:3002/login.
 Manages clients, plans, licences, branding and each client's own web address.

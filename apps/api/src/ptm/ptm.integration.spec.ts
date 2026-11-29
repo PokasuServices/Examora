@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { runAsSystem, runWithTenant } from "@examora/tenancy";
 import type { PtmEventInput, RoleName } from "@examora/types";
 import type { AuditService } from "../audit/audit.service";
+import type { GuardiansService } from "../guardians/guardians.service";
 import { CentreContext } from "../centre/centre-context";
 import type { NotificationsService } from "../notifications/notifications.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -20,9 +21,10 @@ describe("parent–teacher meetings (integration)", () => {
     },
   } as unknown as NotificationsService;
   const audit = { record: async () => undefined } as unknown as AuditService;
+  const guardians = { tell: async () => 0 } as unknown as GuardiansService;
   const ctx = new CentreContext(prisma, tenancy, notifications);
-  const events = new PtmEventsService(prisma, ctx, notifications, audit);
-  const bookings = new PtmBookingsService(prisma, events, notifications, audit);
+  const events = new PtmEventsService(prisma, ctx, notifications, audit, guardians);
+  const bookings = new PtmBookingsService(prisma, events, notifications, audit, guardians);
 
   const tag = `ptm-spec-${Date.now()}`;
   const clientId = randomUUID();

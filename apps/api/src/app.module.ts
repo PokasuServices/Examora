@@ -22,6 +22,7 @@ import { TenancyModule } from "./tenancy/tenancy.module";
 import { CentreModule } from "./centre/centre.module";
 import { FeesModule } from "./fees/fees.module";
 import { PtmModule } from "./ptm/ptm.module";
+import { ParentsModule } from "./parents/parents.module";
 import { LicenceGuard } from "./tenancy/licence.guard";
 import { TenantContextMiddleware } from "./tenancy/tenant-context.middleware";
 import { RedisModule } from "./redis/redis.module";
@@ -108,6 +109,7 @@ import { StaffScopeGuard } from "./staff/staff-scope.guard";
     CentreModule,
     FeesModule,
     PtmModule,
+    ParentsModule,
     RedisModule,
     StorageModule,
     MalwareScanModule,

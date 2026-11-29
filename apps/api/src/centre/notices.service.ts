@@ -4,6 +4,7 @@ import type { NoticeInput, NoticeView } from "@examora/types";
 // NOTE: injected services must stay VALUE imports, see TD-011.
 import { AuditService } from "../audit/audit.service";
 import { NotificationsService } from "../notifications/notifications.service";
+import { GuardiansService } from "../guardians/guardians.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { CentreContext, nameOf } from "./centre-context";
 
@@ -22,6 +23,7 @@ export class NoticesService {
     private readonly centre: CentreContext,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
+    private readonly guardians: GuardiansService,
   ) {}
 
   async history(): Promise<NoticeView[]> {
@@ -147,6 +149,17 @@ export class NoticesService {
     for (const userId of recipients) {
       await this.notifications.enqueue({
         userId,
+        eventType: "centre.notice",
+        category: "centre",
+        title: notice.title,
+        body: notice.body,
+        data: { noticeId: notice.id },
+        channels: input.email ? ["EMAIL"] : [],
+      });
+    }
+    // Phase 7: the students' parents too, when asked.
+    if (a.includeParents) {
+      await this.guardians.tell(recipients, {
         eventType: "centre.notice",
         category: "centre",
         title: notice.title,

@@ -59,7 +59,7 @@ export const LICENCE_MODULES = [
     key: "parents",
     name: "Parent access",
     description: "Parent logins with progress, attendance and fees",
-    available: false,
+    available: true,
   },
 ] as const;
 

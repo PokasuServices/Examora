@@ -2,6 +2,7 @@ import {
   BASELINE_PERMISSION_CODES,
   CLIENT_ADMIN_PERMISSION_CODES,
   COORDINATOR_PERMISSION_CODES,
+  GUARDIAN_PERMISSION_CODES,
   MENTOR_PERMISSION_CODES,
   PERMISSION_CODES,
   PLATFORM_OWNER_PERMISSION_CODES,
@@ -50,7 +51,9 @@ export async function ensureRolesAndPermissions(prisma: PrismaService): Promise<
               ? MENTOR_PERMISSION_CODES
               : role.name === "REVIEWER"
                 ? REVIEWER_PERMISSION_CODES
-                : BASELINE_PERMISSION_CODES;
+                : role.name === "GUARDIAN"
+                  ? GUARDIAN_PERMISSION_CODES
+                  : BASELINE_PERMISSION_CODES;
     await prisma.rolePermission.deleteMany({
       where: { roleId: role.id, permission: { code: { notIn: [...codes] } } },
     });

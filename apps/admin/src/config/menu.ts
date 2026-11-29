@@ -7,6 +7,7 @@ import {
   CalendarRange,
   HandCoins,
   Handshake,
+  HeartHandshake,
   ReceiptIndianRupee,
   SlidersHorizontal,
   Wallet,
@@ -207,6 +208,13 @@ export const MENU_GROUPS: MenuGroup[] = [
         path: "/centre/ptm",
         permission: "ptm:manage",
         module: "ptm",
+      },
+      {
+        name: "Parents",
+        icon: HeartHandshake,
+        path: "/centre/parents",
+        permission: "parents:manage",
+        module: "parents",
       },
       {
         name: "My parent meetings",

@@ -5,8 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { useAuth } from "@examora/auth-client";
-import { MENU_GROUPS, STUDENT_MENU_GROUPS } from "@/config/menu";
-import { STUDENT_HOME, isStudentView } from "@/lib/student-view";
+import { MENU_GROUPS, PARENT_MENU_GROUPS, STUDENT_MENU_GROUPS } from "@/config/menu";
+import { PARENT_HOME, STUDENT_HOME, isParentView, isStudentView } from "@/lib/student-view";
 
 export interface BreadcrumbCrumb {
   label: string;
@@ -30,7 +30,11 @@ function textOf(node: React.ReactNode): string {
 function useMenuTrail(title: string): BreadcrumbCrumb[] {
   const pathname = usePathname() ?? "";
   const { user } = useAuth();
-  const groups = isStudentView(user) ? STUDENT_MENU_GROUPS : MENU_GROUPS;
+  const groups = isParentView(user)
+    ? PARENT_MENU_GROUPS
+    : isStudentView(user)
+      ? STUDENT_MENU_GROUPS
+      : MENU_GROUPS;
   const hit = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
   let best: { section?: string; name: string; path: string } | null = null;
   for (const group of groups) {
@@ -64,7 +68,9 @@ export function BreadcrumbTrail({
   homeHref?: string;
 }) {
   const { user } = useAuth();
-  const home = homeHref ?? (isStudentView(user) ? STUDENT_HOME : "/dashboard");
+  const home =
+    homeHref ??
+    (isParentView(user) ? PARENT_HOME : isStudentView(user) ? STUDENT_HOME : "/dashboard");
   const crumbs: BreadcrumbCrumb[] = [{ label: "Home", href: home }, ...trail];
   return (
     <nav aria-label="Breadcrumb">

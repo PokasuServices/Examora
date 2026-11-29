@@ -1064,11 +1064,12 @@ export async function seedPeople(
   const ops = await seedCentreOps(prisma, idOf);
   const fees = await seedFees(prisma, idOf);
   const ptm = await seedPtm(prisma, idOf);
+  const parents = await seedParents(prisma, idOf, roleIdByName, passwordHash);
 
   return (
     `${INSTITUTE_NAME}: ${PEOPLE.length} people (1 admin, 2 coordinators, 4 mentors, ${students.length} students), ` +
     `4 batches, ${sessions} classes / ${marks} new attendance marks, ${progress.length} lesson-progress rows, ` +
-    `${attempts.length} quiz attempts, ${daily.length} daily-quiz plays, ${ops}, ${fees}, ${ptm}`
+    `${attempts.length} quiz attempts, ${daily.length} daily-quiz plays, ${ops}, ${fees}, ${ptm}, ${parents}`
   );
 }
 
@@ -1900,4 +1901,102 @@ async function seedPtm(prisma: PrismaClient, idOf: Map<string, string>): Promise
     booked += e.bookings.length;
   }
   return `${events.length} PTMs (${slots} slots, ${booked} booked)`;
+}
+
+// ---------------------------------------------------------- parents (phase 7)
+
+const MOTHERS = new Set([
+  "Lakshmi",
+  "Geeta",
+  "Anjali",
+  "Clara",
+  "Shubhangi",
+  "Swati",
+  "Vaishali",
+  "Prajakta",
+  "Rupali",
+]);
+
+/** The parent login of a student, named from their guardian: "Nilesh Shah" → nilesh.shah@vds.test. */
+export const parentEmailOf = (p: Person) =>
+  p.guardian ? `${p.guardian.toLowerCase().replace(/\s+/g, ".")}@${PEOPLE_DOMAIN}` : null;
+
+/**
+ * A parent login for every student, linked to their child, and one leave
+ * request a parent made for their child.
+ */
+async function seedParents(
+  prisma: PrismaClient,
+  idOf: Map<string, string>,
+  roleIdByName: Map<RoleName, string>,
+  passwordHash: string,
+): Promise<string> {
+  const guardianRole = roleIdByName.get("GUARDIAN")!;
+  let made = 0;
+  for (const p of PEOPLE.filter((x) => x.role === "STUDENT" && x.guardian)) {
+    const email = parentEmailOf(p)!;
+    const studentId = idOf.get(p.key)!;
+    const [firstName, ...rest] = p.guardian!.split(" ");
+    const child = await prisma.user.findUniqueOrThrow({
+      where: { id: studentId },
+      select: { instituteId: true, guardianPhone: true },
+    });
+    const parent = await prisma.user.upsert({
+      where: { email },
+      update: { passwordHash },
+      create: {
+        id: sid(`parent:${p.key}`),
+        email,
+        passwordHash,
+        firstName,
+        lastName: rest.join(" "),
+        instituteId: child.instituteId,
+        status: "ACTIVE",
+        emailVerifiedAt: daysAgo(30),
+        phone: child.guardianPhone,
+        roles: { create: { roleId: guardianRole } },
+      },
+      select: { id: true },
+    });
+    await prisma.guardianLink.upsert({
+      where: { guardianId_studentId: { guardianId: parent.id, studentId } },
+      update: {},
+      create: {
+        id: sid(`guardian-link:${p.key}`),
+        guardianId: parent.id,
+        studentId,
+        relation: MOTHERS.has(firstName!) ? "MOTHER" : "FATHER",
+        createdById: idOf.get(p.instituteId === NASHIK ? "sneha.patil" : "rohan.deshpande") ?? null,
+      },
+    });
+    made++;
+  }
+
+  // Saanvi's father asked for leave for her.
+  const saanvi = PEOPLE.find((x) => x.key === "saanvi.gupta")!;
+  const father = await prisma.user.findUnique({
+    where: { email: parentEmailOf(saanvi)! },
+    select: { id: true },
+  });
+  const day = (n: number) => new Date(todayIndia().getTime() + n * DAY);
+  if (father) {
+    await prisma.leaveRequest.createMany({
+      data: [
+        {
+          id: sid("leave:saanvi-parent"),
+          userId: idOf.get("saanvi.gupta")!,
+          instituteId: PUNE,
+          type: "FAMILY",
+          fromDate: day(8),
+          toDate: day(9),
+          reason: "Her grandmother's 80th birthday in Nagpur.",
+          status: "PENDING",
+          requestedById: father.id,
+          createdAt: new Date(day(-1).getTime() + 18 * 60 * MINUTE),
+        },
+      ],
+      skipDuplicates: true,
+    });
+  }
+  return `${made} parent logins`;
 }

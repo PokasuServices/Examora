@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   ClipboardList,
   GraduationCap,
+  HeartHandshake,
   ShieldCheck,
   UserRound,
   type LucideIcon,
@@ -19,10 +20,10 @@ import { ADMIN_ORIGIN } from "@/components/admin-dashboard/admin-links";
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_ORIGIN ?? "http://localhost:3001";
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api/v1";
 
-type LoginRole = "student" | "mentor" | "coordinator" | "admin";
+type LoginRole = "student" | "parent" | "mentor" | "coordinator" | "admin";
 
 /**
- * One sign-in for everyone, choosing who you are. Students stay on this site;
+ * One sign-in for everyone, choosing who you are. Students and parents stay on this site;
  * staff are signed in to the staff workspace and sent there.
  */
 const ROLES: {
@@ -37,7 +38,14 @@ const ROLES: {
     label: "Student",
     hint: "Courses, practice and your progress",
     icon: GraduationCap,
-    accepts: ["STUDENT", "GUARDIAN"],
+    accepts: ["STUDENT"],
+  },
+  {
+    key: "parent",
+    label: "Parent",
+    hint: "Your child's attendance, results, fees and meetings",
+    icon: HeartHandshake,
+    accepts: ["GUARDIAN"],
   },
   {
     key: "mentor",
@@ -66,7 +74,7 @@ type RoleOption = (typeof ROLES)[number];
 
 /** The login role that fits this account best (for "it signs in as X"). */
 function roleOf(user: AuthenticatedUser): RoleOption | null {
-  for (const key of ["admin", "coordinator", "mentor", "student"] as LoginRole[]) {
+  for (const key of ["admin", "coordinator", "mentor", "student", "parent"] as LoginRole[]) {
     const r = ROLES.find((x) => x.key === key)!;
     if (user.roles.some((name) => r.accepts.includes(name))) return r;
   }
@@ -99,7 +107,7 @@ function LoginForm() {
     setMismatch(null);
     setSubmitting(true);
     try {
-      if (role === "student") {
+      if (role === "student" || role === "parent") {
         const user = await login({ email, password });
         if (!user.roles.some((r) => chosen.accepts.includes(r))) {
           await logout();
@@ -145,7 +153,7 @@ function LoginForm() {
           <legend className="mb-2 text-sm font-medium text-neutral-700 dark:text-neutral-300">
             I am a
           </legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
             {ROLES.map((r) => {
               const Icon = r.icon;
               const active = r.key === role;

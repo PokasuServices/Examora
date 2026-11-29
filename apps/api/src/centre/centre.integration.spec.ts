@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { runAsSystem, runWithTenant } from "@examora/tenancy";
 import type { RoleName } from "@examora/types";
 import type { AuditService } from "../audit/audit.service";
+import type { GuardiansService } from "../guardians/guardians.service";
 import type { NotificationsService } from "../notifications/notifications.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { LicenceService } from "../tenancy/licence.service";
@@ -23,6 +24,7 @@ describe("coordinator tools (integration)", () => {
     },
   } as unknown as NotificationsService;
   const audit = { record: async () => undefined } as unknown as AuditService;
+  const guardians = { tell: async () => 0 } as unknown as GuardiansService;
   const ctx = new CentreContext(prisma, tenancy, notifications);
   const admissions = new AdmissionsService(
     prisma,
@@ -30,8 +32,8 @@ describe("coordinator tools (integration)", () => {
     new UsersService(prisma, tenancy, licences),
     audit,
   );
-  const leave = new LeaveService(prisma, ctx, notifications, audit);
-  const notices = new NoticesService(prisma, ctx, notifications, audit);
+  const leave = new LeaveService(prisma, ctx, notifications, audit, guardians);
+  const notices = new NoticesService(prisma, ctx, notifications, audit, guardians);
 
   const tag = `centre-spec-${Date.now()}`;
   const clientId = randomUUID();

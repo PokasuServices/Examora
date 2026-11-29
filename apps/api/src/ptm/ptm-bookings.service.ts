@@ -19,6 +19,7 @@ import type {
 import { AuditService } from "../audit/audit.service";
 import { nameOf } from "../centre/centre-context";
 import { NotificationsService } from "../notifications/notifications.service";
+import { GuardiansService } from "../guardians/guardians.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { PtmEventsService } from "./ptm-events.service";
 import { closesAt, EVENT_INCLUDE, summaryView } from "./ptm-views";
@@ -36,6 +37,7 @@ export class PtmBookingsService {
     private readonly events: PtmEventsService,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
+    private readonly guardians: GuardiansService,
   ) {}
 
   // ------------------------------------------------------------- booking
@@ -118,6 +120,14 @@ export class PtmBookingsService {
         data: { eventId: e.id, slotId, link: "/ptm" },
         channels: ["EMAIL"],
       });
+      await this.guardians.tell(studentId, {
+        eventType: "ptm.booked_for_you",
+        category: "ptm",
+        title: "PTM slot booked",
+        body: `With ${nameOf(slot.host)} on ${when}${e.location ? ` (${e.location})` : ""}.`,
+        data: { eventId: e.id, slotId },
+        channels: ["EMAIL"],
+      });
     } else {
       const student = await this.prisma.user.findUnique({
         where: { id: studentId },
@@ -197,6 +207,22 @@ export class PtmBookingsService {
 
   async cancelByStaff(actorId: string, slotId: string): Promise<PtmEventView> {
     return this.events.get(await this.release(slotId, actorId));
+  }
+
+  /** A parent booking for their child (phase 7); the caller checks the link. */
+  async bookForChild(
+    guardianId: string,
+    childId: string,
+    slotId: string,
+    input: PtmBookInput,
+  ): Promise<MyPtmView> {
+    await this.book(slotId, childId, guardianId, input, false);
+    return this.mine(childId);
+  }
+
+  async cancelForChild(guardianId: string, childId: string, slotId: string): Promise<MyPtmView> {
+    await this.release(slotId, guardianId, childId);
+    return this.mine(childId);
   }
 
   async cancelMine(userId: string, slotId: string): Promise<MyPtmView> {
@@ -328,6 +354,13 @@ export class PtmBookingsService {
         body: "Your mentor shared notes from the meeting with your parents.",
         data: { slotId, link: "/ptm" },
       });
+      await this.guardians.tell(slot.studentId, {
+        eventType: "ptm.notes_shared",
+        category: "ptm",
+        title: "Notes from the parent–teacher meeting",
+        body: "The mentor shared notes from your meeting.",
+        data: { slotId },
+      });
     }
     await this.audit.record({
       actorId,
@@ -442,6 +475,14 @@ export class PtmBookingsService {
           channels: ["EMAIL"],
         });
         sent++;
+        sent += await this.guardians.tell(s.studentId!, {
+          eventType: "ptm.tomorrow",
+          category: "ptm",
+          title: "Parent–teacher meeting tomorrow",
+          body: `${e.title} at ${istTime(s.startsAt)}${e.location ? `, ${e.location}` : ""}. Please be on time.`,
+          data: { eventId: e.id },
+          channels: ["EMAIL"],
+        });
       }
       for (const h of e.hosts) {
         const mine = e.slots.filter((s) => s.hostId === h.userId).length;

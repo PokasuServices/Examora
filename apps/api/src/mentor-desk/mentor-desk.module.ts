@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { APP_INTERCEPTOR } from "@nestjs/core";
 import { AssessmentModule } from "../assessment/assessment.module";
 import { ContentModule } from "../content/content.module";
+import { GuardiansModule } from "../guardians/guardians.module";
 import { NotificationModule } from "../notifications/notification.module";
 import { PermissionsModule } from "../permissions/permissions.module";
 import { SketchesModule } from "../sketches/sketches.module";
@@ -37,6 +38,7 @@ import { StaffRequestsService } from "./staff-requests.service";
     NotificationModule,
     UsersModule,
     PermissionsModule,
+    GuardiansModule,
   ],
   controllers: [
     MentorDeskController,

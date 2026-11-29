@@ -20,6 +20,7 @@ import {
 import { AuditService } from "../audit/audit.service";
 import { CentreContext, nameOf } from "../centre/centre-context";
 import { NotificationsService } from "../notifications/notifications.service";
+import { GuardiansService } from "../guardians/guardians.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { FeeConfigService } from "./fee-config.service";
 import { customOf, PAYMENT_INCLUDE, paymentView, SUMMARY_INCLUDE, summaryView } from "./fee-views";
@@ -60,6 +61,7 @@ export class FeePaymentsService {
     private readonly config: FeeConfigService,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
+    private readonly guardians: GuardiansService,
   ) {}
 
   // --------------------------------------------------------------- payments
@@ -167,6 +169,15 @@ export class FeePaymentsService {
       channels: ["EMAIL"],
       isTransactional: true,
     });
+    await this.guardians.tell(account.studentId, {
+      eventType: "fees.payment_received",
+      category: "fees",
+      title: "Fee payment received",
+      body: `${formatRupees(view.amount)} received towards ${account.title}. Receipt ${view.receiptNo}.`,
+      data: { paymentId: id, accountId },
+      channels: ["EMAIL"],
+      isTransactional: true,
+    });
     return view;
   }
 
@@ -206,6 +217,14 @@ export class FeePaymentsService {
       title: "Fee receipt cancelled",
       body: `Receipt ${row.receiptNo} for ${formatRupees(row.amount)} was cancelled: ${reason.trim()}`,
       data: { paymentId: id, link: "/fees" },
+      isTransactional: true,
+    });
+    await this.guardians.tell(row.studentId, {
+      eventType: "fees.payment_voided",
+      category: "fees",
+      title: "Fee receipt cancelled",
+      body: `Receipt ${row.receiptNo} for ${formatRupees(row.amount)} was cancelled: ${reason.trim()}`,
+      data: { paymentId: id },
       isTransactional: true,
     });
     return this.payment(id);
@@ -483,6 +502,17 @@ export class FeePaymentsService {
       month: "short",
       timeZone: "UTC",
     });
+    const reminder = {
+      eventType: late.length ? "fees.overdue" : "fees.due_soon",
+      category: "fees",
+      title: late.length ? "Fee overdue" : "Fee due soon",
+      body: late.length
+        ? `${formatRupees(amount)} of ${a.title} is overdue (since ${when}). Please pay at the centre office.`
+        : `${formatRupees(amount)} of ${a.title} (${first.label}) is due on ${when}.`,
+      data: { accountId: a.id },
+      channels: ["EMAIL" as const],
+    };
+    await this.guardians.tell(a.studentId, reminder);
     await this.notifications.enqueue({
       userId: a.studentId,
       eventType: late.length ? "fees.overdue" : "fees.due_soon",

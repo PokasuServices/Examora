@@ -3,6 +3,7 @@ import { Test, type TestingModule } from "@nestjs/testing";
 import { PrismaService } from "../prisma/prisma.service";
 import { SketchesService } from "../sketches/sketches.service";
 import { StaffScopeService } from "../staff/staff-scope.service";
+import { GuardiansService } from "../guardians/guardians.service";
 import { AttendanceService } from "./attendance.service";
 import { DeskNotifier } from "./desk-notifier.service";
 import { addDays, isoDay, todayIndia } from "./desk-util";
@@ -52,6 +53,7 @@ describe("Mentor desk (integration)", () => {
           useValue: { user: async () => undefined, admins: async () => undefined },
         },
         { provide: SketchesService, useValue: {} },
+        { provide: GuardiansService, useValue: { tell: async () => 0 } },
       ],
     }).compile();
     prisma = moduleRef.get(PrismaService);

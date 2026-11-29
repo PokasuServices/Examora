@@ -28,5 +28,19 @@ export function usesStaffWorkspace(user: AuthenticatedUser | null | undefined): 
   );
 }
 
+/**
+ * Parents (phase 7, ADR-0030): a GUARDIAN with no student or staff role gets
+ * the parent shell — their children, and nothing of the learner's.
+ */
+export function isParentView(user: AuthenticatedUser | null | undefined): boolean {
+  if (!user || !user.roles.includes("GUARDIAN")) return false;
+  return !user.roles.some((r) =>
+    ["STUDENT", "ADMINISTRATOR", "MENTOR", "REVIEWER", "COORDINATOR"].includes(r),
+  );
+}
+
+/** Where a signed-in parent lands. */
+export const PARENT_HOME = "/parent";
+
 /** Where a signed-in student lands after login. */
 export const STUDENT_HOME = "/learn";
