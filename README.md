@@ -75,7 +75,9 @@ reports look different for each.
 
 **Admin** — runs both centres. Under **Organisation** in the staff workspace: the licence and how
 much of it is used, the centres (add, close, move people and batches between them, add centre
-staff) and **Branding** (short name, colour, logo).
+staff) and **Branding** (short name, colour, logo). Under **Fees**, besides everything
+coordinators do: **Fee plans**, **Fee settings** (your own fields on fees and payments, reminders,
+the receipt's small print) and voiding a wrong or bounced receipt.
 
 | Name           | Email                     | Log in as |
 | -------------- | ------------------------- | --------- |
@@ -84,7 +86,9 @@ staff) and **Branding** (short name, colour, logo).
 **Coordinators** — run their centre from **Centre** in the staff workspace: **Today** (classes,
 new enquiries, leave to decide, attendance concerns), **Admissions** (enquiries from the website
 form, walk-ins and calls, then **Admit** into a batch), **Timetable** (cancel a class, give it a
-cover mentor, add an extra one), **Attendance**, **Leave requests** and **Notices**
+cover mentor, add an extra one), **Attendance**, **Leave requests** and **Notices**. Under
+**Fees** they apply fees, take payments and print receipts, follow up dues and count the day's
+collection
 
 | Name            | Email                      | Centre |
 | --------------- | -------------------------- | ------ |
@@ -129,6 +133,12 @@ cover mentor, add an extra one), **Attendance**, **Leave requests** and **Notice
 **My leave**. The centre's coordinator approves it, and approved days count as excused, not absent.
 The website also has an **Enquire** page (http://localhost:3000/enquire) that sends enquiries to
 the chosen centre's Admissions list.
+
+**Fees:** every student has a fee with instalments, and their payments match their story above
+(toppers paid in full, steady students on time, the struggling and at-risk ones are overdue; Kavya
+Menon's cheque bounced). Students see theirs, with printable receipts, under **Fees** on the
+website. Receipts are numbered per centre and financial year, e.g. `PUNE-DG/26-27/0007`.
+Reminders go out every morning at 9 to students with something due.
 
 **Examora team (platform owner)** — `owner@examora.test`, signs in at http://localhost:3002/login.
 Manages clients, plans, licences, branding and each client's own web address.

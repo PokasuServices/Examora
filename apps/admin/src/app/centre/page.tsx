@@ -9,10 +9,16 @@ import {
   Inbox,
   Megaphone,
   PlaneTakeoff,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@examora/auth-client";
-import type { CentreTodayView, TimetableSession } from "@examora/types";
+import {
+  formatRupees,
+  type CentreTodayView,
+  type FeeOverview,
+  type TimetableSession,
+} from "@examora/types";
 import { Button } from "@examora/ui";
 import { RequirePermission } from "@/components/require-permission";
 import { Card } from "@/components/ui/card";
@@ -22,6 +28,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { RetryInline } from "@/components/ui/retry-inline";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCentreApi } from "@/lib/centre-api";
+import { useFeesApi } from "@/lib/fees-api";
 
 function Tile({
   href,
@@ -58,6 +65,57 @@ function Tile({
           {value}
         </p>
         {note ? <p className="text-xs text-neutral-500 dark:text-neutral-400">{note}</p> : null}
+      </Card>
+    </Link>
+  );
+}
+
+/** Money at a glance (phase 5): today's collection and what is overdue. */
+function FeesStrip() {
+  const fees = useFeesApi();
+  const [o, setO] = React.useState<FeeOverview | null>(null);
+  React.useEffect(() => {
+    fees
+      .overview()
+      .then(setO)
+      .catch(() => setO(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!o) return null;
+  return (
+    <Link
+      href="/fees/dues"
+      className="block rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+    >
+      <Card density="compact" interactive className="flex flex-wrap items-center gap-x-8 gap-y-2">
+        <p className="flex items-center gap-2 text-sm font-medium text-neutral-800 dark:text-white/90">
+          <Wallet size={18} aria-hidden="true" className="text-neutral-400" /> Fees
+        </p>
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+          Collected today{" "}
+          <strong className="tabular-nums text-neutral-800 dark:text-white/90">
+            {formatRupees(o.collectedToday)}
+          </strong>
+        </p>
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+          Overdue{" "}
+          <strong
+            className={
+              o.overdue
+                ? "tabular-nums text-danger-700 dark:text-danger-400"
+                : "tabular-nums text-neutral-800 dark:text-white/90"
+            }
+          >
+            {formatRupees(o.overdue)}
+          </strong>{" "}
+          from {o.overdueAccounts} student{o.overdueAccounts === 1 ? "" : "s"}
+        </p>
+        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+          Due this week{" "}
+          <strong className="tabular-nums text-neutral-800 dark:text-white/90">
+            {formatRupees(o.dueNext7Days)}
+          </strong>
+        </p>
       </Card>
     </Link>
   );
@@ -120,6 +178,8 @@ function TodayContent() {
 
   const canAdmit = user?.permissions.includes("admissions:manage");
   const canLeave = user?.permissions.includes("leave:review");
+  const canFees =
+    user?.permissions.includes("fees:collect") && user.client?.modules?.includes("fees");
   const date = new Date().toLocaleDateString("en-IN", {
     weekday: "long",
     day: "numeric",
@@ -200,6 +260,8 @@ function TodayContent() {
               tone="warning"
             />
           </div>
+
+          {canFees ? <FeesStrip /> : null}
 
           <Card>
             <h2 className="text-lg font-medium text-neutral-800 dark:text-white/90">

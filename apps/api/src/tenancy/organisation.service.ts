@@ -293,12 +293,32 @@ export class OrganisationService {
     }
     const left = await this.leaveOtherCentres([user.id], instituteId);
     await this.prisma.user.update({ where: { id: user.id }, data: { instituteId } });
+    if (instituteId) await this.moveFees([user.id], instituteId);
     await this.record(actorId, "organisation.person_moved", "User", user.id, {
       from: user.instituteId,
       to: instituteId,
       leftBatches: left,
     });
     return { moved: true, leftBatches: left };
+  }
+
+  /**
+   * A student's open fee accounts go with them, so the new centre collects
+   * what is left (phase 5, ADR-0028). Receipts already issued stay with the
+   * centre that took the money.
+   */
+  private async moveFees(userIds: string[], instituteId: string) {
+    const open = {
+      studentId: { in: userIds },
+      status: "ACTIVE",
+      instituteId: { not: instituteId },
+    };
+    // Keep the batch when it moved too; otherwise it belongs to the old centre.
+    await this.prisma.studentFee.updateMany({
+      where: { ...open, cohort: { instituteId } },
+      data: { instituteId },
+    });
+    await this.prisma.studentFee.updateMany({ where: open, data: { instituteId, cohortId: null } });
   }
 
   /**
@@ -340,6 +360,7 @@ export class OrganisationService {
     if (movers.length > 0) {
       await this.leaveOtherCentres(movers, instituteId, cohortId);
       await this.prisma.user.updateMany({ where: { id: { in: movers } }, data: { instituteId } });
+      await this.moveFees(movers, instituteId);
     }
     await this.record(actorId, "organisation.batch_moved", "Cohort", cohortId, {
       from: batch.instituteId,

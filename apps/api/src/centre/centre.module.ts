@@ -29,5 +29,6 @@ import { TimetableService } from "./timetable.service";
     NoticesController,
   ],
   providers: [CentreContext, AdmissionsService, LeaveService, NoticesService, TimetableService],
+  exports: [CentreContext],
 })
 export class CentreModule {}

@@ -47,7 +47,7 @@ export const LICENCE_MODULES = [
     key: "fees",
     name: "Fees & payments",
     description: "Fee plans, instalments and receipts with custom fields",
-    available: false,
+    available: true,
   },
   {
     key: "ptm",

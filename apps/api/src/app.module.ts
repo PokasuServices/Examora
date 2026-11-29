@@ -20,6 +20,7 @@ import { THROTTLER_OPTIONS } from "./common/rate-limit.config";
 import { PrismaModule } from "./prisma/prisma.module";
 import { TenancyModule } from "./tenancy/tenancy.module";
 import { CentreModule } from "./centre/centre.module";
+import { FeesModule } from "./fees/fees.module";
 import { LicenceGuard } from "./tenancy/licence.guard";
 import { TenantContextMiddleware } from "./tenancy/tenant-context.middleware";
 import { RedisModule } from "./redis/redis.module";
@@ -104,6 +105,7 @@ import { StaffScopeGuard } from "./staff/staff-scope.guard";
     PrismaModule,
     TenancyModule,
     CentreModule,
+    FeesModule,
     RedisModule,
     StorageModule,
     MalwareScanModule,

@@ -25,3 +25,4 @@ export * from "./staff";
 export * from "./mentor-desk";
 export * from "./licence";
 export * from "./centre";
+export * from "./fees";

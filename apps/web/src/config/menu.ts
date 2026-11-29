@@ -19,6 +19,7 @@ import {
   ShoppingBag,
   Sparkles,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -165,6 +166,13 @@ export const STUDENT_MENU_GROUPS: MenuGroup[] = [
     items: [
       { name: "My profile", icon: UserRound, path: "/me" },
       { name: "Leave", icon: CalendarOff, path: "/leave", permission: "leave:request" },
+      {
+        name: "Fees",
+        icon: Wallet,
+        path: "/fees",
+        permission: "fees:read:own",
+        module: "fees",
+      },
       { name: "My sketches", icon: Brush, path: "/sketches" },
       { name: "Rewards", icon: Trophy, path: "/rewards" },
       { name: "Settings", icon: Settings, path: "/profile" },

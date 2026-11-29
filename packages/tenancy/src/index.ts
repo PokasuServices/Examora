@@ -20,13 +20,21 @@ export const GLOBAL_MODELS = [
 ] as const;
 
 /** Tables also limited to the caller's institute when one is bound. */
-export const INSTITUTE_SCOPED_MODELS = ["Cohort", "AdmissionEnquiry", "LeaveRequest"] as const;
+export const INSTITUTE_SCOPED_MODELS = [
+  "Cohort",
+  "AdmissionEnquiry",
+  "LeaveRequest",
+  // Fees (phase 5, ADR-0028)
+  "StudentFee",
+  "FeePayment",
+  "FeeReceiptCounter",
+] as const;
 
 /**
  * People are limited to the caller's institute too, except client-wide staff
  * (no institute), whom every institute sees (phase 3, ADR-0026).
  */
-export const INSTITUTE_SHARED_MODELS = ["User", "CentreNotice"] as const;
+export const INSTITUTE_SHARED_MODELS = ["User", "CentreNotice", "FeePlan"] as const;
 
 /**
  * Tables that belong to a batch (and so to its institute) without a column
@@ -39,4 +47,5 @@ export const INSTITUTE_VIA_MODELS = {
   QuizCohort: ["cohort"],
   BatchAnnouncement: ["cohort"],
   AttendanceRecord: ["session", "cohort"],
+  FeeInstalment: ["studentFee"],
 } as const;

@@ -8,6 +8,8 @@
  * - 1 admin (both centres), 2 coordinators (one per centre), 4 mentors
  *   (two per centre) and 20 students (12 in Pune, 8 in Nashik);
  * - four batches with timetables, mentors and five weeks of attendance;
+ * - fee plans, an account per student and a payment history that fits
+ *   their story (paid in full, on time, late, overdue, a bounced cheque);
  * - every student with their own story: a topper, steady learners, average
  *   ones, some who struggle, one who has stopped coming, two who just joined —
  *   each with different lesson progress, quiz scores, daily-quiz habit,
@@ -574,6 +576,15 @@ export async function seedPeople(
     where: { id: PUNE },
     data: { name: "Pune – Deccan Gymkhana", city: "Pune" },
   });
+  // Short centre codes: fee receipts are numbered with them (PUNE-DG/26-27/0001).
+  await prisma.institute.updateMany({
+    where: { id: PUNE, code: "head-office" },
+    data: { code: "pune-dg" },
+  });
+  await prisma.institute.updateMany({
+    where: { id: NASHIK, code: "nashik-college-road" },
+    data: { code: "nashik-cr" },
+  });
   await prisma.institute.upsert({
     where: { id: NASHIK },
     update: {},
@@ -581,7 +592,7 @@ export async function seedPeople(
       id: NASHIK,
       clientId: DEMO_CLIENT_ID,
       name: "Nashik – College Road",
-      code: "nashik-college-road",
+      code: "nashik-cr",
       city: "Nashik",
     },
   });
@@ -1051,11 +1062,12 @@ export async function seedPeople(
   await prisma.xpEvent.createMany({ data: xp, skipDuplicates: true });
 
   const ops = await seedCentreOps(prisma, idOf);
+  const fees = await seedFees(prisma, idOf);
 
   return (
     `${INSTITUTE_NAME}: ${PEOPLE.length} people (1 admin, 2 coordinators, 4 mentors, ${students.length} students), ` +
     `4 batches, ${sessions} classes / ${marks} new attendance marks, ${progress.length} lesson-progress rows, ` +
-    `${attempts.length} quiz attempts, ${daily.length} daily-quiz plays, ${ops}`
+    `${attempts.length} quiz attempts, ${daily.length} daily-quiz plays, ${ops}, ${fees}`
   );
 }
 
@@ -1281,4 +1293,316 @@ async function seedCentreOps(prisma: PrismaClient, idOf: Map<string, string>): P
   ];
   await prisma.centreNotice.createMany({ data: notices, skipDuplicates: true });
   return `${enquiries.length} enquiries, ${leave.length} leave requests, ${notices.length} notices`;
+}
+
+// ------------------------------------------------------------- fees (phase 5)
+
+const FEE_PLANS = {
+  nid: {
+    name: "NID 2027 – Classroom",
+    description: "Weekend or evening classroom programme for NID DAT 2027",
+    instituteId: null as string | null,
+    items: [
+      { label: "Tuition", amount: 48000 },
+      { label: "Study material", amount: 6000 },
+      { label: "Registration", amount: 2000 },
+    ],
+    instalments: [
+      { label: "On admission", amount: 20000, dueAfterDays: 0 },
+      { label: "Second instalment", amount: 18000, dueAfterDays: 60 },
+      { label: "Third instalment", amount: 18000, dueAfterDays: 120 },
+    ],
+  },
+  nift: {
+    name: "NIFT 2027 – Evening",
+    description: "Evening programme for NIFT 2027",
+    instituteId: null as string | null,
+    items: [
+      { label: "Tuition", amount: 42000 },
+      { label: "Study material", amount: 5000 },
+      { label: "Registration", amount: 2000 },
+    ],
+    instalments: [
+      { label: "On admission", amount: 19000, dueAfterDays: 0 },
+      { label: "Second instalment", amount: 15000, dueAfterDays: 45 },
+      { label: "Third instalment", amount: 15000, dueAfterDays: 90 },
+    ],
+  },
+  uceed: {
+    name: "UCEED 2027 – Nashik weekend",
+    description: "Weekend programme for UCEED 2027 at the Nashik centre",
+    instituteId: NASHIK as string | null,
+    items: [
+      { label: "Tuition", amount: 38000 },
+      { label: "Study material", amount: 4000 },
+    ],
+    instalments: [
+      { label: "On admission", amount: 22000, dueAfterDays: 0 },
+      { label: "Second instalment", amount: 20000, dueAfterDays: 75 },
+    ],
+  },
+  online: {
+    name: "Online foundation (self-paced)",
+    description: "Recorded lessons and quizzes, paid once",
+    instituteId: null as string | null,
+    items: [{ label: "Course fee", amount: 18000 }],
+    instalments: [{ label: "Full fee", amount: 18000, dueAfterDays: 0 }],
+  },
+};
+
+const PLAN_OF_BATCH: Record<BatchKey, keyof typeof FEE_PLANS> = {
+  "pune-nid": "nid",
+  "pune-nift": "nift",
+  "nashik-uceed": "uceed",
+  "nashik-nid": "nid",
+};
+
+/** Indian financial year of a date: "26-27". */
+function feeYear(d: Date): string {
+  const y = d.getUTCFullYear();
+  const start = d.getUTCMonth() >= 3 ? y : y - 1;
+  return `${String(start % 100).padStart(2, "0")}-${String((start + 1) % 100).padStart(2, "0")}`;
+}
+
+/**
+ * Fee plans, custom fields, an account per student and payments that fit
+ * their persona: toppers paid in full, steady students on time, others late
+ * or overdue; one bounced cheque (voided).
+ */
+async function seedFees(prisma: PrismaClient, idOf: Map<string, string>): Promise<string> {
+  const today = todayIndia();
+  const plus = (d: Date, n: number) => new Date(d.getTime() + n * DAY);
+  const coordOf = (inst: string | null) =>
+    idOf.get(inst === NASHIK ? "sneha.patil" : "rohan.deshpande")!;
+
+  for (const [key, p] of Object.entries(FEE_PLANS)) {
+    await prisma.feePlan.upsert({
+      where: { id: sid(`feeplan:${key}`) },
+      update: {},
+      create: {
+        id: sid(`feeplan:${key}`),
+        name: p.name,
+        description: p.description,
+        instituteId: p.instituteId,
+        items: p.items,
+        instalments: p.instalments,
+      },
+    });
+  }
+
+  const fields: Prisma.FeeCustomFieldCreateManyInput[] = [
+    {
+      id: sid("feefield:form"),
+      appliesTo: "ACCOUNT",
+      key: "admission_form_no",
+      label: "Admission form no.",
+      type: "TEXT",
+      required: true,
+      onReceipt: true,
+      sortOrder: 0,
+    },
+    {
+      id: sid("feefield:scholarship"),
+      appliesTo: "ACCOUNT",
+      key: "scholarship",
+      label: "Scholarship",
+      type: "SELECT",
+      options: ["None", "Merit", "Sibling", "Staff ward"],
+      sortOrder: 1,
+    },
+    {
+      id: sid("feefield:paidby"),
+      appliesTo: "PAYMENT",
+      key: "paid_by",
+      label: "Paid by",
+      type: "SELECT",
+      options: ["Student", "Parent", "Guardian"],
+      onReceipt: true,
+      sortOrder: 0,
+    },
+    {
+      id: sid("feefield:bank"),
+      appliesTo: "PAYMENT",
+      key: "bank_or_app",
+      label: "Bank / UPI app",
+      type: "TEXT",
+      sortOrder: 1,
+    },
+  ];
+  await prisma.feeCustomField.createMany({ data: fields, skipDuplicates: true });
+  await prisma.feeSettings.upsert({
+    where: { clientId: DEMO_CLIENT_ID },
+    update: {},
+    create: {
+      clientId: DEMO_CLIENT_ID,
+      receiptNote:
+        "Fees once paid are not refundable or transferable. Cheques are subject to realisation.",
+    },
+  });
+
+  const institutes = new Map(
+    (
+      await prisma.institute.findMany({
+        where: { clientId: DEMO_CLIENT_ID },
+        select: { id: true, code: true },
+      })
+    ).map((i) => [i.id, i.code.toUpperCase()]),
+  );
+
+  const accounts: Prisma.StudentFeeCreateManyInput[] = [];
+  const instalments: Prisma.FeeInstalmentCreateManyInput[] = [];
+  type Pay = Omit<Prisma.FeePaymentCreateManyInput, "receiptNo"> & { paidOn: Date };
+  const payments: Pay[] = [];
+  const modes = ["UPI", "CASH", "UPI", "CARD", "BANK_TRANSFER", "UPI", "CHEQUE"];
+  const apps = ["GPay", "PhonePe", "Paytm", "HDFC Bank", "SBI", "ICICI Bank"];
+
+  const students = PEOPLE.filter((p) => p.role === "STUDENT" && p.batch && p.persona);
+  students.forEach((p, n) => {
+    const studentId = idOf.get(p.key)!;
+    const inst = p.instituteId ?? PUNE;
+    const planKey = PLAN_OF_BATCH[p.batch!];
+    const plan = FEE_PLANS[planKey];
+    const persona = p.persona!.label;
+    const accountId = sid(`fee:${p.key}`);
+    const start = plus(today, -p.persona!.joined);
+    const gross = plan.items.reduce((s, i) => s + i.amount, 0);
+    const discount = persona === "topper" ? 5000 : n % 7 === 3 ? 3000 : 0;
+    const scholarship = persona === "topper" ? "Merit" : discount ? "Sibling" : "None";
+    // The discount comes off the last instalment.
+    const sched = plan.instalments.map((x, i, all) => ({
+      label: x.label,
+      amount: i === all.length - 1 ? x.amount - discount : x.amount,
+      due: plus(start, x.dueAfterDays),
+    }));
+    accounts.push({
+      id: accountId,
+      instituteId: inst,
+      studentId,
+      planId: sid(`feeplan:${planKey}`),
+      cohortId: sid(`batch:${p.batch}`),
+      title: plan.name,
+      items: plan.items,
+      gross,
+      discount,
+      discountReason: discount
+        ? persona === "topper"
+          ? "Merit scholarship"
+          : "Sibling concession"
+        : null,
+      startDate: start,
+      customFields: {
+        admission_form_no: `VDS/${inst === NASHIK ? "NSK" : "PUN"}/2026/${String(101 + n).padStart(4, "0")}`,
+        scholarship,
+      },
+      createdById: coordOf(inst),
+      createdAt: start,
+    });
+    sched.forEach((x, i) =>
+      instalments.push({
+        id: sid(`fee:${p.key}:${i + 1}`),
+        studentFeeId: accountId,
+        seq: i + 1,
+        label: x.label,
+        amount: x.amount,
+        dueDate: x.due,
+        lastRemindedAt: x.due < today && persona !== "steady" ? plus(today, -2 - (n % 4)) : null,
+      }),
+    );
+
+    const pay = (k: string, amount: number, on: Date, i: number, extra: Partial<Pay> = {}) => {
+      const mode = modes[(n + i) % modes.length]!;
+      payments.push({
+        id: sid(`feepay:${p.key}:${k}`),
+        instituteId: inst,
+        studentFeeId: accountId,
+        studentId,
+        amount,
+        mode,
+        reference:
+          mode === "CHEQUE"
+            ? `${400100 + n * 7 + i}`
+            : mode === "CASH"
+              ? null
+              : `TXN${hash(p.key + k) % 100000000}`,
+        paidOn: on > today ? today : on,
+        customFields: {
+          paid_by: (n + i) % 3 === 0 ? "Student" : "Parent",
+          ...(mode === "CASH" ? {} : { bank_or_app: apps[(n + i) % apps.length] }),
+        },
+        recordedById: i === 0 && n % 5 === 0 ? idOf.get("meera.kulkarni")! : coordOf(inst),
+        createdAt: new Date(
+          (on > today ? today : on).getTime() + (10 * 60 + (n % 6) * 25 - 330) * MINUTE,
+        ),
+        ...extra,
+      });
+    };
+    const dueSoFar = sched.filter((x) => x.due <= today);
+    if (persona === "topper") {
+      pay("full", gross - discount, start, 0);
+    } else if (persona === "steady") {
+      dueSoFar.forEach((x, i) => pay(`i${i + 1}`, x.amount, plus(x.due, i ? 2 : 0), i));
+    } else if (persona === "average") {
+      // Late with the latest instalment, and only half of it.
+      dueSoFar.forEach((x, i) => {
+        const last = i === dueSoFar.length - 1 && i > 0;
+        pay(
+          `i${i + 1}`,
+          last ? Math.round(x.amount / 2 / 1000) * 1000 : x.amount,
+          plus(x.due, last ? 6 : 1),
+          i,
+        );
+      });
+    } else if (persona === "struggling") {
+      // Paid on admission; the next one is overdue. One tried a cheque that bounced.
+      pay("i1", sched[0]!.amount, start, 0);
+      if (p.key === "kavya.menon" && sched[1] && sched[1].due <= today) {
+        pay("bounced", sched[1].amount, plus(sched[1].due, 1), 6, {
+          mode: "CHEQUE",
+          reference: "400417",
+          status: "VOID",
+          voidedById: idOf.get("meera.kulkarni")!,
+          voidedAt: plus(sched[1].due, 5),
+          voidReason: "Cheque returned unpaid by the bank",
+        });
+      }
+    } else if (persona === "at risk") {
+      pay("i1", 10000, start, 0);
+    } else {
+      // New joiners: paid on admission.
+      pay("i1", sched[0]!.amount, start, 0);
+    }
+  });
+
+  // Receipt numbers per centre and financial year, in the order paid.
+  payments.sort(
+    (a, b) => a.paidOn.getTime() - b.paidOn.getTime() || String(a.id).localeCompare(String(b.id)),
+  );
+  const last = new Map<string, number>();
+  const withNo: Prisma.FeePaymentCreateManyInput[] = payments.map((x) => {
+    const year = feeYear(x.paidOn);
+    const k = `${x.instituteId}|${year}`;
+    const no = (last.get(k) ?? 0) + 1;
+    last.set(k, no);
+    return {
+      ...x,
+      receiptNo: `${institutes.get(x.instituteId) ?? "VDS"}/${year}/${String(no).padStart(4, "0")}`,
+    };
+  });
+
+  await prisma.studentFee.createMany({ data: accounts, skipDuplicates: true });
+  await prisma.feeInstalment.createMany({ data: instalments, skipDuplicates: true });
+  await prisma.feePayment.createMany({ data: withNo, skipDuplicates: true });
+  for (const [k, n] of last) {
+    const [instituteId, year] = k.split("|") as [string, string];
+    const row = await prisma.feeReceiptCounter.findUnique({
+      where: { instituteId_year: { instituteId, year } },
+    });
+    if (!row) await prisma.feeReceiptCounter.create({ data: { instituteId, year, last: n } });
+    else if (row.last < n)
+      await prisma.feeReceiptCounter.update({
+        where: { instituteId_year: { instituteId, year } },
+        data: { last: n },
+      });
+  }
+  return `${Object.keys(FEE_PLANS).length} fee plans, ${accounts.length} fee accounts, ${withNo.length} payments`;
 }

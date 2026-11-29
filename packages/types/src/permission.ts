@@ -139,6 +139,14 @@ export const PERMISSION_CODES = [
   "admissions:manage",
   "leave:review",
   "leave:request",
+  // Fees & payments (phase 5, ADR-0028). `fees:collect`: fee accounts, recording
+  // payments, receipts, dues and reminders (coordinators and admins);
+  // `fees:configure`: fee plans, custom fields, settings and voiding receipts
+  // (admins only, so whoever takes cash can't also cancel its receipt);
+  // `fees:read:own`: a student's own fees and receipts (baseline).
+  "fees:collect",
+  "fees:configure",
+  "fees:read:own",
 ] as const;
 
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
@@ -163,6 +171,7 @@ export const BASELINE_PERMISSION_CODES: PermissionCode[] = [
   "analytics:read:own",
   "recommendations:read:own",
   "leave:request",
+  "fees:read:own",
 ];
 
 /** Granted to MENTOR and REVIEWER in addition to the baseline (ADR-0015). */
@@ -217,7 +226,8 @@ export const PLATFORM_OWNER_PERMISSION_CODES: PermissionCode[] = [
 /**
  * COORDINATOR (licensing plan, phase 4 builds on it): runs an institute day to
  * day — batches and timetable, attendance, notices, admissions enquiries and
- * progress. No accounts, roles, content, quizzes, money or deletes.
+ * progress, and collecting fees (phase 5). No accounts, roles, content, quizzes,
+ * fee plans, voiding receipts or deletes.
  */
 export const COORDINATOR_PERMISSION_CODES: PermissionCode[] = [
   ...BASELINE_PERMISSION_CODES,
@@ -228,4 +238,5 @@ export const COORDINATOR_PERMISSION_CODES: PermissionCode[] = [
   "colleges:manage",
   "admissions:manage",
   "leave:review",
+  "fees:collect",
 ];

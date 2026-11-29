@@ -545,6 +545,12 @@ model User {
   leaveRequests             LeaveRequest[]         @relation("LeaveRequests")
   leaveDecisions            LeaveRequest[]         @relation("LeaveDecisions")
   noticesSent               CentreNotice[]         @relation("NoticesSent")
+  // Fees (phase 5)
+  feeAccounts               StudentFee[]           @relation("StudentFees")
+  feeAccountsCreated        StudentFee[]           @relation("FeeAccountsCreated")
+  feePayments               FeePayment[]           @relation("FeePaymentsOfStudent")
+  feePaymentsRecorded       FeePayment[]           @relation("FeePaymentsRecorded")
+  feePaymentsVoided         FeePayment[]           @relation("FeePaymentsVoided")
   deletionRequestsMade      DeletionRequest[]      @relation("DeletionRequestsMade")
   deletionRequestsDecided   DeletionRequest[]      @relation("DeletionRequestsDecided")
   staffRequestsMade         StaffRequest[]         @relation("StaffRequestsMade")
@@ -2867,6 +2873,7 @@ model Cohort {
   quizzes       QuizCohort[]
   reports       ProgressReport[]
   announcements BatchAnnouncement[]
+  feeAccounts   StudentFee[]
   institute     Institute           @relation(fields: [instituteId], references: [id], onDelete: Restrict)
 
   @@index([courseId])
@@ -3539,12 +3546,16 @@ model Institute {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  client    Client             @relation(fields: [clientId], references: [id], onDelete: Restrict)
-  users     User[]
-  cohorts   Cohort[]
-  enquiries AdmissionEnquiry[]
-  leaves    LeaveRequest[]
-  notices   CentreNotice[]
+  client      Client              @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  users       User[]
+  cohorts     Cohort[]
+  enquiries   AdmissionEnquiry[]
+  leaves      LeaveRequest[]
+  notices     CentreNotice[]
+  feePlans    FeePlan[]
+  feeAccounts StudentFee[]
+  feePayments FeePayment[]
+  feeCounters FeeReceiptCounter[]
 
   @@unique([clientId, code])
   @@index([clientId])
@@ -3642,4 +3653,192 @@ model CentreNotice {
   @@index([clientId])
   @@index([instituteId, createdAt])
   @@map("centre_notices")
+}
+
+// ---------------------------------------------------------------------------
+// Fees & payments (licensing phase 5, ADR-0028). Amounts are whole rupees.
+// ---------------------------------------------------------------------------
+
+/// A fee structure the client offers, e.g. "NID 2027 – Classroom".
+model FeePlan {
+  /// Tenant (licensing): the client this row belongs to. Set by the tenancy guard.
+  clientId    String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  /// The centre that offers it; null = every centre.
+  instituteId String?  @map("institute_id") @db.Uuid
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+  /// [{ label, amount }]: tuition, study material, registration…
+  items       Json     @default("[]")
+  /// [{ label, amount, dueAfterDays }]: the instalment template.
+  instalments Json     @default("[]")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  institute Institute?   @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  accounts  StudentFee[]
+
+  @@index([clientId])
+  @@map("fee_plans")
+}
+
+/// What one student owes: a plan applied to them, with their own schedule.
+model StudentFee {
+  /// Tenant (licensing): the client this row belongs to. Set by the tenancy guard.
+  clientId       String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  /// The student's centre.
+  instituteId    String   @map("institute_id") @db.Uuid
+  id             String   @id @default(uuid()) @db.Uuid
+  studentId      String   @map("student_id") @db.Uuid
+  planId         String?  @map("plan_id") @db.Uuid
+  cohortId       String?  @map("cohort_id") @db.Uuid
+  /// The plan's name when it was applied (plans can be renamed later).
+  title          String
+  /// [{ label, amount }], copied from the plan and editable.
+  items          Json     @default("[]")
+  /// Sum of items.
+  gross          Int
+  discount       Int      @default(0)
+  discountReason String?  @map("discount_reason")
+  /// ACTIVE | CANCELLED
+  status         String   @default("ACTIVE")
+  startDate      DateTime @map("start_date") @db.Date
+  /// The client's own fields (FeeCustomField, appliesTo ACCOUNT): { key: value }.
+  customFields   Json     @default("{}") @map("custom_fields")
+  notes          String?
+  createdById    String?  @map("created_by_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  institute   Institute       @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  student     User            @relation("StudentFees", fields: [studentId], references: [id], onDelete: Cascade)
+  plan        FeePlan?        @relation(fields: [planId], references: [id], onDelete: SetNull)
+  cohort      Cohort?         @relation(fields: [cohortId], references: [id], onDelete: SetNull)
+  createdBy   User?           @relation("FeeAccountsCreated", fields: [createdById], references: [id], onDelete: SetNull)
+  instalments FeeInstalment[]
+  payments    FeePayment[]
+
+  @@index([clientId])
+  @@index([instituteId, status])
+  @@index([studentId])
+  @@map("student_fees")
+}
+
+/// One part of a student's fee and when it is due. Payments cover instalments in order.
+model FeeInstalment {
+  /// Tenant (licensing): the client this row belongs to. Set by the tenancy guard.
+  clientId       String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  id             String    @id @default(uuid()) @db.Uuid
+  studentFeeId   String    @map("student_fee_id") @db.Uuid
+  seq            Int
+  label          String
+  amount         Int
+  dueDate        DateTime  @map("due_date") @db.Date
+  /// When the student was last reminded about it.
+  lastRemindedAt DateTime? @map("last_reminded_at")
+
+  studentFee StudentFee @relation(fields: [studentFeeId], references: [id], onDelete: Cascade)
+
+  @@unique([studentFeeId, seq])
+  @@index([clientId])
+  @@index([dueDate])
+  @@map("fee_instalments")
+}
+
+/// Money received against a student's fee, with its receipt.
+model FeePayment {
+  /// Tenant (licensing): the client this row belongs to. Set by the tenancy guard.
+  clientId     String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  instituteId  String    @map("institute_id") @db.Uuid
+  id           String    @id @default(uuid()) @db.Uuid
+  studentFeeId String    @map("student_fee_id") @db.Uuid
+  studentId    String    @map("student_id") @db.Uuid
+  /// e.g. "PUNE/26-27/0007": centre code, Indian financial year, running number.
+  receiptNo    String    @map("receipt_no")
+  amount       Int
+  /// CASH | UPI | CARD | BANK_TRANSFER | CHEQUE | ONLINE
+  mode         String
+  /// UPI or bank reference, cheque number…
+  reference    String?
+  paidOn       DateTime  @map("paid_on") @db.Date
+  notes        String?
+  /// The client's own fields (FeeCustomField, appliesTo PAYMENT): { key: value }.
+  customFields Json      @default("{}") @map("custom_fields")
+  /// PAID | VOID (a mistake, or a bounced cheque). Voided receipts keep their number.
+  status       String    @default("PAID")
+  recordedById String?   @map("recorded_by_id") @db.Uuid
+  voidedById   String?   @map("voided_by_id") @db.Uuid
+  voidedAt     DateTime? @map("voided_at")
+  voidReason   String?   @map("void_reason")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  institute  Institute  @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  studentFee StudentFee @relation(fields: [studentFeeId], references: [id], onDelete: Cascade)
+  student    User       @relation("FeePaymentsOfStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  recordedBy User?      @relation("FeePaymentsRecorded", fields: [recordedById], references: [id], onDelete: SetNull)
+  voidedBy   User?      @relation("FeePaymentsVoided", fields: [voidedById], references: [id], onDelete: SetNull)
+
+  @@unique([clientId, receiptNo])
+  @@index([instituteId, paidOn])
+  @@index([studentFeeId])
+  @@map("fee_payments")
+}
+
+/// The last receipt number used, per centre and financial year.
+model FeeReceiptCounter {
+  /// Tenant (licensing): the client this row belongs to. Set by the tenancy guard.
+  clientId    String @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  instituteId String @map("institute_id") @db.Uuid
+  /// "26-27"
+  year        String
+  last        Int    @default(0)
+
+  institute Institute @relation(fields: [instituteId], references: [id], onDelete: Cascade)
+
+  @@id([instituteId, year])
+  @@index([clientId])
+  @@map("fee_receipt_counters")
+}
+
+/// A field the client adds to fee accounts or payments, e.g. "Admission form no.".
+model FeeCustomField {
+  /// Tenant (licensing): the client this row belongs to. Set by the tenancy guard.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  id        String   @id @default(uuid()) @db.Uuid
+  /// ACCOUNT | PAYMENT
+  appliesTo String   @map("applies_to")
+  /// Stable key the values are stored under.
+  key       String
+  label     String
+  /// TEXT | NUMBER | DATE | SELECT | YESNO
+  type      String   @default("TEXT")
+  /// Choices for SELECT.
+  options   String[] @default([])
+  required  Boolean  @default(false)
+  /// Printed on the receipt.
+  onReceipt Boolean  @default(false) @map("on_receipt")
+  sortOrder Int      @default(0) @map("sort_order")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@unique([clientId, appliesTo, key])
+  @@index([clientId])
+  @@map("fee_custom_fields")
+}
+
+/// A client's fee settings: reminders and the receipt's small print.
+model FeeSettings {
+  /// Tenant (licensing): the client these settings belong to.
+  clientId         String   @id @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  autoReminders    Boolean  @default(true) @map("auto_reminders")
+  /// Remind this many days before an instalment is due (0 = not before).
+  remindDaysBefore Int      @default(3) @map("remind_days_before")
+  /// Remind again about an overdue instalment every this many days.
+  overdueEveryDays Int      @default(7) @map("overdue_every_days")
+  /// Printed at the foot of every receipt, e.g. "Fees once paid are not refundable."
+  receiptNote      String?  @map("receipt_note")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  @@map("fee_settings")
 }
