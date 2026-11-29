@@ -3467,6 +3467,16 @@ model Client {
   /// Add-on module keys on top of the plan's (LICENCE_MODULES in @examora/types).
   extraModules            String[]  @default([]) @map("extra_modules")
 
+  /// Branding (phase 3, ADR-0026): shown in the apps and on the client's website.
+  /// Short name, e.g. "VDS" (null = initials of the name).
+  shortName  String? @map("short_name")
+  /// A colour preset key (BRAND_COLORS in @examora/types); null = Examora's default.
+  brandColor String? @map("brand_color")
+  logoUrl    String? @map("logo_url")
+  /// The client's own web address (host only, e.g. "learn.vds.in"). Requests
+  /// from it are this client's, with no header needed.
+  domain     String? @unique
+
   contactName  String? @map("contact_name")
   contactEmail String? @map("contact_email")
   contactPhone String? @map("contact_phone")

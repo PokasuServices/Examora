@@ -31,6 +31,12 @@ export interface TenantClientSummary {
   slug: string;
   /** Licensed add-on modules (core features are always on); menus hide the rest. */
   modules: import("./licence").LicenceModuleKey[];
+  /** Branding (phase 3): short name, colour preset and logo. */
+  shortName: string | null;
+  brandColor: import("./licence").BrandColorKey | null;
+  logoUrl: string | null;
+  /** When the licence ends (null = no end date), for the "licence ends soon" notice. */
+  licenceEndsAt: string | null;
 }
 
 export interface TenantInstituteSummary {

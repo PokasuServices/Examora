@@ -1,7 +1,12 @@
 import type { OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import { Injectable, Logger } from "@nestjs/common";
 import { Prisma, PrismaClient } from "@examora/database";
-import { GLOBAL_MODELS, INSTITUTE_SCOPED_MODELS, withTenancy } from "@examora/tenancy";
+import {
+  GLOBAL_MODELS,
+  INSTITUTE_SCOPED_MODELS,
+  INSTITUTE_SHARED_MODELS,
+  withTenancy,
+} from "@examora/tenancy";
 
 /**
  * The one database client. Every query goes through the tenancy extension:
@@ -20,6 +25,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     return withTenancy(this, Prisma.dmmf.datamodel.models, {
       exclude: GLOBAL_MODELS,
       instituteScoped: INSTITUTE_SCOPED_MODELS,
+      instituteShared: INSTITUTE_SHARED_MODELS,
     });
   }
 

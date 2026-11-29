@@ -21,3 +21,9 @@ export const GLOBAL_MODELS = [
 
 /** Tables also limited to the caller's institute when one is bound. */
 export const INSTITUTE_SCOPED_MODELS = ["Cohort"] as const;
+
+/**
+ * People are limited to the caller's institute too, except client-wide staff
+ * (no institute), whom every institute sees (phase 3, ADR-0026).
+ */
+export const INSTITUTE_SHARED_MODELS = ["User"] as const;

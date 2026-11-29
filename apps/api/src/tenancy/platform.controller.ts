@@ -19,7 +19,12 @@ import {
   ValidateIf,
   ValidateNested,
 } from "class-validator";
-import { LICENCE_MODULE_KEYS, type LicenceModuleKey } from "@examora/types";
+import {
+  BRAND_COLOR_KEYS,
+  LICENCE_MODULE_KEYS,
+  type BrandColorKey,
+  type LicenceModuleKey,
+} from "@examora/types";
 import type { RequestUser } from "../auth/types/request-user";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { RequirePermissions } from "../common/decorators/require-permissions.decorator";
@@ -90,6 +95,13 @@ class ClientDetailsDto {
   @IsOptional() @ValidateIf((_o, v) => !!v) @IsEmail() contactEmail?: string | null;
   @IsOptional() @IsString() @MaxLength(30) contactPhone?: string | null;
   @IsOptional() @IsString() @MaxLength(2000) notes?: string | null;
+  @IsOptional() @IsString() @MaxLength(8) shortName?: string | null;
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsIn(BRAND_COLOR_KEYS)
+  brandColor?: BrandColorKey | null;
+  @IsOptional() @ValidateIf((_o, v) => !!v) @IsString() @MaxLength(500) logoUrl?: string | null;
+  @IsOptional() @ValidateIf((_o, v) => !!v) @IsString() @MaxLength(253) domain?: string | null;
 }
 
 class ClientCreateDto extends ClientDetailsDto {

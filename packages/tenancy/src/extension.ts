@@ -24,6 +24,11 @@ export interface TenancyOptions {
   exclude?: readonly string[];
   /** Tables additionally limited to the caller's institute when it is bound. */
   instituteScoped?: readonly string[];
+  /**
+   * Like instituteScoped, but rows with no institute stay visible to every
+   * institute (e.g. users: client-wide staff such as head-office admins).
+   */
+  instituteShared?: readonly string[];
   instituteField?: string;
 }
 
@@ -55,6 +60,8 @@ export interface TenancyMap {
   /** Tenant tables whose client column may be null: rows of the platform owner. */
   platform: Set<string>;
   institute: Set<string>;
+  /** Institute-limited tables whose rows without an institute are shared. */
+  instituteShared: Set<string>;
   /** model -> relation field -> target model */
   relations: Map<string, Map<string, string>>;
   /** model -> every field name */
@@ -86,14 +93,29 @@ export function buildTenancyMap(
     tenant.add(m.name);
     if (field.isRequired === false) platform.add(m.name);
   }
-  for (const name of options.instituteScoped ?? []) {
-    const m = models.find((x) => x.name === name);
-    if (!m?.fields.some((f) => f.name === instituteField)) {
-      throw new Error(`instituteScoped model ${name} has no ${instituteField} field`);
+  const instituteShared = new Set<string>();
+  for (const [list, target] of [
+    [options.instituteScoped, institute],
+    [options.instituteShared, instituteShared],
+  ] as const) {
+    for (const name of list ?? []) {
+      const m = models.find((x) => x.name === name);
+      if (!m?.fields.some((f) => f.name === instituteField)) {
+        throw new Error(`institute-limited model ${name} has no ${instituteField} field`);
+      }
+      target.add(name);
     }
-    institute.add(name);
   }
-  return { tenant, platform, institute, relations, fields, clientField, instituteField };
+  return {
+    tenant,
+    platform,
+    institute,
+    instituteShared,
+    relations,
+    fields,
+    clientField,
+    instituteField,
+  };
 }
 
 const isObj = (v: unknown): v is Args => !!v && typeof v === "object" && !Array.isArray(v);
@@ -190,6 +212,14 @@ function scopeWhere(
   const out: Args = { ...(where ?? {}) };
   out[map.clientField] = clientId;
   if (instituteId && map.institute.has(model)) out[map.instituteField] = instituteId;
+  if (instituteId && map.instituteShared.has(model)) {
+    // Added with AND so the caller's own filters (and a unique where) stay as they are.
+    const and = out.AND === undefined ? [] : Array.isArray(out.AND) ? out.AND : [out.AND];
+    out.AND = [
+      ...and,
+      { OR: [{ [map.instituteField]: instituteId }, { [map.instituteField]: null }] },
+    ];
+  }
   return out;
 }
 

@@ -5,6 +5,7 @@ import compression from "compression";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import type { AppConfig } from "./config/configuration";
+import { TenancyService } from "./tenancy/tenancy.service";
 
 /**
  * Shared app configuration (global prefix, pipes, security middleware) used
@@ -33,8 +34,26 @@ export function configureApp(app: INestApplication): void {
     );
   }
 
+  // Allowed: the configured origins, plus any client's own web address
+  // (Client.domain, ADR-0026), so a new client domain needs no redeploy.
+  const tenancy = app.get(TenancyService, { strict: false });
   app.enableCors({
-    origin: corsOrigins.length > 0 ? corsOrigins : true,
+    origin:
+      corsOrigins.length === 0
+        ? true
+        : (origin: string | undefined, done: (err: Error | null, allow?: boolean) => void) => {
+            if (!origin || corsOrigins.includes(origin)) return done(null, true);
+            let host: string;
+            try {
+              host = new URL(origin).hostname;
+            } catch {
+              return done(null, false);
+            }
+            tenancy
+              .clientByDomain(host)
+              .then((client) => done(null, !!client))
+              .catch(() => done(null, false));
+          },
     credentials: true,
   });
 

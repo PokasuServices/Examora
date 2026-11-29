@@ -3,6 +3,7 @@
 import { useAuth } from "@examora/auth-client";
 import type {
   ClientCreateInput,
+  ClientDetailsInput,
   ClientDetailView,
   ClientSummaryView,
   InstituteInput,
@@ -24,12 +25,8 @@ export function usePlatformApi() {
     client: (id: string) => request<ClientDetailView>(`/platform/clients/${id}`, { method: "GET" }),
     createClient: (body: ClientCreateInput) =>
       request<ClientDetailView>("/platform/clients", { method: "POST", body }),
-    updateClient: (
-      id: string,
-      body: Partial<
-        Pick<ClientCreateInput, "name" | "contactName" | "contactEmail" | "contactPhone" | "notes">
-      >,
-    ) => request<ClientDetailView>(`/platform/clients/${id}`, { method: "PATCH", body }),
+    updateClient: (id: string, body: ClientDetailsInput) =>
+      request<ClientDetailView>(`/platform/clients/${id}`, { method: "PATCH", body }),
     updateLicence: (id: string, body: LicenceUpdateInput) =>
       request<ClientDetailView>(`/platform/clients/${id}/licence`, { method: "PUT", body }),
     suspend: (id: string, reason: string) =>

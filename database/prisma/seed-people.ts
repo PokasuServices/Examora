@@ -560,9 +560,15 @@ export async function seedPeople(
   passwordHash: string,
 ): Promise<string> {
   // The institute behind the demo client gets a real name and a second centre.
+  const current = await prisma.client.findUniqueOrThrow({ where: { id: DEMO_CLIENT_ID } });
   await prisma.client.update({
     where: { id: DEMO_CLIENT_ID },
-    data: { name: INSTITUTE_NAME },
+    // Branding only when unset, so changes made in the app survive a re-seed.
+    data: {
+      name: INSTITUTE_NAME,
+      ...(current.shortName ? {} : { shortName: "VDS" }),
+      ...(current.brandColor ? {} : { brandColor: "teal" }),
+    },
   });
   await prisma.institute.update({
     where: { id: PUNE },

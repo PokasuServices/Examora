@@ -2,6 +2,7 @@ import type { LicenceModuleKey, PermissionCode } from "@examora/types";
 import {
   Activity,
   Building2,
+  Palette,
   Layers,
   Bell,
   BookOpen,
@@ -59,6 +60,8 @@ export interface MenuItem {
 
 export interface MenuGroup {
   title: string;
+  /** Only for people who run the whole client (not bound to one centre). */
+  clientWideOnly?: boolean;
   /** "mentor": only a mentor's workspace; "admin": everyone else (admins, reviewers). */
   audience?: "mentor" | "admin";
   permission?: PermissionCode;
@@ -142,6 +145,23 @@ export const MENU_GROUPS: MenuGroup[] = [
           "/community/moderation",
         ],
       },
+    ],
+  },
+  // A client's own organisation (ADR-0026): head-office admins only.
+  {
+    title: "Organisation",
+    audience: "admin",
+    permission: "organisation:manage",
+    clientWideOnly: true,
+    items: [
+      {
+        name: "Licence & centres",
+        icon: Building2,
+        path: "/organisation",
+        exact: true,
+        also: ["/organisation/centres"],
+      },
+      { name: "Branding", icon: Palette, path: "/organisation/branding" },
     ],
   },
   {

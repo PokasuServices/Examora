@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { buttonVariants, cn } from "@examora/ui";
-import { AppLogo } from "@/components/common/AppLogo";
+import { ClientBrand } from "@/components/common/ClientBrand";
 import { ThemeToggler } from "@/components/common/ThemeToggler";
 
 const NAV_LINKS = [
@@ -22,8 +22,8 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-neutral-200 dark:border-neutral-800 bg-white/90 dark:bg-neutral-900/90 backdrop-blur">
       <div className="mx-auto flex h-[72px] max-w-screen-xl items-center justify-between gap-4 px-4 md:px-6">
-        <Link href="/" aria-label="Examora home">
-          <AppLogo />
+        <Link href="/" aria-label="Home">
+          <ClientBrand />
         </Link>
 
         <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">

@@ -2,7 +2,31 @@ import { Injectable, NotFoundException, Optional } from "@nestjs/common";
 // NOTE: ConfigService is constructor-injected — must stay a VALUE import, see TD-011.
 import { ConfigService } from "@nestjs/config";
 import type { TenantContext } from "@examora/tenancy";
-import { LICENCE_MODULE_KEYS } from "@examora/types";
+import {
+  BRAND_COLOR_KEYS,
+  LICENCE_MODULE_KEYS,
+  type BrandColorKey,
+  type ClientBranding,
+} from "@examora/types";
+
+/** Stored branding columns → what the apps get (unknown colour keys are dropped). */
+export function toBranding(c: {
+  slug: string;
+  name: string;
+  shortName: string | null;
+  brandColor: string | null;
+  logoUrl: string | null;
+}): ClientBranding {
+  return {
+    slug: c.slug,
+    name: c.name,
+    shortName: c.shortName,
+    brandColor: BRAND_COLOR_KEYS.includes(c.brandColor as BrandColorKey)
+      ? (c.brandColor as BrandColorKey)
+      : null,
+    logoUrl: c.logoUrl,
+  };
+}
 import type { AppConfig } from "../config/configuration";
 import { PrismaService } from "../prisma/prisma.service";
 
@@ -19,6 +43,7 @@ interface ClientRow {
 @Injectable()
 export class TenancyService {
   private readonly bySlug = new Map<string, { at: number; row: ClientRow | null }>();
+  private readonly byDomain = new Map<string, { at: number; row: ClientRow | null }>();
   private readonly mainInstitute = new Map<string, { at: number; id: string | null }>();
 
   constructor(
@@ -27,12 +52,52 @@ export class TenancyService {
     @Optional() private readonly config?: ConfigService,
   ) {}
 
-  /** The client a signed-out request belongs to: its X-Examora-Client header, else the default. */
-  async clientForRequest(headerSlug: string | undefined): Promise<ClientRow> {
-    const slug = headerSlug?.trim().toLowerCase() || this.defaultSlug();
-    const row = await this.clientBySlug(slug);
-    if (!row) throw new NotFoundException(`Unknown institute "${slug}"`);
+  /**
+   * The client a signed-out request belongs to: the one its X-Examora-Client
+   * header names, else the one whose own web address it comes from, else the
+   * default client.
+   */
+  async clientForRequest(headerSlug: string | undefined, originHost?: string): Promise<ClientRow> {
+    const slug = headerSlug?.trim().toLowerCase();
+    if (slug) {
+      const row = await this.clientBySlug(slug);
+      if (!row) throw new NotFoundException(`Unknown institute "${slug}"`);
+      return row;
+    }
+    const byDomain = originHost ? await this.clientByDomain(originHost) : null;
+    if (byDomain) return byDomain;
+    const fallback = this.defaultSlug();
+    const row = await this.clientBySlug(fallback);
+    if (!row) throw new NotFoundException(`Unknown institute "${fallback}"`);
     return row;
+  }
+
+  /** The client whose own web address this is (host only, lower case). */
+  async clientByDomain(host: string): Promise<ClientRow | null> {
+    const key = host.trim().toLowerCase();
+    const hit = this.byDomain.get(key);
+    if (hit && Date.now() - hit.at < CACHE_MS) return hit.row;
+    const row = await this.prisma.client.findUnique({
+      where: { domain: key },
+      select: { id: true, name: true, slug: true, status: true },
+    });
+    this.byDomain.set(key, { at: Date.now(), row });
+    return row;
+  }
+
+  /** Call after a client's slug, domain or branding changes. */
+  forget(): void {
+    this.bySlug.clear();
+    this.byDomain.clear();
+  }
+
+  /** What a client looks like, for its website (signed-out visitors). */
+  async branding(clientId: string): Promise<ClientBranding> {
+    const c = await this.prisma.client.findUniqueOrThrow({
+      where: { id: clientId },
+      select: { slug: true, name: true, shortName: true, brandColor: true, logoUrl: true },
+    });
+    return toBranding(c);
   }
 
   async clientBySlug(slug: string): Promise<ClientRow | null> {
@@ -77,6 +142,10 @@ export class TenancyService {
               name: true,
               slug: true,
               extraModules: true,
+              shortName: true,
+              brandColor: true,
+              logoUrl: true,
+              licenceEndsAt: true,
               plan: { select: { modules: true } },
             },
           })
@@ -91,12 +160,12 @@ export class TenancyService {
     return {
       client: client && {
         id: client.id,
-        name: client.name,
-        slug: client.slug,
         // What the menus may show; LicenceGuard is what actually enforces it.
         modules: LICENCE_MODULE_KEYS.filter(
           (k) => client.extraModules.includes(k) || !!client.plan?.modules.includes(k),
         ),
+        ...toBranding(client),
+        licenceEndsAt: client.licenceEndsAt?.toISOString() ?? null,
       },
       institute,
     };

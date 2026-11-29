@@ -25,6 +25,7 @@ import {
   toCode,
   toLimit,
 } from "@/components/platform/platform-ui";
+import { BrandColorPicker, BrandPreview } from "@/components/platform/branding-ui";
 import {
   dayEnd,
   dayStart,
@@ -627,6 +628,111 @@ function ContactCard({
   );
 }
 
+// ----------------------------------------------------------------- branding
+
+const WEB_ORIGIN = process.env.NEXT_PUBLIC_WEB_ORIGIN ?? "http://localhost:3000";
+
+function BrandingCard({
+  client,
+  api,
+  onChange,
+}: {
+  client: ClientDetailView;
+  api: Api;
+  onChange: (c: ClientDetailView) => void;
+}) {
+  const init = React.useCallback(
+    () => ({
+      shortName: client.branding.shortName ?? "",
+      brandColor: client.branding.brandColor,
+      logoUrl: client.branding.logoUrl ?? "",
+      domain: client.domain ?? "",
+    }),
+    [client],
+  );
+  const [f, setF] = React.useState(init);
+  const [error, setError] = React.useState<string | null>(null);
+  const [saving, setSaving] = React.useState(false);
+  const [saved, flash] = useSaved();
+  React.useEffect(() => setF(init()), [init]);
+
+  async function save(event: React.FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setSaving(true);
+    try {
+      onChange(
+        await api.updateClient(client.id, {
+          shortName: f.shortName || null,
+          brandColor: f.brandColor,
+          logoUrl: f.logoUrl || null,
+          domain: f.domain || null,
+        }),
+      );
+      flash();
+    } catch (err) {
+      setError(message(err, "Couldn't save"));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const link = `${WEB_ORIGIN}/?client=${client.slug}`;
+  return (
+    <Card>
+      <SectionTitle
+        title="Branding & web address"
+        body="The client's admins can change the short name, colour and logo themselves too."
+      />
+      <form onSubmit={save} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="flex flex-col gap-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            <TextField
+              id="br-short"
+              label="Short name"
+              value={f.shortName}
+              onChange={(shortName) => setF({ ...f, shortName })}
+              hint="Up to 4 letters; empty = initials."
+            />
+            <TextField
+              id="br-logo"
+              label="Logo URL"
+              value={f.logoUrl}
+              placeholder="https://…/logo.png"
+              onChange={(logoUrl) => setF({ ...f, logoUrl })}
+            />
+          </div>
+          <BrandColorPicker
+            value={f.brandColor}
+            onChange={(brandColor) => setF({ ...f, brandColor })}
+          />
+          <TextField
+            id="br-domain"
+            label="Own web address"
+            value={f.domain}
+            placeholder="learn.vds.in"
+            onChange={(domain) => setF({ ...f, domain })}
+            hint={
+              <>
+                Point the address at the Examora website, then enter it here (no https://). Until
+                then, share <span className="font-mono">{link}</span>.
+              </>
+            }
+          />
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <FieldError>{error}</FieldError>
+            <Saved show={saved} />
+            <Button type="submit" variant="secondary" loading={saving}>
+              Save branding
+            </Button>
+          </div>
+        </div>
+        <BrandPreview name={client.name} shortName={f.shortName} logoUrl={f.logoUrl} />
+      </form>
+    </Card>
+  );
+}
+
 // --------------------------------------------------------------------- page
 
 function ClientContent() {
@@ -746,6 +852,7 @@ function ClientContent() {
         <AdminsCard client={client} api={api} onChange={setClient} />
         <ContactCard client={client} api={api} onChange={setClient} />
       </div>
+      <BrandingCard client={client} api={api} onChange={setClient} />
 
       <ConfirmDialog
         open={suspendOpen}

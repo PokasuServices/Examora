@@ -11,6 +11,7 @@ import type { Prisma } from "@examora/database";
 import {
   LICENCE_MODULE_KEYS,
   type ClientCreateInput,
+  type ClientDetailsInput,
   type ClientDetailView,
   type ClientSummaryView,
   type InstituteInput,
@@ -24,10 +25,13 @@ import { AuditService } from "../audit/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { effectiveLicence, STAFF_ROLES } from "./licence";
 import { LicenceService } from "./licence.service";
+import { brandingData } from "./organisation.service";
+import { TenancyService, toBranding } from "./tenancy.service";
 
 const COUNTED = { deletedAt: null, status: { not: "ARCHIVED" } } as const;
 const RESERVED_SLUGS = new Set(["admin", "api", "app", "platform", "www", "examora", "owner"]);
 const SLUG = /^[a-z0-9][a-z0-9-]{0,38}[a-z0-9]$/;
+const DOMAIN = /^(?=.{3,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?.)+[a-z]{2,}$/;
 
 const CLIENT_INCLUDE = {
   plan: true,
@@ -54,6 +58,7 @@ export class PlatformService {
     private readonly prisma: PrismaService,
     private readonly licences: LicenceService,
     private readonly audit: AuditService,
+    private readonly tenancy: TenancyService,
   ) {}
 
   // ------------------------------------------------------------------ plans
@@ -179,6 +184,8 @@ export class PlatformService {
         studentsPerInstitute: row.maxStudentsPerInstitute,
       },
       extraModules: modules(row.extraModules),
+      branding: toBranding(row),
+      domain: row.domain,
       instituteUsage: usage,
       admins,
     };
@@ -253,13 +260,23 @@ export class PlatformService {
   async updateClient(
     actorId: string,
     id: string,
-    input: Partial<
-      Pick<ClientCreateInput, "name" | "contactName" | "contactEmail" | "contactPhone" | "notes">
-    >,
+    input: ClientDetailsInput,
   ): Promise<ClientDetailView> {
     await this.mustExist(id);
     const text = (v: string | null | undefined) =>
       v === undefined ? undefined : v?.trim() || null;
+    let domain: string | null | undefined;
+    if (input.domain !== undefined) {
+      domain = text(input.domain)?.toLowerCase() ?? null;
+      if (domain && !DOMAIN.test(domain)) {
+        throw new BadRequestException("Enter a web address like learn.example.in (no https://)");
+      }
+      if (domain) {
+        const clash = await this.prisma.client.findUnique({ where: { domain } });
+        if (clash && clash.id !== id)
+          throw new ConflictException(`${domain} is used by another client`);
+      }
+    }
     await this.prisma.client.update({
       where: { id },
       data: {
@@ -268,8 +285,11 @@ export class PlatformService {
         contactEmail: text(input.contactEmail),
         contactPhone: text(input.contactPhone),
         notes: text(input.notes),
+        ...brandingData(input),
+        ...(domain !== undefined ? { domain } : {}),
       },
     });
+    this.tenancy.forget();
     await this.record(actorId, "platform.client_updated", "Client", id, input);
     return this.client(id);
   }

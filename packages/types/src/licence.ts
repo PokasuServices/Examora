@@ -160,6 +160,22 @@ export interface ClientDetailView extends ClientSummaryView {
   extraModules: LicenceModuleKey[];
   instituteUsage: InstituteUsage[];
   admins: ClientAdminView[];
+  branding: ClientBranding;
+  /** The client's own web address (host only), if it has one. */
+  domain: string | null;
+}
+
+/** What the owner can change about a client besides its licence. */
+export interface ClientDetailsInput {
+  name?: string;
+  contactName?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  notes?: string | null;
+  shortName?: string | null;
+  brandColor?: BrandColorKey | null;
+  logoUrl?: string | null;
+  domain?: string | null;
 }
 
 export interface LicenceUpdateInput {
@@ -191,4 +207,91 @@ export interface InstituteInput {
   code: string;
   city?: string | null;
   isActive?: boolean;
+}
+
+// ---------------------------------------------------------------- branding
+
+/**
+ * Brand colour presets (phase 3, ADR-0026). Each is a Tailwind palette, so
+ * every shade the apps use exists and stays readable in light and dark mode.
+ */
+export const BRAND_COLORS = [
+  { key: "indigo", label: "Indigo", swatch: "#4f46e5" },
+  { key: "blue", label: "Blue", swatch: "#2563eb" },
+  { key: "sky", label: "Sky", swatch: "#0284c7" },
+  { key: "teal", label: "Teal", swatch: "#0d9488" },
+  { key: "emerald", label: "Emerald", swatch: "#059669" },
+  { key: "orange", label: "Orange", swatch: "#ea580c" },
+  { key: "rose", label: "Rose", swatch: "#e11d48" },
+  { key: "fuchsia", label: "Fuchsia", swatch: "#c026d3" },
+  { key: "violet", label: "Violet", swatch: "#7c3aed" },
+  { key: "slate", label: "Slate", swatch: "#475569" },
+] as const;
+
+export type BrandColorKey = (typeof BRAND_COLORS)[number]["key"];
+
+export const BRAND_COLOR_KEYS: BrandColorKey[] = BRAND_COLORS.map((c) => c.key);
+
+/** What a client looks like in the apps and on its website. */
+export interface ClientBranding {
+  slug: string;
+  name: string;
+  /** Short name, e.g. "VDS"; null = initials of the name. */
+  shortName: string | null;
+  brandColor: BrandColorKey | null;
+  logoUrl: string | null;
+}
+
+export interface BrandingInput {
+  name?: string;
+  shortName?: string | null;
+  brandColor?: BrandColorKey | null;
+  logoUrl?: string | null;
+}
+
+// ------------------------------------------------------------ organisation
+
+/** The client admin's view of their own licence (phase 3). */
+export interface OrganisationView {
+  branding: ClientBranding;
+  licence: EffectiveLicence;
+  centres: InstituteUsage[];
+  /** The owner's contact for licence questions is not shown; this is the client's own. */
+  contactName: string | null;
+  contactEmail: string | null;
+}
+
+export interface CentrePerson {
+  id: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  roles: string[];
+  status: string;
+  instituteId: string | null;
+  /** Batches they are in (students) or teach (mentors). */
+  batches: string[];
+}
+
+export interface CentreBatch {
+  id: string;
+  name: string;
+  courseTitle: string | null;
+  students: number;
+  mentors: string[];
+}
+
+export interface CentreDetailView {
+  centre: InstituteUsage;
+  limits: LicenceLimits;
+  people: CentrePerson[];
+  batches: CentreBatch[];
+}
+
+export interface CentreStaffInput {
+  role: "ADMINISTRATOR" | "COORDINATOR" | "MENTOR";
+  email: string;
+  firstName: string;
+  lastName?: string | null;
+  password: string;
 }

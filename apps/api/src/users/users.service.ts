@@ -3,7 +3,7 @@ import type { ConsentType, RoleName, UserStatus } from "@examora/types";
 import type { Prisma } from "@examora/database";
 // NOTE: PrismaService is constructor-injected — must stay a VALUE import, see TD-011.
 import { PrismaService } from "../prisma/prisma.service";
-import { currentClientId } from "@examora/tenancy";
+import { currentClientId, currentInstituteId } from "@examora/tenancy";
 import { TenancyService } from "../tenancy/tenancy.service";
 import { LicenceService } from "../tenancy/licence.service";
 import { STAFF_ROLES, type SeatKind } from "../tenancy/licence";
@@ -34,7 +34,8 @@ export class UsersService {
    * after checking it has a free seat for their role (ADR-0025).
    */
   private async seatFor(role: RoleName, instituteId?: string | null): Promise<string | null> {
-    const target = instituteId ?? (await this.defaultInstituteId());
+    // Given centre, else the creator's own centre, else the head office.
+    const target = instituteId ?? currentInstituteId() ?? (await this.defaultInstituteId());
     const kind = seatKind(role);
     if (kind) await this.licences.assertSeat(currentClientId(), target, kind);
     return target;

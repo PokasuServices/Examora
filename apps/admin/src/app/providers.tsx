@@ -1,6 +1,7 @@
 "use client";
 
-import { AuthProvider, useAuth } from "@examora/auth-client";
+import { AuthProvider, BrandingProvider, useAuth } from "@examora/auth-client";
+import { BrandTheme } from "@/components/common/BrandTheme";
 import { AdminLayout } from "@/components/layout/AdminLayout";
 import { SidebarProvider } from "@/context/SidebarContext";
 import { ThemeProvider } from "@/context/ThemeContext";
@@ -24,9 +25,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider>
       <AuthProvider baseUrl={API_BASE_URL} app="admin">
-        <SidebarProvider>
-          <AuthenticatedChrome>{children}</AuthenticatedChrome>
-        </SidebarProvider>
+        <BrandingProvider baseUrl={API_BASE_URL}>
+          <BrandTheme />
+          <SidebarProvider>
+            <AuthenticatedChrome>{children}</AuthenticatedChrome>
+          </SidebarProvider>
+        </BrandingProvider>
       </AuthProvider>
     </ThemeProvider>
   );

@@ -73,7 +73,9 @@ Deccan Gymkhana** (head office) and **Nashik – College Road**. Every student h
 history — lessons done, test scores, daily-quiz streak, attendance and XP — so dashboards and
 reports look different for each.
 
-**Admin** — runs both centres
+**Admin** — runs both centres. Under **Organisation** in the staff workspace: the licence and how
+much of it is used, the centres (add, close, move people and batches between them, add centre
+staff) and **Branding** (short name, colour, logo).
 
 | Name           | Email                     | Log in as |
 | -------------- | ------------------------- | --------- |
@@ -121,7 +123,13 @@ reports look different for each.
 | Navya Gaikwad  | `navya.gaikwad@vds.test`  | NID 2027 – Evening (Nashik)   | Joined last week                    |
 
 **Examora team (platform owner)** — `owner@examora.test`, signs in at http://localhost:3002/login.
-Manages clients, plans and licences only.
+Manages clients, plans, licences, branding and each client's own web address.
+
+**Each client has its own website.** http://localhost:3000 shows the default client (VDS, in
+teal). To see another client's site, open it once with `?client=` and its code — for example
+http://localhost:3000/?client=shree shows Shree Design Academy (in rose), and students who sign up
+there join Shree. The browser remembers the choice; http://localhost:3000/?client= forgets it. A
+client with its own web address (set in the owner console) needs no link.
 
 These are **sample accounts for local use only** — they are never created on the live (production)
 site. Tip: use the ☀️/🌙 button in the top bar to switch between light and dark mode.

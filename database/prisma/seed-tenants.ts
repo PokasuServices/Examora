@@ -238,6 +238,7 @@ export async function seedSecondClient(
       planId: PLAN_IDS.growth,
       licenceStartsAt: new Date("2026-04-01T00:00:00+05:30"),
       licenceEndsAt: new Date("2027-03-31T23:59:59+05:30"),
+      brandColor: "rose",
       contactName: "Shree Kulkarni",
       contactEmail: "accounts@shree.test",
       contactPhone: "+91 98220 00000",

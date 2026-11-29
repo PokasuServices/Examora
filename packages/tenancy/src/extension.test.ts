@@ -15,12 +15,17 @@ const MODELS: ModelMeta[] = [
   },
   { name: "Item", fields: [s("id"), s("clientId"), s("data")] },
   { name: "Cohort", fields: [s("id"), s("clientId"), s("instituteId")] },
+  { name: "User", fields: [s("id"), s("clientId"), s("instituteId"), s("email")] },
   {
     name: "Notification",
     fields: [s("id"), { ...s("clientId"), isRequired: false }, s("title")],
   },
 ];
-const map = buildTenancyMap(MODELS, { exclude: ["Institute"], instituteScoped: ["Cohort"] });
+const map = buildTenancyMap(MODELS, {
+  exclude: ["Institute"],
+  instituteScoped: ["Cohort"],
+  instituteShared: ["User"],
+});
 const A: TenantContext = { kind: "tenant", clientId: "A", instituteId: null };
 const A1: TenantContext = { kind: "tenant", clientId: "A", instituteId: "inst-1" };
 
@@ -32,6 +37,7 @@ describe("buildTenancyMap", () => {
       "Notification",
       "Quiz",
       "QuizSection",
+      "User",
     ]);
     expect([...map.platform]).toEqual(["Notification"]);
   });
@@ -93,6 +99,22 @@ describe("applyTenancy", () => {
     });
     expect(applyTenancy(map, "Quiz", "findMany", {}, A1)?.where).toEqual({ clientId: "A" });
     expect(applyTenancy(map, "Cohort", "findMany", {}, A)?.where).toEqual({ clientId: "A" });
+  });
+
+  it("limits shared tables to the institute plus rows with no institute", () => {
+    const shared = { OR: [{ instituteId: "inst-1" }, { instituteId: null }] };
+    expect(applyTenancy(map, "User", "findMany", { where: { email: "x" } }, A1)?.where).toEqual({
+      email: "x",
+      clientId: "A",
+      AND: [shared],
+    });
+    // A unique key stays at the top level; existing AND filters are kept.
+    expect(
+      applyTenancy(map, "User", "findUnique", { where: { id: "u1", AND: { email: "x" } } }, A1)
+        ?.where,
+    ).toEqual({ id: "u1", clientId: "A", AND: [{ email: "x" }, shared] });
+    // Not bound to an institute: the whole client.
+    expect(applyTenancy(map, "User", "findMany", {}, A)?.where).toEqual({ clientId: "A" });
   });
 
   it("tags creates and nested creates, without mutating the input", () => {

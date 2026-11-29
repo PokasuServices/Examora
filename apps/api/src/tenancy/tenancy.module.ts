@@ -2,6 +2,8 @@ import { Global, Module } from "@nestjs/common";
 import { AuditModule } from "../audit/audit.module";
 import { InstitutesController } from "./institutes.controller";
 import { LicenceService } from "./licence.service";
+import { OrganisationController, PublicBrandingController } from "./organisation.controller";
+import { OrganisationService } from "./organisation.service";
 import { PlatformController } from "./platform.controller";
 import { PlatformService } from "./platform.service";
 import { TenancyService } from "./tenancy.service";
@@ -9,8 +11,13 @@ import { TenancyService } from "./tenancy.service";
 @Global()
 @Module({
   imports: [AuditModule],
-  controllers: [PlatformController, InstitutesController],
-  providers: [TenancyService, LicenceService, PlatformService],
+  controllers: [
+    PlatformController,
+    InstitutesController,
+    OrganisationController,
+    PublicBrandingController,
+  ],
+  providers: [TenancyService, LicenceService, PlatformService, OrganisationService],
   exports: [TenancyService, LicenceService],
 })
 export class TenancyModule {}

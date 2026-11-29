@@ -1,38 +1,35 @@
 "use client";
 
-import { useAuth } from "@examora/auth-client";
+import { brandInitials, useBranding } from "@examora/auth-client";
 import { AppLogo } from "./AppLogo";
 
-/** "Vijay Design Studio" → "VDS". */
-export function initialsOf(name: string): string {
-  const words = name
-    .split(/[\s\-–&]+/)
-    .filter((w) => /^[A-Za-z]/.test(w) && !["of", "and", "the"].includes(w.toLowerCase()));
-  return (words.length > 1 ? words.map((w) => w[0]).join("") : name.slice(0, 2))
-    .slice(0, 3)
-    .toUpperCase();
-}
-
 /**
- * The signed-in person's institute (the licence holder) as the app's brand:
- * its initials and name. Falls back to the Examora logo when there is no
- * client (signed out, or the Examora team).
+ * The current client (the licence holder) as the app's brand: its logo, or
+ * its initials, and its name. Falls back to the Examora logo when there is no
+ * client (the Examora team) or while the brand is loading.
  */
 export function ClientBrand({ variant = "full" }: { variant?: "full" | "icon" }) {
-  const { user } = useAuth();
-  const client = user?.client;
-  if (!client) return <AppLogo variant={variant} />;
+  const brand = useBranding();
+  if (!brand) return <AppLogo variant={variant} />;
   return (
-    <span className="flex min-w-0 items-center gap-2.5" title={client.name}>
-      <span
-        className="flex h-9 min-w-[2.25rem] shrink-0 items-center justify-center rounded-md bg-primary-600 px-1.5 font-heading text-xs font-bold tracking-wide text-white"
-        aria-hidden="true"
-      >
-        {initialsOf(client.name)}
-      </span>
+    <span className="flex min-w-0 items-center gap-2.5" title={brand.name}>
+      {brand.logoUrl ? (
+        <img
+          src={brand.logoUrl}
+          alt=""
+          className="h-9 w-9 shrink-0 rounded-md bg-white object-contain"
+        />
+      ) : (
+        <span
+          className="flex h-9 min-w-[2.25rem] shrink-0 items-center justify-center rounded-md bg-primary-600 px-1.5 font-heading text-xs font-bold tracking-wide text-white"
+          aria-hidden="true"
+        >
+          {brandInitials(brand)}
+        </span>
+      )}
       {variant === "full" ? (
         <span className="min-w-0 truncate font-heading text-base font-bold leading-tight text-neutral-900 dark:text-white">
-          {client.name}
+          {brand.name}
         </span>
       ) : null}
     </span>

@@ -128,6 +128,11 @@ export const PERMISSION_CODES = [
   // plans, licences. PLATFORM_OWNER only; never part of a client's admin role
   // (see CLIENT_ADMIN_PERMISSION_CODES).
   "platform:manage",
+  // Licensing phase 3 (ADR-0026): a client's own organisation — its licence
+  // and usage, centres (franchisees), moving people and batches between them,
+  // centre staff and branding. Client-wide administrators only: an admin bound
+  // to one centre holds the code but is refused (runs that centre only).
+  "organisation:manage",
 ] as const;
 
 export type PermissionCode = (typeof PERMISSION_CODES)[number];

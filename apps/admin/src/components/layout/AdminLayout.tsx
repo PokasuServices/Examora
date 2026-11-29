@@ -6,6 +6,8 @@ import { useSidebar } from "@/context/SidebarContext";
 import { AppHeader } from "./AppHeader";
 import { AppSidebar } from "./AppSidebar";
 import { Backdrop } from "./Backdrop";
+import { PlanGate } from "@/components/plan-gate";
+import { LicenceNotice } from "@/components/licence-notice";
 
 /**
  * TMS `layout/AdminLayout.vue` — fixed collapsible sidebar + backdrop,
@@ -42,7 +44,8 @@ export function AdminLayout({
             className,
           )}
         >
-          {children}
+          <LicenceNotice />
+          <PlanGate>{children}</PlanGate>
         </div>
       </div>
     </div>

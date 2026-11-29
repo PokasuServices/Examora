@@ -102,7 +102,10 @@ export function AppSidebar() {
   }
 
   const groups = MENU_GROUPS.filter(
-    (group) => inAudience(group.audience) && hasAccess(group.permission, group.hideWith),
+    (group) =>
+      inAudience(group.audience) &&
+      hasAccess(group.permission, group.hideWith) &&
+      (!group.clientWideOnly || !user?.institute),
   )
     .map((group) => ({
       ...group,

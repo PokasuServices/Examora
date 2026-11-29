@@ -1,0 +1,54 @@
+"use client";
+
+import { useAuth } from "@examora/auth-client";
+import type {
+  BrandingInput,
+  CentreDetailView,
+  CentreStaffInput,
+  InstituteInput,
+  OrganisationView,
+} from "@examora/types";
+
+/** A client's own organisation (/admin/organisation, ADR-0026). Head-office admins only. */
+export function useOrganisationApi() {
+  const { request } = useAuth();
+  return {
+    view: () => request<OrganisationView>("/admin/organisation", { method: "GET" }),
+    updateBranding: (body: BrandingInput) =>
+      request<OrganisationView>("/admin/organisation/branding", { method: "PATCH", body }),
+    addCentre: (body: InstituteInput) =>
+      request<OrganisationView>("/admin/organisation/centres", { method: "POST", body }),
+    updateCentre: (id: string, body: Partial<InstituteInput>) =>
+      request<OrganisationView>(`/admin/organisation/centres/${id}`, { method: "PATCH", body }),
+    centre: (id: string, q?: string) =>
+      request<CentreDetailView>(
+        `/admin/organisation/centres/${id}${q ? `?q=${encodeURIComponent(q)}` : ""}`,
+        { method: "GET" },
+      ),
+    addStaff: (id: string, body: CentreStaffInput) =>
+      request<CentreDetailView>(`/admin/organisation/centres/${id}/staff`, {
+        method: "POST",
+        body,
+      }),
+    movePerson: (userId: string, instituteId: string | null) =>
+      request<{ moved: boolean; leftBatches: number }>(
+        `/admin/organisation/people/${userId}/centre`,
+        { method: "PATCH", body: { instituteId } },
+      ),
+    moveBatch: (cohortId: string, instituteId: string, moveStudents: boolean) =>
+      request<{ moved: boolean; students: number; mentorsRemoved: number }>(
+        `/admin/organisation/batches/${cohortId}/centre`,
+        { method: "PATCH", body: { instituteId, moveStudents } },
+      ),
+  };
+}
+
+/** Is this person a head-office (client-wide) admin, who runs the organisation? */
+export function runsOrganisation(
+  user: {
+    permissions: readonly string[];
+    institute?: unknown;
+  } | null,
+): boolean {
+  return !!user && user.permissions.includes("organisation:manage") && !user.institute;
+}

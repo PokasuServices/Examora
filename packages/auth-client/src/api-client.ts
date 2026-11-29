@@ -21,6 +21,21 @@ export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
 export type ExamoraApp = "web" | "admin";
 
 /**
+ * The client (licence holder) signed-out requests are for, when the site
+ * isn't on that client's own web address: sent as X-Examora-Client. Signed-in
+ * requests always run as the person's own client, whatever this says.
+ */
+let requestClient: string | null = null;
+
+export function setRequestClient(slug: string | null): void {
+  requestClient = slug?.trim().toLowerCase() || null;
+}
+
+export function getRequestClient(): string | null {
+  return requestClient;
+}
+
+/**
  * Thin fetch wrapper matching the API-17 §5 response envelope. Every call
  * sends cookies (the refresh token) and, when provided, a bearer access
  * token — used by AuthProvider and any page/component that needs a custom
@@ -36,6 +51,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions): P
       "Content-Type": "application/json",
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       ...(app ? { "X-Examora-App": app } : {}),
+      ...(requestClient ? { "X-Examora-Client": requestClient } : {}),
       ...headers,
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,

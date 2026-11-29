@@ -1,4 +1,12 @@
 const basePreset = require("@examora/ui/tailwind-preset");
+
+/** primary-<shade> reads --brand-<shade>, so a client's colour applies at runtime. */
+const brandScale = Object.fromEntries(
+  ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950"].map((shade) => [
+    shade,
+    `rgb(var(--brand-${shade}) / <alpha-value>)`,
+  ]),
+);
 const colors = require("tailwindcss/colors");
 
 /**
@@ -15,7 +23,8 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        primary: colors.indigo,
+        // The client's brand colour (CSS variables, default indigo; ADR-0026).
+        primary: brandScale,
         accent: colors.cyan,
         success: colors.emerald,
         warning: colors.amber,
