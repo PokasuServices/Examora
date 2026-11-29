@@ -538,6 +538,13 @@ model User {
   seenMarks                 UserSeen[]
   topicMarks                TopicMark[]
   mentorOfCohorts           CohortMentor[]         @relation("CohortMentors")
+  // Coordinator tools (phase 4)
+  sessionsCovered           ClassSession[]         @relation("SessionsCovered")
+  enquiriesAssigned         AdmissionEnquiry[]     @relation("EnquiriesAssigned")
+  enquiriesAsStudent        AdmissionEnquiry[]     @relation("EnquiryStudent")
+  leaveRequests             LeaveRequest[]         @relation("LeaveRequests")
+  leaveDecisions            LeaveRequest[]         @relation("LeaveDecisions")
+  noticesSent               CentreNotice[]         @relation("NoticesSent")
   deletionRequestsMade      DeletionRequest[]      @relation("DeletionRequestsMade")
   deletionRequestsDecided   DeletionRequest[]      @relation("DeletionRequestsDecided")
   staffRequestsMade         StaffRequest[]         @relation("StaffRequestsMade")
@@ -3295,25 +3302,28 @@ model StaffRequest {
 /// One class of a batch on a date (from the timetable or added by hand).
 model ClassSession {
   /// Owning client (tenant). Set automatically from the request; never edit.
-  clientId  String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
-  id        String    @id @default(uuid()) @db.Uuid
-  cohortId  String    @map("cohort_id") @db.Uuid
-  date      DateTime  @db.Date
+  clientId      String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  id            String    @id @default(uuid()) @db.Uuid
+  cohortId      String    @map("cohort_id") @db.Uuid
+  date          DateTime  @db.Date
   /// "HH:MM", India time
-  start     String
-  end       String
+  start         String
+  end           String
   /// OFFLINE or ONLINE
-  mode      String    @default("OFFLINE")
-  topic     String?
+  mode          String    @default("OFFLINE")
+  topic         String?
   /// Mentor who marked attendance
-  takenById String?   @map("taken_by_id") @db.Uuid
-  takenAt   DateTime? @map("taken_at")
-  cancelled Boolean   @default(false)
-  createdAt DateTime  @default(now()) @map("created_at")
+  takenById     String?   @map("taken_by_id") @db.Uuid
+  takenAt       DateTime? @map("taken_at")
+  cancelled     Boolean   @default(false)
+  /// A mentor covering this one class (phase 4); null = the batch's own mentors.
+  coverMentorId String?   @map("cover_mentor_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at")
 
-  cohort  Cohort             @relation(fields: [cohortId], references: [id], onDelete: Cascade)
-  takenBy User?              @relation("SessionsTakenBy", fields: [takenById], references: [id], onDelete: SetNull)
-  records AttendanceRecord[]
+  cohort      Cohort             @relation(fields: [cohortId], references: [id], onDelete: Cascade)
+  takenBy     User?              @relation("SessionsTakenBy", fields: [takenById], references: [id], onDelete: SetNull)
+  coverMentor User?              @relation("SessionsCovered", fields: [coverMentorId], references: [id], onDelete: SetNull)
+  records     AttendanceRecord[]
 
   @@unique([cohortId, date, start])
   @@index([date])
@@ -3448,13 +3458,13 @@ enum ClientStatus {
 
 /// A company / firm that holds an Examora licence.
 model Client {
-  id        String       @id @default(uuid()) @db.Uuid
-  name      String
+  id           String       @id @default(uuid()) @db.Uuid
+  name         String
   /// Short code used in links and the X-Examora-Client header, e.g. "acme".
-  slug      String       @unique
-  status    ClientStatus @default(ACTIVE)
+  slug         String       @unique
+  status       ClientStatus @default(ACTIVE)
   /// Why the owner suspended the client (shown to the owner only).
-  statusReason String? @map("status_reason")
+  statusReason String?      @map("status_reason")
 
   /// Licence (phase 2, ADR-0025). Limits and modules come from the plan; the
   /// client's own values below override it (null = take the plan's).
@@ -3482,8 +3492,8 @@ model Client {
   contactPhone String? @map("contact_phone")
   notes        String?
 
-  createdAt DateTime     @default(now()) @map("created_at")
-  updatedAt DateTime     @updatedAt @map("updated_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
 
   plan       Plan?       @relation(fields: [planId], references: [id], onDelete: Restrict)
   institutes Institute[]
@@ -3529,11 +3539,107 @@ model Institute {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  client  Client   @relation(fields: [clientId], references: [id], onDelete: Restrict)
-  users   User[]
-  cohorts Cohort[]
+  client    Client             @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  users     User[]
+  cohorts   Cohort[]
+  enquiries AdmissionEnquiry[]
+  leaves    LeaveRequest[]
+  notices   CentreNotice[]
 
   @@unique([clientId, code])
   @@index([clientId])
   @@map("institutes")
+}
+
+// ---------------------------------------------------------------------------
+// Coordinator tools (licensing phase 4, ADR-0027): admissions enquiries,
+// leave requests and centre notices. All belong to one centre.
+// ---------------------------------------------------------------------------
+
+/// Someone interested in joining: from the website form, a walk-in, a call…
+model AdmissionEnquiry {
+  /// Tenant (licensing): the client this row belongs to. Set by the tenancy guard.
+  clientId     String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  /// The centre the enquiry is for.
+  instituteId  String    @map("institute_id") @db.Uuid
+  id           String    @id @default(uuid()) @db.Uuid
+  name         String
+  phone        String
+  email        String?
+  /// Course or exam they are interested in, as they put it.
+  interest     String?
+  examYear     Int?      @map("exam_year")
+  /// WEBSITE | WALK_IN | PHONE | REFERRAL | SOCIAL | OTHER
+  source       String    @default("WALK_IN")
+  /// NEW | CONTACTED | VISITED | ADMITTED | LOST
+  status       String    @default("NEW")
+  followUpAt   DateTime? @map("follow_up_at")
+  notes        String?
+  assignedToId String?   @map("assigned_to_id") @db.Uuid
+  /// The student account once admitted.
+  studentId    String?   @map("student_id") @db.Uuid
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  institute  Institute @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  assignedTo User?     @relation("EnquiriesAssigned", fields: [assignedToId], references: [id], onDelete: SetNull)
+  student    User?     @relation("EnquiryStudent", fields: [studentId], references: [id], onDelete: SetNull)
+
+  @@index([clientId])
+  @@index([instituteId, status])
+  @@map("admission_enquiries")
+}
+
+/// A student or staff member asking for days off.
+model LeaveRequest {
+  /// Tenant (licensing): the client this row belongs to. Set by the tenancy guard.
+  clientId     String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  /// The applicant's centre (the head office for client-wide staff).
+  instituteId  String    @map("institute_id") @db.Uuid
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  /// SICK | FAMILY | EXAM | TRAVEL | OTHER
+  type         String    @default("OTHER")
+  fromDate     DateTime  @map("from_date") @db.Date
+  toDate       DateTime  @map("to_date") @db.Date
+  reason       String
+  /// PENDING | APPROVED | REJECTED | CANCELLED
+  status       String    @default("PENDING")
+  decidedById  String?   @map("decided_by_id") @db.Uuid
+  decidedAt    DateTime? @map("decided_at")
+  decisionNote String?   @map("decision_note")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  institute Institute @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  user      User      @relation("LeaveRequests", fields: [userId], references: [id], onDelete: Cascade)
+  decidedBy User?     @relation("LeaveDecisions", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([clientId])
+  @@index([instituteId, status])
+  @@index([userId, fromDate])
+  @@map("leave_requests")
+}
+
+/// A notice a coordinator or admin sent (the notices themselves go out as notifications).
+model CentreNotice {
+  /// Tenant (licensing): the client this row belongs to. Set by the tenancy guard.
+  clientId       String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  /// The sender's centre; null when a head-office admin wrote to every centre.
+  instituteId    String?  @map("institute_id") @db.Uuid
+  id             String   @id @default(uuid()) @db.Uuid
+  title          String
+  body           String
+  /// { kind: "centre" | "batches" | "people", cohortIds?, userIds?, includeStaff? }
+  audience       Json
+  audienceLabel  String   @map("audience_label")
+  recipientCount Int      @map("recipient_count")
+  sentById       String   @map("sent_by_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  institute Institute? @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  sentBy    User       @relation("NoticesSent", fields: [sentById], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([instituteId, createdAt])
+  @@map("centre_notices")
 }

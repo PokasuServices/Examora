@@ -11,7 +11,7 @@ export function staffHome(user: AuthenticatedUser | null | undefined): string {
   if (!user || user.permissions.includes("analytics:admin")) return "/dashboard";
   if (user.permissions.includes("mentor:workflow")) return "/today";
   // A coordinator runs the institute's batches day to day.
-  if (user.permissions.includes("batches:manage")) return "/cohorts";
+  if (user.permissions.includes("batches:manage")) return "/centre";
   return "/dashboard";
 }
 

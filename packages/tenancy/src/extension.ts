@@ -29,6 +29,12 @@ export interface TenancyOptions {
    * institute (e.g. users: client-wide staff such as head-office admins).
    */
   instituteShared?: readonly string[];
+  /**
+   * Tables with no institute column of their own that belong to one through a
+   * relation path, e.g. ClassSession → ["cohort"], AttendanceRecord →
+   * ["session", "cohort"]. Limited like instituteScoped when one is bound.
+   */
+  instituteVia?: Readonly<Record<string, readonly string[]>>;
   instituteField?: string;
 }
 
@@ -62,6 +68,8 @@ export interface TenancyMap {
   institute: Set<string>;
   /** Institute-limited tables whose rows without an institute are shared. */
   instituteShared: Set<string>;
+  /** model -> relation path to a table with the institute column. */
+  instituteVia: Map<string, readonly string[]>;
   /** model -> relation field -> target model */
   relations: Map<string, Map<string, string>>;
   /** model -> every field name */
@@ -106,11 +114,28 @@ export function buildTenancyMap(
       target.add(name);
     }
   }
+  const instituteVia = new Map<string, readonly string[]>();
+  for (const [name, path] of Object.entries(options.instituteVia ?? {})) {
+    // Walk the path to check it ends at an institute-limited table.
+    let model = name;
+    for (const rel of path) {
+      const next = models.find((x) => x.name === model)?.fields.find((f) => f.name === rel);
+      if (!next || next.kind !== "object") {
+        throw new Error(`instituteVia ${name}: ${model} has no relation ${rel}`);
+      }
+      model = next.type;
+    }
+    if (!institute.has(model)) {
+      throw new Error(`instituteVia ${name}: ${model} is not institute-scoped`);
+    }
+    instituteVia.set(name, path);
+  }
   return {
     tenant,
     platform,
     institute,
     instituteShared,
+    instituteVia,
     relations,
     fields,
     clientField,
@@ -212,6 +237,15 @@ function scopeWhere(
   const out: Args = { ...(where ?? {}) };
   out[map.clientField] = clientId;
   if (instituteId && map.institute.has(model)) out[map.instituteField] = instituteId;
+  const via = instituteId ? map.instituteVia.get(model) : undefined;
+  if (via) {
+    // e.g. { session: { cohort: { instituteId } } }, added with AND like below.
+    const nested = via.reduceRight<Args>((inner, rel) => ({ [rel]: inner }), {
+      [map.instituteField]: instituteId,
+    });
+    const and = out.AND === undefined ? [] : Array.isArray(out.AND) ? out.AND : [out.AND];
+    out.AND = [...and, nested];
+  }
   if (instituteId && map.instituteShared.has(model)) {
     // Added with AND so the caller's own filters (and a unique where) stay as they are.
     const and = out.AND === undefined ? [] : Array.isArray(out.AND) ? out.AND : [out.AND];

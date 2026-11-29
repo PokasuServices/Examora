@@ -19,6 +19,7 @@ import { PermissionsGuard } from "./common/guards/permissions.guard";
 import { THROTTLER_OPTIONS } from "./common/rate-limit.config";
 import { PrismaModule } from "./prisma/prisma.module";
 import { TenancyModule } from "./tenancy/tenancy.module";
+import { CentreModule } from "./centre/centre.module";
 import { LicenceGuard } from "./tenancy/licence.guard";
 import { TenantContextMiddleware } from "./tenancy/tenant-context.middleware";
 import { RedisModule } from "./redis/redis.module";
@@ -102,6 +103,7 @@ import { StaffScopeGuard } from "./staff/staff-scope.guard";
     ThrottlerModule.forRoot(THROTTLER_OPTIONS),
     PrismaModule,
     TenancyModule,
+    CentreModule,
     RedisModule,
     StorageModule,
     MalwareScanModule,

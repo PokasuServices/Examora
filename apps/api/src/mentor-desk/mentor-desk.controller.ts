@@ -154,101 +154,6 @@ export class MentorDeskController {
     return this.desk.batchProgress(user, id);
   }
 
-  // ------------------------------------------------------------ attendance
-
-  @Get("attendance/sessions")
-  sessions(
-    @ActorScope() scope: StaffScope | null,
-    @Query() q: RangeQueryDto,
-  ): Promise<ClassSessionView[]> {
-    return this.attendance.listSessions(scope, q);
-  }
-
-  @Post("attendance/sessions")
-  @ApiOperation({ summary: "Add an extra class" })
-  addSession(
-    @CurrentUser() user: RequestUser,
-    @Body() dto: AddSessionDto,
-  ): Promise<ClassSessionView> {
-    return this.attendance.addSession(user, dto);
-  }
-
-  @Get("attendance/sessions/:id")
-  roster(
-    @CurrentUser() user: RequestUser,
-    @Param("id", ParseUUIDPipe) id: string,
-  ): Promise<SessionRoster> {
-    return this.attendance.roster(user, id);
-  }
-
-  @Put("attendance/sessions/:id")
-  @ApiOperation({ summary: "Mark attendance for a class" })
-  mark(
-    @CurrentUser() user: RequestUser,
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() dto: MarkAttendanceDto,
-  ): Promise<SessionRoster> {
-    return this.attendance.mark(user, id, dto);
-  }
-
-  @Patch("attendance/sessions/:id")
-  @ApiOperation({ summary: "Cancel / restore a class or set its topic" })
-  updateSession(
-    @CurrentUser() user: RequestUser,
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() dto: UpdateSessionDto,
-  ): Promise<ClassSessionView> {
-    return this.attendance.updateSession(user, id, dto);
-  }
-
-  @Get("attendance/grid")
-  grid(@Query() q: RangeQueryDto): Promise<AttendanceGrid> {
-    return this.attendance.grid(q.cohortId!, parseDay(q.from), parseDay(q.to));
-  }
-
-  @Get("attendance/overview")
-  overview(
-    @ActorScope() scope: StaffScope | null,
-    @Query() q: OverviewQueryDto,
-  ): Promise<AttendanceOverviewRow[]> {
-    return this.attendance.overview(scope, q);
-  }
-
-  @Get("attendance/export")
-  @ApiOperation({ summary: "Attendance sheet (.xlsx) for a batch: daily, weekly or monthly" })
-  async exportAttendance(@Query() q: ExportQueryDto, @Res() res: Response) {
-    const { buffer, fileName } = await this.attendance.exportFile(
-      q.cohortId,
-      q.period,
-      q.date,
-      false,
-    );
-    this.excel.send(res, fileName, buffer);
-  }
-
-  @Get("attendance/template")
-  @ApiOperation({ summary: "Same sheet with the students and classes filled and marks blank" })
-  async attendanceTemplate(@Query() q: ExportQueryDto, @Res() res: Response) {
-    const { buffer, fileName } = await this.attendance.exportFile(
-      q.cohortId,
-      q.period,
-      q.date,
-      true,
-    );
-    this.excel.send(res, fileName, buffer);
-  }
-
-  @Post("attendance/import/:cohortId")
-  @Scoped(["cohort", "params:cohortId"])
-  importAttendance(
-    @CurrentUser() user: RequestUser,
-    @Param("cohortId", ParseUUIDPipe) cohortId: string,
-    @Query() q: DryRunQueryDto,
-    @Body() dto: UploadDto,
-  ): Promise<ImportPreview | ImportResult> {
-    return this.attendance.importFile(user, cohortId, dto.contentBase64, q.dryRun === "true");
-  }
-
   // ------------------------------------------------------------ reviews & doubts
 
   @Get("reviews")
@@ -476,6 +381,126 @@ export class MentorDeskController {
   giveShoutout(@CurrentUser() user: RequestUser, @Body() dto: ShoutoutDto): Promise<ShoutoutView> {
     return this.engagement.giveShoutout(user, dto);
   }
+}
+
+/**
+ * Running batches day to day — class timetable, attendance and batch notices.
+ * Mentors (their own batches only, @Scoped), coordinators (their centre) and
+ * administrators all use it, so it asks for batches:read rather than the
+ * mentor workspace permission (phase 4, ADR-0027).
+ */
+@ApiTags("mentor desk")
+@Controller("mentor-desk")
+@RequirePermissions("batches:read")
+@Scoped(
+  ["cohort", "query:cohortId"],
+  ["cohort", "body:cohortId"],
+  ["course", "query:courseId"],
+  ["course", "body:courseId"],
+)
+export class BatchDeskController {
+  constructor(
+    private readonly attendance: AttendanceService,
+    private readonly engagement: EngagementService,
+    private readonly excel: ExcelService,
+  ) {}
+
+  // ------------------------------------------------------------ attendance
+
+  @Get("attendance/sessions")
+  sessions(
+    @ActorScope() scope: StaffScope | null,
+    @Query() q: RangeQueryDto,
+  ): Promise<ClassSessionView[]> {
+    return this.attendance.listSessions(scope, q);
+  }
+
+  @Post("attendance/sessions")
+  @ApiOperation({ summary: "Add an extra class" })
+  addSession(
+    @CurrentUser() user: RequestUser,
+    @Body() dto: AddSessionDto,
+  ): Promise<ClassSessionView> {
+    return this.attendance.addSession(user, dto);
+  }
+
+  @Get("attendance/sessions/:id")
+  roster(
+    @CurrentUser() user: RequestUser,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<SessionRoster> {
+    return this.attendance.roster(user, id);
+  }
+
+  @Put("attendance/sessions/:id")
+  @ApiOperation({ summary: "Mark attendance for a class" })
+  mark(
+    @CurrentUser() user: RequestUser,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: MarkAttendanceDto,
+  ): Promise<SessionRoster> {
+    return this.attendance.mark(user, id, dto);
+  }
+
+  @Patch("attendance/sessions/:id")
+  @ApiOperation({ summary: "Cancel / restore a class or set its topic" })
+  updateSession(
+    @CurrentUser() user: RequestUser,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: UpdateSessionDto,
+  ): Promise<ClassSessionView> {
+    return this.attendance.updateSession(user, id, dto);
+  }
+
+  @Get("attendance/grid")
+  grid(@Query() q: RangeQueryDto): Promise<AttendanceGrid> {
+    return this.attendance.grid(q.cohortId!, parseDay(q.from), parseDay(q.to));
+  }
+
+  @Get("attendance/overview")
+  overview(
+    @ActorScope() scope: StaffScope | null,
+    @Query() q: OverviewQueryDto,
+  ): Promise<AttendanceOverviewRow[]> {
+    return this.attendance.overview(scope, q);
+  }
+
+  @Get("attendance/export")
+  @ApiOperation({ summary: "Attendance sheet (.xlsx) for a batch: daily, weekly or monthly" })
+  async exportAttendance(@Query() q: ExportQueryDto, @Res() res: Response) {
+    const { buffer, fileName } = await this.attendance.exportFile(
+      q.cohortId,
+      q.period,
+      q.date,
+      false,
+    );
+    this.excel.send(res, fileName, buffer);
+  }
+
+  @Get("attendance/template")
+  @ApiOperation({ summary: "Same sheet with the students and classes filled and marks blank" })
+  async attendanceTemplate(@Query() q: ExportQueryDto, @Res() res: Response) {
+    const { buffer, fileName } = await this.attendance.exportFile(
+      q.cohortId,
+      q.period,
+      q.date,
+      true,
+    );
+    this.excel.send(res, fileName, buffer);
+  }
+
+  @Post("attendance/import/:cohortId")
+  @Scoped(["cohort", "params:cohortId"])
+  importAttendance(
+    @CurrentUser() user: RequestUser,
+    @Param("cohortId", ParseUUIDPipe) cohortId: string,
+    @Query() q: DryRunQueryDto,
+    @Body() dto: UploadDto,
+  ): Promise<ImportPreview | ImportResult> {
+    return this.attendance.importFile(user, cohortId, dto.contentBase64, q.dryRun === "true");
+  }
+
+  // ------------------------------------------------------------ batch notices
 
   @Get("announcements")
   announcements(

@@ -219,7 +219,7 @@ function AnnouncementsContent() {
 
 export default function AnnouncementsPage() {
   return (
-    <RequirePermission permission="mentor:workflow">
+    <RequirePermission permission="batches:read">
       <AnnouncementsContent />
     </RequirePermission>
   );

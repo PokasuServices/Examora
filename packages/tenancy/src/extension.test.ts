@@ -16,6 +16,8 @@ const MODELS: ModelMeta[] = [
   { name: "Item", fields: [s("id"), s("clientId"), s("data")] },
   { name: "Cohort", fields: [s("id"), s("clientId"), s("instituteId")] },
   { name: "User", fields: [s("id"), s("clientId"), s("instituteId"), s("email")] },
+  { name: "Session", fields: [s("id"), s("clientId"), o("cohort", "Cohort")] },
+  { name: "Mark", fields: [s("id"), s("clientId"), o("session", "Session")] },
   {
     name: "Notification",
     fields: [s("id"), { ...s("clientId"), isRequired: false }, s("title")],
@@ -25,6 +27,7 @@ const map = buildTenancyMap(MODELS, {
   exclude: ["Institute"],
   instituteScoped: ["Cohort"],
   instituteShared: ["User"],
+  instituteVia: { Session: ["cohort"], Mark: ["session", "cohort"] },
 });
 const A: TenantContext = { kind: "tenant", clientId: "A", instituteId: null };
 const A1: TenantContext = { kind: "tenant", clientId: "A", instituteId: "inst-1" };
@@ -34,9 +37,11 @@ describe("buildTenancyMap", () => {
     expect([...map.tenant].sort()).toEqual([
       "Cohort",
       "Item",
+      "Mark",
       "Notification",
       "Quiz",
       "QuizSection",
+      "Session",
       "User",
     ]);
     expect([...map.platform]).toEqual(["Notification"]);
@@ -115,6 +120,21 @@ describe("applyTenancy", () => {
     ).toEqual({ id: "u1", clientId: "A", AND: [{ email: "x" }, shared] });
     // Not bound to an institute: the whole client.
     expect(applyTenancy(map, "User", "findMany", {}, A)?.where).toEqual({ clientId: "A" });
+  });
+
+  it("limits tables that belong to an institute through a relation", () => {
+    expect(applyTenancy(map, "Mark", "findMany", { where: { id: "m" } }, A1)?.where).toEqual({
+      id: "m",
+      clientId: "A",
+      AND: [{ session: { cohort: { instituteId: "inst-1" } } }],
+    });
+    expect(applyTenancy(map, "Session", "count", {}, A)?.where).toEqual({ clientId: "A" });
+  });
+
+  it("refuses a relation path that doesn't end at an institute-scoped table", () => {
+    expect(() => buildTenancyMap(MODELS, { instituteVia: { Mark: ["session"] } })).toThrow(
+      /not institute-scoped/,
+    );
   });
 
   it("tags creates and nested creates, without mutating the input", () => {

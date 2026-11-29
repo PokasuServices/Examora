@@ -253,8 +253,27 @@ export class AttendanceService {
       if (!ATTENDANCE_STATUSES.includes(r.status))
         throw new BadRequestException("Unknown attendance status");
     }
+    // Approved leave (phase 4): "absent" that day is recorded as excused.
+    const onLeave = new Set(
+      (
+        await this.prisma.leaveRequest.findMany({
+          where: {
+            status: "APPROVED",
+            userId: { in: input.records.map((r) => r.userId) },
+            fromDate: { lte: s.date },
+            toDate: { gte: s.date },
+          },
+          select: { userId: true },
+        })
+      ).map((l) => l.userId),
+    );
+    const records = input.records.map((r) =>
+      r.status === "ABSENT" && onLeave.has(r.userId)
+        ? { ...r, status: "EXCUSED" as const, note: r.note?.trim() || "On approved leave" }
+        : r,
+    );
     await this.prisma.$transaction([
-      ...input.records.map((r) =>
+      ...records.map((r) =>
         this.prisma.attendanceRecord.upsert({
           where: { sessionId_userId: { sessionId, userId: r.userId } },
           create: { sessionId, userId: r.userId, status: r.status, note: r.note?.trim() || null },

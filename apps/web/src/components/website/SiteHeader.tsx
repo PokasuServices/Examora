@@ -13,6 +13,7 @@ const NAV_LINKS = [
   { href: "/#mentoring", label: "Mentoring" },
   { href: "/announcements", label: "Announcements" },
   { href: "/faq", label: "FAQ" },
+  { href: "/enquire", label: "Enquire" },
 ];
 
 /** Public site header — logo, section links, Log in / Get started; collapses to a menu on mobile. */

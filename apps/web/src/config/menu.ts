@@ -4,6 +4,7 @@ import {
   BookOpen,
   Brush,
   CalendarCheck,
+  CalendarOff,
   UserRound,
   GraduationCap,
   Landmark,
@@ -163,6 +164,7 @@ export const STUDENT_MENU_GROUPS: MenuGroup[] = [
     title: "Me",
     items: [
       { name: "My profile", icon: UserRound, path: "/me" },
+      { name: "Leave", icon: CalendarOff, path: "/leave", permission: "leave:request" },
       { name: "My sketches", icon: Brush, path: "/sketches" },
       { name: "Rewards", icon: Trophy, path: "/rewards" },
       { name: "Settings", icon: Settings, path: "/profile" },

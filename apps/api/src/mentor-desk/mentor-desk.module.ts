@@ -16,6 +16,7 @@ import { ExcelService } from "./excel.service";
 import { InsightsService } from "./insights.service";
 import {
   MentorDeskController,
+  BatchDeskController,
   MentorOversightController,
   StaffRequestsController,
   StudentDeskController,
@@ -39,6 +40,7 @@ import { StaffRequestsService } from "./staff-requests.service";
   ],
   controllers: [
     MentorDeskController,
+    BatchDeskController,
     StaffRequestsController,
     MentorOversightController,
     StudentDeskController,
@@ -55,6 +57,6 @@ import { StaffRequestsService } from "./staff-requests.service";
     StaffRequestsService,
     { provide: APP_INTERCEPTOR, useClass: ContentReviewInterceptor },
   ],
-  exports: [ExcelService],
+  exports: [ExcelService, AttendanceService],
 })
 export class MentorDeskModule {}

@@ -133,6 +133,12 @@ export const PERMISSION_CODES = [
   // centre staff and branding. Client-wide administrators only: an admin bound
   // to one centre holds the code but is refused (runs that centre only).
   "organisation:manage",
+  // Coordinator tools (phase 4, ADR-0027). `admissions:manage`: enquiries and
+  // admitting students; `leave:review`: approving leave; `leave:request`:
+  // asking for leave (everyone with an account at a client).
+  "admissions:manage",
+  "leave:review",
+  "leave:request",
 ] as const;
 
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
@@ -156,6 +162,7 @@ export const BASELINE_PERMISSION_CODES: PermissionCode[] = [
   "notification:read",
   "analytics:read:own",
   "recommendations:read:own",
+  "leave:request",
 ];
 
 /** Granted to MENTOR and REVIEWER in addition to the baseline (ADR-0015). */
@@ -219,4 +226,6 @@ export const COORDINATOR_PERMISSION_CODES: PermissionCode[] = [
   "progress:read",
   "notification:manage",
   "colleges:manage",
+  "admissions:manage",
+  "leave:review",
 ];

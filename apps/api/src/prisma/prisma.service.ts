@@ -5,6 +5,7 @@ import {
   GLOBAL_MODELS,
   INSTITUTE_SCOPED_MODELS,
   INSTITUTE_SHARED_MODELS,
+  INSTITUTE_VIA_MODELS,
   withTenancy,
 } from "@examora/tenancy";
 
@@ -26,6 +27,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
       exclude: GLOBAL_MODELS,
       instituteScoped: INSTITUTE_SCOPED_MODELS,
       instituteShared: INSTITUTE_SHARED_MODELS,
+      instituteVia: INSTITUTE_VIA_MODELS,
     });
   }
 

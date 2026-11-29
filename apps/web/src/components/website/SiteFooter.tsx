@@ -21,6 +21,7 @@ const COLUMNS = [
     title: "Account",
     links: [
       { href: "/login", label: "Log in" },
+      { href: "/enquire", label: "Enquire about admission" },
       { href: "/register", label: "Create account" },
     ],
   },

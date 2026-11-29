@@ -81,7 +81,10 @@ staff) and **Branding** (short name, colour, logo).
 | -------------- | ------------------------- | --------- |
 | Meera Kulkarni | `meera.kulkarni@vds.test` | Admin     |
 
-**Coordinators** — batches, timetable, attendance, notices and admissions for their centre
+**Coordinators** — run their centre from **Centre** in the staff workspace: **Today** (classes,
+new enquiries, leave to decide, attendance concerns), **Admissions** (enquiries from the website
+form, walk-ins and calls, then **Admit** into a batch), **Timetable** (cancel a class, give it a
+cover mentor, add an extra one), **Attendance**, **Leave requests** and **Notices**
 
 | Name            | Email                      | Centre |
 | --------------- | -------------------------- | ------ |
@@ -121,6 +124,11 @@ staff) and **Branding** (short name, colour, logo).
 | Ira Bhosale    | `ira.bhosale@vds.test`    | NID 2027 – Evening (Nashik)   | Steady                              |
 | Aditya Wagh    | `aditya.wagh@vds.test`    | NID 2027 – Evening (Nashik)   | At risk                             |
 | Navya Gaikwad  | `navya.gaikwad@vds.test`  | NID 2027 – Evening (Nashik)   | Joined last week                    |
+
+**Leave:** students ask from **Leave** in their menu on the website; mentors and coordinators from
+**My leave**. The centre's coordinator approves it, and approved days count as excused, not absent.
+The website also has an **Enquire** page (http://localhost:3000/enquire) that sends enquiries to
+the chosen centre's Admissions list.
 
 **Examora team (platform owner)** — `owner@examora.test`, signs in at http://localhost:3002/login.
 Manages clients, plans, licences, branding and each client's own web address.

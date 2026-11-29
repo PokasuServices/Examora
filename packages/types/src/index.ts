@@ -24,3 +24,4 @@ export * from "./student-dashboards";
 export * from "./staff";
 export * from "./mentor-desk";
 export * from "./licence";
+export * from "./centre";

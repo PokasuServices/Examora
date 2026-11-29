@@ -1050,9 +1050,235 @@ export async function seedPeople(
   await prisma.dailyQuizAttempt.createMany({ data: daily, skipDuplicates: true });
   await prisma.xpEvent.createMany({ data: xp, skipDuplicates: true });
 
+  const ops = await seedCentreOps(prisma, idOf);
+
   return (
     `${INSTITUTE_NAME}: ${PEOPLE.length} people (1 admin, 2 coordinators, 4 mentors, ${students.length} students), ` +
     `4 batches, ${sessions} classes / ${marks} new attendance marks, ${progress.length} lesson-progress rows, ` +
-    `${attempts.length} quiz attempts, ${daily.length} daily-quiz plays`
+    `${attempts.length} quiz attempts, ${daily.length} daily-quiz plays, ${ops}`
   );
+}
+
+// ------------------------------------------------------- coordinator tools
+
+/** Enquiries, leave requests and notices for the coordinators (phase 4). */
+async function seedCentreOps(prisma: PrismaClient, idOf: Map<string, string>): Promise<string> {
+  const day = (n: number) => new Date(todayIndia().getTime() + n * DAY);
+  const at = (n: number, hour = 11) => new Date(day(n).getTime() + (hour * 60 - 330) * MINUTE);
+  type E = [
+    string,
+    string,
+    string,
+    string,
+    string,
+    number,
+    string,
+    string,
+    number | null,
+    string | null,
+    string | null,
+  ];
+  const rows: E[] = [
+    [
+      "pune-1",
+      PUNE,
+      "Rhea Desai",
+      "+91 98220 11201",
+      "NID 2027",
+      2027,
+      "WEBSITE",
+      "NEW",
+      0,
+      "rohan.deshpande",
+      "Saw the website; wants the weekend batch.",
+    ],
+    [
+      "pune-2",
+      PUNE,
+      "Kabir Sawant",
+      "+91 98220 11202",
+      "NIFT 2027",
+      2027,
+      "WALK_IN",
+      "CONTACTED",
+      1,
+      "rohan.deshpande",
+      "Parents visiting on Saturday.",
+    ],
+    [
+      "pune-3",
+      PUNE,
+      "Mira Chitale",
+      "+91 98220 11203",
+      "UCEED 2028",
+      2028,
+      "REFERRAL",
+      "VISITED",
+      -1,
+      "rohan.deshpande",
+      "Referred by Aarav Shah. Took the demo class.",
+    ],
+    [
+      "pune-4",
+      PUNE,
+      "Aditya Lele",
+      "+91 98220 11204",
+      "NID 2027",
+      2027,
+      "PHONE",
+      "NEW",
+      -2,
+      null,
+      "Called about fees.",
+    ],
+    [
+      "pune-5",
+      PUNE,
+      "Sara Pinto",
+      "+91 98220 11205",
+      "NIFT 2027",
+      2027,
+      "SOCIAL",
+      "CONTACTED",
+      3,
+      "kabir.mehta",
+      "Came from an Instagram ad.",
+    ],
+    [
+      "pune-6",
+      PUNE,
+      "Nikhil Bapat",
+      "+91 98220 11206",
+      "NID 2027",
+      2027,
+      "WEBSITE",
+      "LOST",
+      null,
+      "rohan.deshpande",
+      "Joined another institute.",
+    ],
+    [
+      "nashik-1",
+      NASHIK,
+      "Pooja Ahire",
+      "+91 97300 22301",
+      "UCEED 2027",
+      2027,
+      "WEBSITE",
+      "NEW",
+      0,
+      "sneha.patil",
+      "Wants online classes.",
+    ],
+    [
+      "nashik-2",
+      NASHIK,
+      "Harsh Deore",
+      "+91 97300 22302",
+      "NID 2027",
+      2027,
+      "WALK_IN",
+      "VISITED",
+      2,
+      "sneha.patil",
+      "Will decide after the board exams.",
+    ],
+    [
+      "nashik-3",
+      NASHIK,
+      "Tanvi Kale",
+      "+91 97300 22303",
+      "NIFT 2028",
+      2028,
+      "PHONE",
+      "CONTACTED",
+      -1,
+      null,
+      null,
+    ],
+  ];
+  const enquiries: Prisma.AdmissionEnquiryCreateManyInput[] = rows.map(
+    ([key, inst, name, phone, interest, year, source, status, follow, who, notes], i) => ({
+      id: sid(`enquiry:${key}`),
+      instituteId: inst,
+      name,
+      phone,
+      interest,
+      examYear: year,
+      source,
+      status,
+      followUpAt: follow === null ? null : at(follow),
+      assignedToId: who ? (idOf.get(who) ?? null) : null,
+      notes,
+      createdAt: at(-3 - (i % 6)),
+    }),
+  );
+  await prisma.admissionEnquiry.createMany({ data: enquiries, skipDuplicates: true });
+
+  type L = [
+    string,
+    string,
+    string,
+    string,
+    number,
+    number,
+    string,
+    "PENDING" | "APPROVED" | "REJECTED",
+  ];
+  const leaveRows: L[] = [
+    ["kavya-sick", "kavya.menon", PUNE, "SICK", 1, 2, "Fever, the doctor advised rest.", "PENDING"],
+    ["ishaan-exam", "ishaan.rao", PUNE, "EXAM", 4, 6, "School pre-board exams.", "PENDING"],
+    ["om-family", "om.shinde", NASHIK, "FAMILY", 3, 3, "A cousin's wedding.", "PENDING"],
+    ["vikram-sick", "vikram.joshi", NASHIK, "SICK", 2, 2, "Dental surgery.", "PENDING"],
+    ["diya-travel", "diya.nair", PUNE, "TRAVEL", -9, -8, "Family trip to Kochi.", "APPROVED"],
+    ["arjun-other", "arjun.bhat", PUNE, "OTHER", -12, -6, "Not feeling like coming.", "REJECTED"],
+  ];
+  const leave: Prisma.LeaveRequestCreateManyInput[] = leaveRows.map(
+    ([key, who, inst, type, from, to, reason, status]) => ({
+      id: sid(`leave:${key}`),
+      userId: idOf.get(who)!,
+      instituteId: inst,
+      type,
+      fromDate: day(from),
+      toDate: day(to),
+      reason,
+      status,
+      ...(status === "PENDING"
+        ? {}
+        : {
+            decidedById: idOf.get(inst === PUNE ? "rohan.deshpande" : "sneha.patil")!,
+            decidedAt: at(from - 1),
+            decisionNote: status === "REJECTED" ? "Please talk to your mentor first." : null,
+          }),
+      createdAt: at(from - 2),
+    }),
+  );
+  await prisma.leaveRequest.createMany({ data: leave, skipDuplicates: true });
+
+  const notices: Prisma.CentreNoticeCreateManyInput[] = [
+    {
+      id: sid("notice:diwali"),
+      instituteId: PUNE,
+      title: "Centre closed for Diwali",
+      body: "The Pune centre is closed from Thursday to Sunday. Classes resume on Monday. Happy Diwali!",
+      audience: { kind: "centre", includeStaff: true },
+      audienceLabel: "Everyone at Pune – Deccan Gymkhana",
+      recipientCount: 15,
+      sentById: idOf.get("rohan.deshpande")!,
+      createdAt: at(-20),
+    },
+    {
+      id: sid("notice:mock"),
+      instituteId: NASHIK,
+      title: "Full-length mock test this Sunday",
+      body: "Bring your own pencils, colours and an A3 sheet. Reporting time 9:30 am.",
+      audience: { kind: "centre" },
+      audienceLabel: "All students at Nashik – College Road",
+      recipientCount: 8,
+      sentById: idOf.get("sneha.patil")!,
+      createdAt: at(-4),
+    },
+  ];
+  await prisma.centreNotice.createMany({ data: notices, skipDuplicates: true });
+  return `${enquiries.length} enquiries, ${leave.length} leave requests, ${notices.length} notices`;
 }

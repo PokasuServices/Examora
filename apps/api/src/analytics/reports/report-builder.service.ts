@@ -115,8 +115,10 @@ export class ReportBuilderService {
 
   private async studentProgressRows(limit: number) {
     const students = await this.prisma.user.findMany({
-      where: { roles: { some: { role: { name: "STUDENT" } } } },
+      where: { deletedAt: null, roles: { some: { role: { name: "STUDENT" } } } },
       select: { id: true, email: true },
+      // A fixed order, newest first: without one "the first N" was arbitrary.
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       take: limit,
     });
     const studentIds = students.map((s) => s.id);

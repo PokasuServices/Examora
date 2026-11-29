@@ -920,7 +920,7 @@ function AttendanceContent() {
 
 export default function AttendancePage() {
   return (
-    <RequirePermission permission="mentor:workflow">
+    <RequirePermission permission="batches:read">
       <React.Suspense fallback={null}>
         <AttendanceContent />
       </React.Suspense>
