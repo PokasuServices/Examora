@@ -1063,11 +1063,12 @@ export async function seedPeople(
 
   const ops = await seedCentreOps(prisma, idOf);
   const fees = await seedFees(prisma, idOf);
+  const ptm = await seedPtm(prisma, idOf);
 
   return (
     `${INSTITUTE_NAME}: ${PEOPLE.length} people (1 admin, 2 coordinators, 4 mentors, ${students.length} students), ` +
     `4 batches, ${sessions} classes / ${marks} new attendance marks, ${progress.length} lesson-progress rows, ` +
-    `${attempts.length} quiz attempts, ${daily.length} daily-quiz plays, ${ops}, ${fees}`
+    `${attempts.length} quiz attempts, ${daily.length} daily-quiz plays, ${ops}, ${fees}, ${ptm}`
   );
 }
 
@@ -1605,4 +1606,298 @@ async function seedFees(prisma: PrismaClient, idOf: Map<string, string>): Promis
       });
   }
   return `${Object.keys(FEE_PLANS).length} fee plans, ${accounts.length} fee accounts, ${withNo.length} payments`;
+}
+
+// -------------------------------------------------------------- PTM (phase 6)
+
+/**
+ * Parent–teacher meetings: an upcoming one in Pune that families are booking,
+ * a past one in Nashik with outcomes and notes, and a draft for later.
+ */
+async function seedPtm(prisma: PrismaClient, idOf: Map<string, string>): Promise<string> {
+  const today = todayIndia();
+  const IST = 330 * MINUTE;
+  const dayPlus = (n: number) => new Date(today.getTime() + n * DAY);
+  // The Saturday at least three days away.
+  let ahead = 3;
+  while (dayPlus(ahead).getUTCDay() !== 6) ahead++;
+  const id = (k: string) => idOf.get(k)!;
+  const minutesOf = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
+  const slotsFor = (date: Date, start: string, end: string, step: number) => {
+    const out: { startsAt: Date; endsAt: Date; time: string }[] = [];
+    for (let m = minutesOf(start); m + step <= minutesOf(end); m += step) {
+      const startsAt = new Date(date.getTime() + m * MINUTE - IST);
+      out.push({
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + step * MINUTE),
+        time: `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`,
+      });
+    }
+    return out;
+  };
+
+  type Booking = {
+    host: string;
+    time: string;
+    student: string;
+    attendees: string;
+    agenda?: string;
+    byStaff?: string;
+    outcome?: "ATTENDED" | "NO_SHOW";
+    notes?: string;
+    shared?: boolean;
+  };
+  const events: {
+    key: string;
+    instituteId: string;
+    title: string;
+    description: string;
+    date: Date;
+    start: string;
+    end: string;
+    step: number;
+    location: string;
+    status: "DRAFT" | "PUBLISHED";
+    batches: BatchKey[];
+    hosts: { key: string; room: string }[];
+    blocked?: { host: string; time: string }[];
+    bookings: Booking[];
+  }[] = [
+    {
+      key: "pune-term1",
+      instituteId: PUNE,
+      title: "Term 1 parent–teacher meeting",
+      description:
+        "Meet your child's mentors about progress so far, test scores and the plan to the exam. 15 minutes each.",
+      date: dayPlus(ahead),
+      start: "16:00",
+      end: "18:00",
+      step: 15,
+      location: "Pune – Deccan Gymkhana centre, 2nd floor",
+      status: "PUBLISHED",
+      batches: ["pune-nid", "pune-nift"],
+      hosts: [
+        { key: "ananya.iyer", room: "Room 1" },
+        { key: "kabir.mehta", room: "Room 2" },
+        { key: "rohan.deshpande", room: "Office" },
+      ],
+      blocked: [{ host: "rohan.deshpande", time: "17:00" }],
+      bookings: [
+        {
+          host: "ananya.iyer",
+          time: "16:00",
+          student: "aarav.shah",
+          attendees: "Mother and father",
+          agenda: "Which colleges to aim for",
+        },
+        { host: "ananya.iyer", time: "16:15", student: "diya.nair", attendees: "Mother" },
+        {
+          host: "ananya.iyer",
+          time: "16:30",
+          student: "kavya.menon",
+          attendees: "Father",
+          agenda: "Test scores have dropped; what can we do at home?",
+        },
+        {
+          host: "rohan.deshpande",
+          time: "16:45",
+          student: "kavya.menon",
+          attendees: "Father",
+          agenda: "Fee instalment and the bounced cheque",
+          byStaff: "rohan.deshpande",
+        },
+        { host: "ananya.iyer", time: "17:00", student: "ishaan.rao", attendees: "Mother" },
+        {
+          host: "kabir.mehta",
+          time: "16:00",
+          student: "myra.kapoor",
+          attendees: "Mother and father",
+        },
+        {
+          host: "kabir.mehta",
+          time: "16:30",
+          student: "vihaan.reddy",
+          attendees: "Father",
+          agenda: "Portfolio for NIFT",
+        },
+        {
+          host: "kabir.mehta",
+          time: "16:45",
+          student: "neil.kulkarni",
+          attendees: "Mother (phoned the office)",
+          byStaff: "rohan.deshpande",
+        },
+      ],
+    },
+    {
+      key: "nashik-monthly",
+      instituteId: NASHIK,
+      title: "Monthly parent meeting",
+      description: "A short check-in with each family.",
+      date: dayPlus(-16),
+      start: "11:00",
+      end: "12:30",
+      step: 15,
+      location: "Nashik – College Road centre",
+      status: "PUBLISHED",
+      batches: ["nashik-uceed", "nashik-nid"],
+      hosts: [
+        { key: "farah.sheikh", room: "Studio" },
+        { key: "vikram.joshi", room: "Online (Meet)" },
+      ],
+      bookings: [
+        {
+          host: "farah.sheikh",
+          time: "11:00",
+          student: "reyansh.pawar",
+          attendees: "Father",
+          outcome: "ATTENDED",
+          notes: "Top of the batch. Encouraged him to try past NID papers under time pressure.",
+          shared: true,
+        },
+        {
+          host: "farah.sheikh",
+          time: "11:15",
+          student: "anika.jadhav",
+          attendees: "Mother",
+          outcome: "ATTENDED",
+          notes: "Steady. Needs more practice with colour theory; shared two exercises.",
+          shared: true,
+        },
+        {
+          host: "farah.sheikh",
+          time: "11:30",
+          student: "om.shinde",
+          attendees: "Mother and uncle",
+          agenda: "He finds the drawing tests hard",
+          outcome: "ATTENDED",
+          notes:
+            "Agreed on 20 minutes of daily sketching, checked every Monday. Parents worried about pace; follow up in two weeks.",
+        },
+        {
+          host: "farah.sheikh",
+          time: "11:45",
+          student: "riya.chavan",
+          attendees: "Father",
+          outcome: "ATTENDED",
+          notes: "Doing well. Wants to try the online mocks.",
+          shared: true,
+        },
+        {
+          host: "vikram.joshi",
+          time: "11:00",
+          student: "ira.bhosale",
+          attendees: "Mother",
+          outcome: "ATTENDED",
+          notes: "Consistent attendance and work. No concerns.",
+          shared: true,
+        },
+        {
+          host: "vikram.joshi",
+          time: "11:15",
+          student: "aditya.wagh",
+          attendees: "Father",
+          outcome: "NO_SHOW",
+          notes: "Family didn't join. Coordinator to call.",
+        },
+        {
+          host: "vikram.joshi",
+          time: "11:30",
+          student: "yash.more",
+          attendees: "Mother",
+          outcome: "ATTENDED",
+          notes: "Average scores; agreed to attend the extra Saturday class.",
+        },
+      ],
+    },
+    {
+      key: "nashik-term2",
+      instituteId: NASHIK,
+      title: "Term 2 parent–teacher meeting",
+      description: "Mock test results and the last stretch before the exam.",
+      date: dayPlus(ahead + 21),
+      start: "10:30",
+      end: "12:30",
+      step: 20,
+      location: "Nashik – College Road centre",
+      status: "DRAFT",
+      batches: ["nashik-uceed", "nashik-nid"],
+      hosts: [
+        { key: "farah.sheikh", room: "Studio" },
+        { key: "vikram.joshi", room: "Room 1" },
+        { key: "sneha.patil", room: "Office" },
+      ],
+      bookings: [],
+    },
+  ];
+
+  let slots = 0;
+  let booked = 0;
+  for (const e of events) {
+    const eventId = sid(`ptm:${e.key}`);
+    const exists = await prisma.ptmEvent.findUnique({
+      where: { id: eventId },
+      select: { id: true },
+    });
+    if (exists) continue; // keep whatever was changed in the app
+    const coordinator = e.instituteId === NASHIK ? "sneha.patil" : "rohan.deshpande";
+    await prisma.ptmEvent.create({
+      data: {
+        id: eventId,
+        instituteId: e.instituteId,
+        title: e.title,
+        description: e.description,
+        date: e.date,
+        startTime: e.start,
+        endTime: e.end,
+        slotMinutes: e.step,
+        location: e.location,
+        status: e.status,
+        publishedAt: e.status === "PUBLISHED" ? new Date(e.date.getTime() - 10 * DAY) : null,
+        remindedAt: e.date < today ? new Date(e.date.getTime() - DAY) : null,
+        createdById: id(coordinator),
+      },
+    });
+    await prisma.ptmEventCohort.createMany({
+      data: e.batches.map((b) => ({ eventId, cohortId: sid(`batch:${b}`) })),
+      skipDuplicates: true,
+    });
+    await prisma.ptmEventHost.createMany({
+      data: e.hosts.map((h) => ({ eventId, userId: id(h.key), room: h.room })),
+      skipDuplicates: true,
+    });
+    const times = slotsFor(e.date, e.start, e.end, e.step);
+    const rows: Prisma.PtmSlotCreateManyInput[] = [];
+    for (const h of e.hosts) {
+      for (const t of times) {
+        const b = e.bookings.find((x) => x.host === h.key && x.time === t.time);
+        const blocked = !!e.blocked?.some((x) => x.host === h.key && x.time === t.time);
+        rows.push({
+          id: sid(`ptm:${e.key}:${h.key}:${t.time}`),
+          eventId,
+          hostId: id(h.key),
+          startsAt: t.startsAt,
+          endsAt: t.endsAt,
+          blocked,
+          ...(b
+            ? {
+                studentId: id(b.student),
+                bookedById: id(b.byStaff ?? b.student),
+                bookedAt: new Date(e.date.getTime() - (5 + (b.time.charCodeAt(4) % 4)) * DAY),
+                attendees: b.attendees,
+                agenda: b.agenda ?? null,
+                outcome: b.outcome ?? null,
+                notes: b.notes ?? null,
+                notesShared: !!b.shared,
+                notesAt: b.notes ? t.endsAt : null,
+              }
+            : {}),
+        });
+      }
+    }
+    await prisma.ptmSlot.createMany({ data: rows, skipDuplicates: true });
+    slots += rows.length;
+    booked += e.bookings.length;
+  }
+  return `${events.length} PTMs (${slots} slots, ${booked} booked)`;
 }

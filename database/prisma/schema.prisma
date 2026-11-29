@@ -551,6 +551,12 @@ model User {
   feePayments               FeePayment[]           @relation("FeePaymentsOfStudent")
   feePaymentsRecorded       FeePayment[]           @relation("FeePaymentsRecorded")
   feePaymentsVoided         FeePayment[]           @relation("FeePaymentsVoided")
+  // Parent–teacher meetings (phase 6)
+  ptmEventsCreated          PtmEvent[]             @relation("PtmEventsCreated")
+  ptmHosting                PtmEventHost[]         @relation("PtmHosts")
+  ptmSlotsHosted            PtmSlot[]              @relation("PtmSlotHost")
+  ptmSlotsBooked            PtmSlot[]              @relation("PtmSlotStudent")
+  ptmSlotsBookedBy          PtmSlot[]              @relation("PtmSlotBookedBy")
   deletionRequestsMade      DeletionRequest[]      @relation("DeletionRequestsMade")
   deletionRequestsDecided   DeletionRequest[]      @relation("DeletionRequestsDecided")
   staffRequestsMade         StaffRequest[]         @relation("StaffRequestsMade")
@@ -2874,6 +2880,7 @@ model Cohort {
   reports       ProgressReport[]
   announcements BatchAnnouncement[]
   feeAccounts   StudentFee[]
+  ptmEvents     PtmEventCohort[]
   institute     Institute           @relation(fields: [instituteId], references: [id], onDelete: Restrict)
 
   @@index([courseId])
@@ -3556,6 +3563,7 @@ model Institute {
   feeAccounts StudentFee[]
   feePayments FeePayment[]
   feeCounters FeeReceiptCounter[]
+  ptmEvents   PtmEvent[]
 
   @@unique([clientId, code])
   @@index([clientId])
@@ -3841,4 +3849,119 @@ model FeeSettings {
   updatedAt        DateTime @updatedAt @map("updated_at")
 
   @@map("fee_settings")
+}
+
+// ---------------------------------------------------------------------------
+// Parent–teacher meetings (licensing phase 6, ADR-0029).
+// ---------------------------------------------------------------------------
+
+/// A PTM day at a centre: which batches are invited, who meets them, and when.
+model PtmEvent {
+  /// Tenant (licensing): the client this row belongs to. Set by the tenancy guard.
+  clientId        String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  instituteId     String    @map("institute_id") @db.Uuid
+  id              String    @id @default(uuid()) @db.Uuid
+  title           String
+  description     String?
+  date            DateTime  @db.Date
+  /// "16:00", India time.
+  startTime       String    @map("start_time")
+  endTime         String    @map("end_time")
+  slotMinutes     Int       @default(15) @map("slot_minutes")
+  /// OFFLINE | ONLINE
+  mode            String    @default("OFFLINE")
+  location        String?
+  meetingUrl      String?   @map("meeting_url")
+  /// Bookings close at this moment (default: when the meeting starts).
+  bookingClosesAt DateTime? @map("booking_closes_at")
+  /// DRAFT | PUBLISHED | CANCELLED
+  status          String    @default("DRAFT")
+  cancelReason    String?   @map("cancel_reason")
+  publishedAt     DateTime? @map("published_at")
+  /// The day-before reminder went out.
+  remindedAt      DateTime? @map("reminded_at")
+  createdById     String?   @map("created_by_id") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  institute Institute        @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  createdBy User?            @relation("PtmEventsCreated", fields: [createdById], references: [id], onDelete: SetNull)
+  cohorts   PtmEventCohort[]
+  hosts     PtmEventHost[]
+  slots     PtmSlot[]
+
+  @@index([clientId])
+  @@index([instituteId, date])
+  @@map("ptm_events")
+}
+
+/// A batch whose students (and their parents) are invited.
+model PtmEventCohort {
+  /// Tenant (licensing): the client this row belongs to. Set by the tenancy guard.
+  clientId String @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  eventId  String @map("event_id") @db.Uuid
+  cohortId String @map("cohort_id") @db.Uuid
+
+  event  PtmEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  cohort Cohort   @relation(fields: [cohortId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, cohortId])
+  @@index([clientId])
+  @@map("ptm_event_cohorts")
+}
+
+/// A mentor (or coordinator) meeting parents at the event.
+model PtmEventHost {
+  /// Tenant (licensing): the client this row belongs to. Set by the tenancy guard.
+  clientId String  @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  eventId  String  @map("event_id") @db.Uuid
+  userId   String  @map("user_id") @db.Uuid
+  /// Room or table, e.g. "Room 2".
+  room     String?
+
+  event PtmEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User     @relation("PtmHosts", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, userId])
+  @@index([clientId])
+  @@map("ptm_event_hosts")
+}
+
+/// One host's time slot: free, blocked, or booked by a student for their parents.
+model PtmSlot {
+  /// Tenant (licensing): the client this row belongs to. Set by the tenancy guard.
+  clientId    String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  id          String    @id @default(uuid()) @db.Uuid
+  eventId     String    @map("event_id") @db.Uuid
+  hostId      String    @map("host_id") @db.Uuid
+  startsAt    DateTime  @map("starts_at")
+  endsAt      DateTime  @map("ends_at")
+  blocked     Boolean   @default(false)
+  studentId   String?   @map("student_id") @db.Uuid
+  bookedById  String?   @map("booked_by_id") @db.Uuid
+  bookedAt    DateTime? @map("booked_at")
+  /// Who is coming, e.g. "Mother (Priya Shah)".
+  attendees   String?
+  /// What the family wants to talk about.
+  agenda      String?
+  /// ATTENDED | NO_SHOW, marked by the host.
+  outcome     String?
+  /// The host's notes after the meeting.
+  notes       String?
+  /// Notes the student (and later their parents) can read.
+  notesShared Boolean   @default(false) @map("notes_shared")
+  notesAt     DateTime? @map("notes_at")
+
+  event    PtmEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  host     User     @relation("PtmSlotHost", fields: [hostId], references: [id], onDelete: Cascade)
+  student  User?    @relation("PtmSlotStudent", fields: [studentId], references: [id], onDelete: SetNull)
+  bookedBy User?    @relation("PtmSlotBookedBy", fields: [bookedById], references: [id], onDelete: SetNull)
+
+  @@unique([eventId, hostId, startsAt])
+  /// One meeting per student per host per event (NULLs don't clash).
+  @@unique([eventId, hostId, studentId])
+  @@index([clientId])
+  @@index([studentId])
+  @@index([hostId, startsAt])
+  @@map("ptm_slots")
 }

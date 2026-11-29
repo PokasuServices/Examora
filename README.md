@@ -88,7 +88,8 @@ new enquiries, leave to decide, attendance concerns), **Admissions** (enquiries 
 form, walk-ins and calls, then **Admit** into a batch), **Timetable** (cancel a class, give it a
 cover mentor, add an extra one), **Attendance**, **Leave requests** and **Notices**. Under
 **Fees** they apply fees, take payments and print receipts, follow up dues and count the day's
-collection
+collection. **Parent meetings** plans PTM days: invite batches, choose who meets parents,
+publish, see who has booked, book for a family that phones, remind the rest.
 
 | Name            | Email                      | Centre |
 | --------------- | -------------------------- | ------ |
@@ -139,6 +140,12 @@ the chosen centre's Admissions list.
 Menon's cheque bounced). Students see theirs, with printable receipts, under **Fees** on the
 website. Receipts are numbered per centre and financial year, e.g. `PUNE-DG/26-27/0007`.
 Reminders go out every morning at 9 to students with something due.
+
+**Parent–teacher meetings:** Pune has a PTM coming up on Saturday, with 7 families booked and 5
+not yet. Students book their parents a time under **Parent meetings** on the website. Mentors see
+who is coming under **Parent meetings** in their workspace and, after the meeting, mark who came
+and write notes, which they can share with the family. Nashik held one two weeks ago, with notes;
+Reyansh Pawar can see his. Another is still a draft.
 
 **Examora team (platform owner)** — `owner@examora.test`, signs in at http://localhost:3002/login.
 Manages clients, plans, licences, branding and each client's own web address.

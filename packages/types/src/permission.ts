@@ -147,6 +147,13 @@ export const PERMISSION_CODES = [
   "fees:collect",
   "fees:configure",
   "fees:read:own",
+  // Parent–teacher meetings (phase 6, ADR-0029). `ptm:manage`: PTM days,
+  // their slots and booking for families (coordinators and admins);
+  // `ptm:host`: meeting families, outcomes and notes (mentors too);
+  // `ptm:book`: a student booking slots for their parents (baseline).
+  "ptm:manage",
+  "ptm:host",
+  "ptm:book",
 ] as const;
 
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
@@ -172,6 +179,7 @@ export const BASELINE_PERMISSION_CODES: PermissionCode[] = [
   "recommendations:read:own",
   "leave:request",
   "fees:read:own",
+  "ptm:book",
 ];
 
 /** Granted to MENTOR and REVIEWER in addition to the baseline (ADR-0015). */
@@ -205,6 +213,7 @@ export const MENTOR_PERMISSION_CODES: PermissionCode[] = [
   "community:moderate",
   "batches:read",
   "deletion:request",
+  "ptm:host",
 ];
 
 /** Codes that belong to the Examora platform owner only, never to a client role. */
@@ -239,4 +248,6 @@ export const COORDINATOR_PERMISSION_CODES: PermissionCode[] = [
   "admissions:manage",
   "leave:review",
   "fees:collect",
+  "ptm:manage",
+  "ptm:host",
 ];

@@ -26,3 +26,4 @@ export * from "./mentor-desk";
 export * from "./licence";
 export * from "./centre";
 export * from "./fees";
+export * from "./ptm";

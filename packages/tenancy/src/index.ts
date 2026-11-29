@@ -28,6 +28,8 @@ export const INSTITUTE_SCOPED_MODELS = [
   "StudentFee",
   "FeePayment",
   "FeeReceiptCounter",
+  // Parent–teacher meetings (phase 6, ADR-0029)
+  "PtmEvent",
 ] as const;
 
 /**
@@ -48,4 +50,7 @@ export const INSTITUTE_VIA_MODELS = {
   BatchAnnouncement: ["cohort"],
   AttendanceRecord: ["session", "cohort"],
   FeeInstalment: ["studentFee"],
+  PtmEventCohort: ["event"],
+  PtmEventHost: ["event"],
+  PtmSlot: ["event"],
 } as const;

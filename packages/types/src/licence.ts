@@ -53,7 +53,7 @@ export const LICENCE_MODULES = [
     key: "ptm",
     name: "Parent–teacher meetings",
     description: "Meeting slots, booking and notes",
-    available: false,
+    available: true,
   },
   {
     key: "parents",
