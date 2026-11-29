@@ -22,8 +22,10 @@ import { toCoupon } from "../commerce.mappers";
 import { CouponsService } from "./coupons.service";
 import { CreateCouponDto } from "./dto/create-coupon.dto";
 import { UpdateCouponDto } from "./dto/update-coupon.dto";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 @ApiTags("commerce: coupons (admin)")
+@LicensedModule("commerce")
 @Controller("admin/commerce/coupons")
 @RequirePermissions("commerce:manage")
 export class CouponsController {

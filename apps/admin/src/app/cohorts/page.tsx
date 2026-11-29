@@ -4,7 +4,14 @@ import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { CalendarDays, Clock, MapPin, Plus, Trash2, Users, Video } from "lucide-react";
 import { ApiError, useAuth } from "@examora/auth-client";
-import type { BatchMode, BatchSlot, CohortView, Course, MentorProfile } from "@examora/types";
+import type {
+  BatchMode,
+  BatchSlot,
+  CohortView,
+  Course,
+  MentorProfile,
+  TenantInstituteSummary,
+} from "@examora/types";
 import { Button, FieldError, Input, Label, cn } from "@examora/ui";
 import { DeleteGate } from "@/components/delete-gate";
 import { ExcelBar } from "@/components/desk-ui";
@@ -739,6 +746,10 @@ function BatchesContent() {
   const [name, setName] = React.useState("");
   const [courseId, setCourseId] = React.useState("");
   const [mode, setMode] = React.useState<BatchMode>("OFFLINE");
+  // Franchisees: the picker only shows when the client has more than one.
+  const [institutes, setInstitutes] = React.useState<TenantInstituteSummary[]>([]);
+  const [instituteId, setInstituteId] = React.useState("");
+  const multiInstitute = institutes.length > 1;
   const [formError, setFormError] = React.useState<string | null>(null);
 
   const load = React.useCallback(() => {
@@ -760,6 +771,10 @@ function BatchesContent() {
       .listMentors()
       .then((r) => setMentors(r.items))
       .catch(() => setMentors([]));
+    api
+      .institutes()
+      .then(setInstitutes)
+      .catch(() => setInstitutes([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load, canManage]);
   const current = rows?.find((r) => r.id === selected) ?? null;
@@ -788,6 +803,7 @@ function BatchesContent() {
                   name: name.trim(),
                   courseId: courseId || null,
                   mode,
+                  ...(instituteId ? { instituteId } : {}),
                 });
                 setName("");
                 setRows((all) => [created, ...(all ?? [])]);
@@ -823,6 +839,24 @@ function BatchesContent() {
                 ))}
               </select>
             </div>
+            {multiInstitute ? (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="cohort-institute">Franchisee</Label>
+                <select
+                  id="cohort-institute"
+                  className={cn(selectCls, "w-52")}
+                  value={instituteId}
+                  onChange={(e) => setInstituteId(e.target.value)}
+                >
+                  {institutes.map((i) => (
+                    <option key={i.id} value={i.isMain ? "" : i.id}>
+                      {i.name}
+                      {i.isMain ? " (head office)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="cohort-mode">Classes are</Label>
               <select
@@ -873,6 +907,9 @@ function BatchesContent() {
                         <Users size={12} aria-hidden="true" /> {c.memberCount}
                       </span>
                     </span>
+                    {multiInstitute ? (
+                      <span className="truncate text-xs text-neutral-500">{c.institute.name}</span>
+                    ) : null}
                     <span className="flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
                       <span
                         className={cn("rounded-full px-2 py-0.5 font-medium", MODE_CHIP[c.mode])}

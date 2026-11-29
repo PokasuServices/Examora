@@ -11,9 +11,11 @@ import type { RequestUser } from "../../auth/types/request-user";
 import { toRefundSummary } from "../commerce.mappers";
 import { RequestRefundDto } from "./dto/request-refund.dto";
 import { RefundsService } from "./refunds.service";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 /** A student requesting a refund on their own order (ADR-0018). */
 @ApiTags("commerce: refunds")
+@LicensedModule("commerce")
 @Controller("commerce/refunds")
 @RequirePermissions("commerce:read")
 export class RefundsController {

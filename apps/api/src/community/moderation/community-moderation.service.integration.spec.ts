@@ -1,3 +1,4 @@
+import { DEMO_CLIENT_ID } from "@examora/tenancy";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { AssignmentCatalogService } from "../../assignments/catalog/assignment-catalog.service";
 import type { RequestUser } from "../../auth/types/request-user";
@@ -31,11 +32,15 @@ describe("CommunityModerationService (integration)", () => {
     id: adminId,
     email: "a@example.test",
     roles: ["ADMINISTRATOR"],
+    clientId: DEMO_CLIENT_ID,
+    instituteId: null,
   });
   const student = (): RequestUser => ({
     id: studentId,
     email: "s@example.test",
     roles: ["STUDENT"],
+    clientId: DEMO_CLIENT_ID,
+    instituteId: null,
   });
 
   beforeAll(async () => {

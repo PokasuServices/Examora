@@ -1,3 +1,4 @@
+import { DEMO_CLIENT_ID } from "@examora/tenancy";
 import { ForbiddenException, NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { PrismaService } from "../prisma/prisma.service";
@@ -85,9 +86,27 @@ describe("Mentor workflow services (integration)", () => {
 
     await assignmentService.assign(studentId, mentorId, adminId);
 
-    mentorActor = { id: mentorId, email: mentor.email, roles: ["MENTOR"] };
-    strangerActor = { id: strangerMentorId, email: strangerMentor.email, roles: ["MENTOR"] };
-    adminActor = { id: adminId, email: admin.email, roles: ["ADMINISTRATOR"] };
+    mentorActor = {
+      id: mentorId,
+      email: mentor.email,
+      roles: ["MENTOR"],
+      clientId: DEMO_CLIENT_ID,
+      instituteId: null,
+    };
+    strangerActor = {
+      id: strangerMentorId,
+      email: strangerMentor.email,
+      roles: ["MENTOR"],
+      clientId: DEMO_CLIENT_ID,
+      instituteId: null,
+    };
+    adminActor = {
+      id: adminId,
+      email: admin.email,
+      roles: ["ADMINISTRATOR"],
+      clientId: DEMO_CLIENT_ID,
+      instituteId: null,
+    };
   });
 
   afterAll(async () => {

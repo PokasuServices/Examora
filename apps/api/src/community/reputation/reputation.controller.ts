@@ -5,8 +5,10 @@ import { RequirePermissions } from "../../common/decorators/require-permissions.
 import { PaginationQueryDto } from "../../common/dto/pagination-query.dto";
 import { toReputationEventItem } from "../community.mappers";
 import { ReputationService } from "./reputation.service";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 @ApiTags("community: reputation")
+@LicensedModule("community")
 @Controller("community/reputation")
 @RequirePermissions("community:read")
 export class ReputationController {

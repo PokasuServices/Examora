@@ -124,6 +124,10 @@ export const PERMISSION_CODES = [
   "practice:manage",
   "batches:read",
   "batches:manage",
+  // Licensing (phase 2, ADR-0025): the Examora owner's console — clients,
+  // plans, licences. PLATFORM_OWNER only; never part of a client's admin role
+  // (see CLIENT_ADMIN_PERMISSION_CODES).
+  "platform:manage",
 ] as const;
 
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
@@ -180,4 +184,34 @@ export const MENTOR_PERMISSION_CODES: PermissionCode[] = [
   "community:moderate",
   "batches:read",
   "deletion:request",
+];
+
+/** Codes that belong to the Examora platform owner only, never to a client role. */
+export const PLATFORM_PERMISSION_CODES: PermissionCode[] = ["platform:manage"];
+
+/** ADMINISTRATOR (a client's admin): every code except the platform owner's. */
+export const CLIENT_ADMIN_PERMISSION_CODES: PermissionCode[] = PERMISSION_CODES.filter(
+  (code) => !PLATFORM_PERMISSION_CODES.includes(code),
+);
+
+/** PLATFORM_OWNER: their own account plus the owner console — no client content. */
+export const PLATFORM_OWNER_PERMISSION_CODES: PermissionCode[] = [
+  "profile:read:own",
+  "profile:update:own",
+  "sessions:manage:own",
+  ...PLATFORM_PERMISSION_CODES,
+];
+
+/**
+ * COORDINATOR (licensing plan, phase 4 builds on it): runs an institute day to
+ * day — batches and timetable, attendance, notices, admissions enquiries and
+ * progress. No accounts, roles, content, quizzes, money or deletes.
+ */
+export const COORDINATOR_PERMISSION_CODES: PermissionCode[] = [
+  ...BASELINE_PERMISSION_CODES,
+  "batches:read",
+  "batches:manage",
+  "progress:read",
+  "notification:manage",
+  "colleges:manage",
 ];

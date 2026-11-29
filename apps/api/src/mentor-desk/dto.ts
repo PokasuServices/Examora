@@ -6,6 +6,10 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
+  IsInt,
+  IsNumber,
+  Max,
+  Min,
   IsOptional,
   IsString,
   IsUrl,
@@ -17,6 +21,11 @@ import {
 } from "class-validator";
 import {
   ATTENDANCE_STATUSES,
+  MENTOR_QUIZ_KINDS,
+  MY_CONTENT_KINDS,
+  type MentorQuizKind,
+  type MyContentKind,
+  type MyContentState,
   REPORT_KINDS,
   REVIEWABLE_CONTENT_TYPES,
   SHOUTOUT_BADGES,
@@ -25,6 +34,7 @@ import {
   type ReviewableContentType,
   type ShoutoutBadge,
 } from "@examora/types";
+import { PaginationQueryDto } from "../common/dto/pagination-query.dto";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH = /^\d{4}-\d{2}$/;
@@ -252,4 +262,63 @@ export class PendingContentDto {
   @ArrayMaxSize(500)
   @IsUUID("4", { each: true })
   ids!: string[];
+}
+
+export class MyContentQueryDto extends PaginationQueryDto {
+  @ApiProperty({ enum: [...MY_CONTENT_KINDS, "review"] })
+  @IsIn([...MY_CONTENT_KINDS, "review"])
+  kind!: MyContentKind | "review";
+
+  @ApiPropertyOptional({ enum: ["DRAFT", "LIVE", "IN_REVIEW", "RETURNED", "ARCHIVED"] })
+  @IsOptional()
+  @IsIn(["DRAFT", "LIVE", "IN_REVIEW", "RETURNED", "ARCHIVED"])
+  state?: MyContentState;
+
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(100) search?: string;
+
+  @ApiPropertyOptional({ enum: ["true", "false"] })
+  @IsOptional()
+  @IsIn(["true", "false"])
+  missingExplanation?: string;
+}
+
+export class MentorQuizDto {
+  @ApiProperty({ enum: MENTOR_QUIZ_KINDS })
+  @IsIn([...MENTOR_QUIZ_KINDS])
+  kind!: MentorQuizKind;
+
+  @ApiProperty() @IsUUID("4") courseId!: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID("4") subjectId?: string | null;
+  @ApiProperty() @IsString() @MinLength(3) @MaxLength(200) title!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(2000) description?: string;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 600 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(600)
+  timeLimitMinutes?: number | null;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  @Max(1)
+  negativeMarksPerWrong?: number | null;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(6)
+  @IsString({ each: true })
+  @MaxLength(60, { each: true })
+  sections?: string[];
+
+  @ApiProperty({ type: [String] })
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsUUID("4", { each: true })
+  cohortIds!: string[];
 }

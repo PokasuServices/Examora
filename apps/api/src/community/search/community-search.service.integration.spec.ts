@@ -1,3 +1,4 @@
+import { DEMO_CLIENT_ID } from "@examora/tenancy";
 import { Test, type TestingModule } from "@nestjs/testing";
 import type { RequestUser } from "../../auth/types/request-user";
 import { PermissionsService } from "../../permissions/permissions.service";
@@ -13,7 +14,13 @@ describe("CommunitySearchService (integration)", () => {
   let boardId: string;
   let authorId: string;
   const suffix = `${Date.now()}`;
-  const student: RequestUser = { id: "", email: "s@example.test", roles: ["STUDENT"] };
+  const student: RequestUser = {
+    id: "",
+    email: "s@example.test",
+    roles: ["STUDENT"],
+    clientId: DEMO_CLIENT_ID,
+    instituteId: null,
+  };
 
   beforeAll(async () => {
     moduleRef = await Test.createTestingModule({

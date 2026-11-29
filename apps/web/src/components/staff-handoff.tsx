@@ -7,8 +7,8 @@ import { ADMIN_ORIGIN } from "@/components/admin-dashboard/admin-links";
 /**
  * Shown instead of the learner shell to people who work in the staff
  * workspace (mentors). Sends them there straight away; the link is a fallback
- * if the redirect is blocked. The workspace signs them in from the same
- * session cookie, so there is no second login.
+ * if the redirect is blocked. Each app keeps its own sign-in (per-app session
+ * cookie), so they sign in there; the student login page turns staff away.
  */
 export function StaffHandoff() {
   React.useEffect(() => {

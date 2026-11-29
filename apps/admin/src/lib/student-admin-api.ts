@@ -5,6 +5,7 @@ import type {
   AdminCollege,
   AdminWebinar,
   BatchMode,
+  TenantInstituteSummary,
   BatchSlot,
   CohortView,
   CollegeEnquiryView,
@@ -69,6 +70,8 @@ export interface BatchInput {
   location?: string | null;
   meetingUrl?: string | null;
   isActive?: boolean;
+  /** Franchisee running the batch (create only); defaults to the head office. */
+  instituteId?: string;
 }
 
 export function useStudentAdminApi() {
@@ -159,6 +162,8 @@ export function useStudentAdminApi() {
 
     // Cohorts
     cohorts: () => get<CohortView[]>("/admin/cohorts"),
+    /** This client's institutes (franchisees), head office first. */
+    institutes: () => get<TenantInstituteSummary[]>("/admin/institutes"),
     createCohort: (body: BatchInput & { name: string }) =>
       request<CohortView>("/admin/cohorts", { method: "POST", body }),
     updateCohort: (id: string, body: BatchInput) =>

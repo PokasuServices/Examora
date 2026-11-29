@@ -41,6 +41,7 @@ import { PresignFileDto } from "./dto/presign-file.dto";
 import { StartSubmissionDto } from "./dto/start-submission.dto";
 import { UpdateSubmissionDto } from "./dto/update-submission.dto";
 import { SubmissionsService } from "./submissions.service";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 class ListHistoryQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional()
@@ -50,6 +51,7 @@ class ListHistoryQueryDto extends PaginationQueryDto {
 }
 
 @ApiTags("assignments: submissions")
+@LicensedModule("assignments")
 @Controller("assignment-submissions")
 @RequirePermissions("assignment:read")
 export class SubmissionsController {

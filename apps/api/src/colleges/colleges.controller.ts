@@ -50,6 +50,7 @@ import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { RequirePermissions } from "../common/decorators/require-permissions.decorator";
 import { CollegesService } from "./colleges.service";
 import { ProtectedDelete } from "../common/decorators/protected-delete.decorator";
+import { LicensedModule } from "../common/decorators/licensed-module.decorator";
 
 export class ToggleDto {
   @ApiProperty()
@@ -171,6 +172,7 @@ export class EnquiryStatusDto {
 }
 
 @ApiTags("student: colleges & webinars")
+@LicensedModule("colleges")
 @Controller()
 @RequirePermissions("content:read")
 export class CollegesController {
@@ -245,6 +247,7 @@ export class CollegesController {
 }
 
 @ApiTags("admin: colleges & webinars")
+@LicensedModule("colleges")
 @Controller("admin")
 @RequirePermissions("colleges:manage")
 export class AdminCollegesController {

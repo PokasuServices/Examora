@@ -1,3 +1,4 @@
+import { currentClientId } from "@examora/tenancy";
 import {
   BadRequestException,
   ConflictException,
@@ -181,14 +182,16 @@ export class DailyQuizService {
   private async quizOn(date: Date, create: boolean, userId: string) {
     const { scope, questionIds } = await this.scopeFor(userId, date);
     const existing = await this.prisma.dailyQuiz.findUnique({
-      where: { date_scope: { date, scope } },
+      where: { clientId_date_scope: { clientId: currentClientId(), date, scope } },
     });
     if (existing || !create) return existing;
     if (questionIds) {
       try {
         return await this.prisma.dailyQuiz.create({ data: { date, scope, questionIds } });
       } catch {
-        return this.prisma.dailyQuiz.findUniqueOrThrow({ where: { date_scope: { date, scope } } });
+        return this.prisma.dailyQuiz.findUniqueOrThrow({
+          where: { clientId_date_scope: { clientId: currentClientId(), date, scope } },
+        });
       }
     }
 
@@ -225,7 +228,7 @@ export class DailyQuizService {
     } catch {
       // Another request created this day's quiz first.
       return this.prisma.dailyQuiz.findUniqueOrThrow({
-        where: { date_scope: { date, scope: "" } },
+        where: { clientId_date_scope: { clientId: currentClientId(), date, scope: "" } },
       });
     }
   }

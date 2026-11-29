@@ -16,6 +16,8 @@ import { SelectField } from "@/components/ui/select-field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { statusLabel } from "@/lib/format";
 import { useAssessmentApi } from "@/lib/assessment-api";
+import { useAuth } from "@examora/auth-client";
+import { usesMentorDesk } from "@/lib/staff-home";
 
 const STATUS_FILTERS: (ContentStatus | "ALL")[] = ["ALL", "DRAFT", "PUBLISHED", "ARCHIVED"];
 
@@ -46,6 +48,8 @@ function CreateQuestionForm({ onCreated }: { onCreated: () => void }) {
 
 function QuestionsContent() {
   const api = useAssessmentApi();
+  const { user } = useAuth();
+  const mentorDesk = usesMentorDesk(user?.permissions);
   const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
   const [questions, setQuestions] = React.useState<Question[]>([]);
   const [filter, setFilter] = React.useState<ContentStatus | "ALL">("ALL");
@@ -72,13 +76,19 @@ function QuestionsContent() {
         title="Question bank"
         subtitle="Author reusable questions and publish them for use in quizzes."
         actions={
-          <Link href="/assessment/quizzes">
-            <Button variant="secondary">Manage quizzes</Button>
-          </Link>
+          mentorDesk ? (
+            <Link href="/create/question">
+              <Button>Write a question</Button>
+            </Link>
+          ) : (
+            <Link href="/assessment/quizzes">
+              <Button variant="secondary">Manage quizzes</Button>
+            </Link>
+          )
         }
       />
 
-      <CreateQuestionForm onCreated={load} />
+      {mentorDesk ? null : <CreateQuestionForm onCreated={load} />}
 
       <Card density="compact">
         <div className="max-w-xs">

@@ -4,19 +4,24 @@ import * as React from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  BookOpenCheck,
   Brush,
   CalendarCheck,
-  CalendarDays,
   ClipboardCheck,
   Clock,
   FileText,
   HelpCircle,
+  LineChart,
+  ListChecks,
   MapPin,
   Megaphone,
+  NotebookPen,
   PartyPopper,
+  Plus,
   Sparkles,
   Users,
   Video,
+  type LucideIcon,
 } from "lucide-react";
 import type { MentorTodayView } from "@examora/types";
 import { Button, cn } from "@examora/ui";
@@ -32,15 +37,50 @@ import {
   ToneIcon,
   dayLabel,
   percentTone,
+  type Tone,
 } from "@/components/desk-ui";
+import { TrendChart } from "@/components/trend-chart";
 import { useDeskApi } from "@/lib/desk-api";
+
+const QUICK_CREATE: { label: string; hint: string; href: string; icon: LucideIcon; tone: Tone }[] =
+  [
+    {
+      label: "Question",
+      hint: "One question or an Excel sheet",
+      href: "/create/question",
+      icon: HelpCircle,
+      tone: "indigo",
+    },
+    {
+      label: "Explanation",
+      hint: "Explain one of your questions",
+      href: "/create/explanation",
+      icon: BookOpenCheck,
+      tone: "cyan",
+    },
+    {
+      label: "Quiz or mock test",
+      hint: "For your batches",
+      href: "/create/quiz",
+      icon: ListChecks,
+      tone: "amber",
+    },
+    {
+      label: "Assignment",
+      hint: "A brief with marks and a due date",
+      href: "/create/assignment",
+      icon: NotebookPen,
+      tone: "violet",
+    },
+  ];
 
 function greeting(): string {
   const h = new Date(Date.now() + 330 * 60_000).getUTCHours();
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
 
-function TodayContent() {
+/** The mentor's home: today's to-dos, key numbers, a six-week trend and quick create. */
+function DashboardContent() {
   const api = useDeskApi();
   const [data, setData] = React.useState<MentorTodayView | null>(null);
   const [error, setError] = React.useState(false);
@@ -54,13 +94,13 @@ function TodayContent() {
   }, []);
   React.useEffect(() => load(), [load]);
 
-  if (error) return <RetryInline message="Couldn't load your day" onRetry={load} />;
+  if (error) return <RetryInline message="Couldn't load your dashboard" onRetry={load} />;
   if (!data) {
     return (
       <main className="flex flex-col gap-4">
         <div className="h-24 animate-pulse rounded-card bg-neutral-100 dark:bg-white/5" />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
             <div
               key={i}
               className="h-24 animate-pulse rounded-card bg-neutral-100 dark:bg-white/5"
@@ -72,8 +112,15 @@ function TodayContent() {
   }
 
   const reviews = data.reviews.sketches + data.reviews.revisions + data.reviews.assignments;
-  const gapDays = data.quizGaps.reduce((n, g) => n + g.emptyDays.length, 0);
   const first = data.mentorName.split(" ")[0];
+  const students = data.batches.reduce((n, b) => n + b.students, 0);
+  const withAtt = data.batches.filter((b) => b.percent !== null);
+  const attStudents = withAtt.reduce((n, b) => n + b.students, 0);
+  const attendance = withAtt.length
+    ? Math.round(
+        withAtt.reduce((n, b) => n + (b.percent ?? 0) * b.students, 0) / Math.max(1, attStudents),
+      )
+    : null;
 
   return (
     <main className="flex flex-col gap-8">
@@ -94,6 +141,11 @@ function TodayContent() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Link href="/create">
+              <Button size="sm">
+                <Plus size={14} aria-hidden="true" /> Create
+              </Button>
+            </Link>
             <Link href="/announcements">
               <Button variant="secondary" size="sm">
                 <Megaphone size={14} aria-hidden="true" /> Message a batch
@@ -101,22 +153,25 @@ function TodayContent() {
             </Link>
             <Link href="/shoutouts">
               <Button variant="secondary" size="sm">
-                <Sparkles size={14} aria-hidden="true" /> Give a shout-out ({data.shoutoutsLeft}{" "}
-                left)
+                <Sparkles size={14} aria-hidden="true" /> Shout-out ({data.shoutoutsLeft} left)
               </Button>
             </Link>
           </div>
         </div>
       </ToneCard>
 
-      <section aria-label="At a glance" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label="At a glance" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatTile
           index={0}
           tone="cyan"
           icon={CalendarCheck}
           label="Attendance to mark"
           value={data.unmarked.length}
-          hint={data.unmarked.length ? "Classes from the last 7 days" : "All caught up"}
+          hint={
+            data.unmarked.length
+              ? "Classes from the last 7 days"
+              : `${data.classes.length} ${data.classes.length === 1 ? "class" : "classes"} today · all caught up`
+          }
           href="/attendance"
         />
         <StatTile
@@ -143,13 +198,63 @@ function TodayContent() {
         />
         <StatTile
           index={3}
-          tone="emerald"
-          icon={CalendarDays}
-          label="Daily quiz gaps"
-          value={gapDays}
-          hint={gapDays ? "Empty days in the next week" : "Next 7 days are planned"}
-          href="/daily-quiz"
+          tone={percentTone(attendance)}
+          icon={Users}
+          label="Attendance, 30 days"
+          value={attendance === null ? "—" : `${attendance}%`}
+          hint={`${data.batches.length} ${data.batches.length === 1 ? "batch" : "batches"} · ${students} students`}
+          href="/attendance"
         />
+        <StatTile
+          index={4}
+          tone={percentTone(data.avgScore)}
+          icon={LineChart}
+          label="Average quiz score"
+          value={data.avgScore === null ? "—" : `${data.avgScore}%`}
+          hint="Your students, last 30 days"
+          href="/students"
+        />
+        <StatTile
+          index={5}
+          tone={data.atRisk.length ? "rose" : "emerald"}
+          icon={AlertTriangle}
+          label="Need attention"
+          value={data.atRisk.length}
+          hint={data.atRisk.length ? "Low attendance, scores or activity" : "Everyone is on track"}
+          href="/students"
+        />
+      </section>
+
+      <section aria-labelledby="quick-create">
+        <SectionTitle
+          action={
+            <Link href="/create" className="text-xs font-medium text-primary-600 hover:underline">
+              All options
+            </Link>
+          }
+        >
+          <span id="quick-create">Create</span>
+        </SectionTitle>
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {QUICK_CREATE.map((c, i) => (
+            <li key={c.href}>
+              <Link
+                href={c.href}
+                className="block h-full rounded-card focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+              >
+                <ToneCard tone={c.tone} index={i} interactive className="h-full p-4">
+                  <div className="flex items-center gap-3">
+                    <ToneIcon tone={c.tone} icon={c.icon} size="sm" />
+                    <div className="min-w-0">
+                      <p className="font-medium text-neutral-900 dark:text-white">{c.label}</p>
+                      <p className="text-xs text-neutral-500 dark:text-neutral-400">{c.hint}</p>
+                    </div>
+                  </div>
+                </ToneCard>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -236,6 +341,13 @@ function TodayContent() {
           ) : null}
 
           <section>
+            <SectionTitle>Last six weeks</SectionTitle>
+            <Card>
+              <TrendChart points={data.trend} />
+            </Card>
+          </section>
+
+          <section>
             <SectionTitle
               action={
                 <Link
@@ -290,6 +402,45 @@ function TodayContent() {
         </div>
 
         <aside className="flex flex-col gap-6">
+          <section>
+            <SectionTitle
+              action={
+                <Link
+                  href="/my-content"
+                  className="text-xs font-medium text-primary-600 hover:underline"
+                >
+                  Open
+                </Link>
+              }
+            >
+              My content
+            </SectionTitle>
+            <ToneCard tone="indigo" className="p-3">
+              <dl className="grid grid-cols-2 gap-1 text-sm">
+                {(
+                  [
+                    ["Live", data.content.live, "/my-content?state=LIVE"],
+                    ["Drafts", data.content.drafts, "/my-content?state=DRAFT"],
+                    ["With the admin", data.content.inReview, "/my-content?tab=review"],
+                    ["Sent back", data.content.returned, "/my-content?tab=review&state=RETURNED"],
+                  ] as const
+                ).map(([label, value, href]) => (
+                  <div key={label}>
+                    <Link
+                      href={href}
+                      className="block rounded-md p-2 hover:bg-white/70 dark:hover:bg-white/5"
+                    >
+                      <dt className="text-xs text-neutral-500">{label}</dt>
+                      <dd className="font-heading text-xl font-semibold text-neutral-900 dark:text-white">
+                        {value}
+                      </dd>
+                    </Link>
+                  </div>
+                ))}
+              </dl>
+            </ToneCard>
+          </section>
+
           <section>
             <SectionTitle>My batches</SectionTitle>
             <ul className="flex flex-col gap-3">
@@ -371,7 +522,10 @@ function TodayContent() {
                   </Link>
                 ) : null}
                 {data.returned.requests ? (
-                  <Link href="/approvals" className="mt-1 block hover:underline">
+                  <Link
+                    href="/my-content?tab=review&state=RETURNED"
+                    className="mt-1 block hover:underline"
+                  >
                     {data.returned.requests} request{data.returned.requests > 1 ? "s" : ""} declined
                   </Link>
                 ) : null}
@@ -384,10 +538,10 @@ function TodayContent() {
   );
 }
 
-export default function TodayPage() {
+export default function MentorDashboardPage() {
   return (
     <RequirePermission permission="mentor:workflow">
-      <TodayContent />
+      <DashboardContent />
     </RequirePermission>
   );
 }

@@ -1,3 +1,5 @@
+import { DEMO_CLIENT_ID } from "@examora/tenancy";
+import type { PrismaService } from "../../prisma/prisma.service";
 import type { Job } from "bullmq";
 import { CmsAnnouncementsService } from "../announcements/cms-announcements.service";
 import { CmsBannersService } from "../banners/cms-banners.service";
@@ -27,7 +29,15 @@ describe("CmsSchedulingProcessor", () => {
     findByIdOrThrow: jest.fn(),
     transition: jest.fn(),
   } as unknown as jest.Mocked<CmsBannersService>;
-  const processor = new CmsSchedulingProcessor(pages, faq, announcements, banners);
+  // Jobs first look up which client owns the content.
+  const owner = { findUnique: jest.fn().mockResolvedValue({ clientId: DEMO_CLIENT_ID }) };
+  const prisma = {
+    cmsPage: owner,
+    cmsFaqItem: owner,
+    cmsAnnouncement: owner,
+    cmsBanner: owner,
+  } as unknown as PrismaService;
+  const processor = new CmsSchedulingProcessor(prisma, pages, faq, announcements, banners);
 
   afterEach(() => {
     jest.clearAllMocks();

@@ -6,6 +6,7 @@
  */
 import type { PrismaClient } from "../generated/client/index.js";
 import { deterministicUuid } from "./seed-id.js";
+import { DEMO_INSTITUTE_ID } from "@examora/tenancy";
 
 const sid = (label: string) => deterministicUuid("examora-mentor-desk-seed", label);
 const DAY = 86_400_000;
@@ -44,6 +45,7 @@ async function upsertBatch(
     where: { id },
     create: {
       id,
+      instituteId: DEMO_INSTITUTE_ID,
       ...data,
       startsOn: new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 2, 1)),
       endsOn: new Date(Date.UTC(today.getUTCFullYear() + 1, 4, 31)),
@@ -352,6 +354,8 @@ export async function seedMentorDesk(
     skipDuplicates: true,
   });
 
+  await seedMentorContent(prisma, { mentorId: ids.mentorId, courseId: nid.id, cohortId: evening });
+
   // ---- assignment submissions route to the batch mentor
   await prisma.assignmentSubmission.updateMany({
     where: { studentId: { in: eveningMembers }, status: { in: ["SUBMITTED", "UNDER_REVIEW"] } },
@@ -652,4 +656,209 @@ export async function seedMentorDesk(
   }
 
   return `mentor desk: 3 batches, ${marked} classes marked, ${doubts} doubts, calendar, mock test, ${reports.length} reports, shout-outs, notices, ${requests.length} requests`;
+}
+
+/**
+ * The mentor's own content: questions (some still without an explanation), a
+ * live class quiz for the evening batch and a draft mock test, so My content
+ * and Create → Explanation have something to show. Safe to run again.
+ */
+export async function seedMentorContent(
+  prisma: PrismaClient,
+  ids: { mentorId: string; courseId: string; cohortId: string },
+): Promise<void> {
+  const evening = ids.cohortId;
+  const nid = { id: ids.courseId };
+  const subject = await prisma.subject.findFirst({
+    where: { courseId: nid.id, deletedAt: null },
+    orderBy: { position: "asc" },
+    select: { id: true },
+  });
+  const mockCat = await prisma.practiceCategory.findFirst({
+    where: { courseId: nid.id, title: "Mock tests" },
+    select: { id: true },
+  });
+  const mine: {
+    text: string;
+    options: [string, boolean][];
+    difficulty: "EASY" | "MEDIUM" | "HARD";
+    explanation: string | null;
+    status?: "DRAFT";
+  }[] = [
+    {
+      text: "In two-point perspective, where do the vanishing points sit?",
+      options: [
+        ["On the horizon line", true],
+        ["One above, one below the horizon", false],
+        ["Anywhere on the page", false],
+        ["At the centre of the object", false],
+      ],
+      difficulty: "EASY",
+      explanation:
+        "Both vanishing points lie on the horizon line (eye level). Vertical edges stay vertical.",
+    },
+    {
+      text: "Which pair are complementary colours?",
+      options: [
+        ["Red and green", true],
+        ["Red and orange", false],
+        ["Blue and violet", false],
+        ["Yellow and orange", false],
+      ],
+      difficulty: "EASY",
+      explanation:
+        "Complementary colours sit opposite each other on the colour wheel: red–green, blue–orange, yellow–violet.",
+    },
+    {
+      text: "A cube painted on all faces is cut into 27 equal cubes. How many have exactly two faces painted?",
+      options: [
+        ["12", true],
+        ["8", false],
+        ["6", false],
+        ["1", false],
+      ],
+      difficulty: "MEDIUM",
+      explanation: null,
+    },
+    {
+      text: "Which principle of design is used when one element is made much larger than the rest?",
+      options: [
+        ["Emphasis", true],
+        ["Rhythm", false],
+        ["Unity", false],
+        ["Balance", false],
+      ],
+      difficulty: "EASY",
+      explanation: null,
+    },
+    {
+      text: "A worm's-eye view drawing of a tall building shows its vertical edges…",
+      options: [
+        ["Meeting at a third vanishing point above", true],
+        ["Staying perfectly parallel", false],
+        ["Meeting at a point below", false],
+        ["Curving outwards", false],
+      ],
+      difficulty: "MEDIUM",
+      explanation: null,
+    },
+    {
+      text: "Which typeface family has small strokes at the ends of its letters?",
+      options: [
+        ["Serif", true],
+        ["Sans serif", false],
+        ["Monospace", false],
+        ["Display", false],
+      ],
+      difficulty: "EASY",
+      explanation:
+        "Serifs are the small strokes at the ends of letterforms, as in Times New Roman.",
+    },
+    {
+      text: "Draft: name the grid used to keep a magazine layout consistent.",
+      options: [
+        ["Modular grid", true],
+        ["Golden spiral", false],
+      ],
+      difficulty: "HARD",
+      explanation: null,
+      status: "DRAFT",
+    },
+  ];
+  const mineIds: string[] = [];
+  for (const [i, q] of mine.entries()) {
+    const id = sid(`mentor-question:${i}`);
+    mineIds.push(id);
+    await prisma.question.upsert({
+      where: { id },
+      create: {
+        id,
+        type: "SINGLE_CHOICE",
+        text: q.text,
+        difficulty: q.difficulty,
+        explanation: q.explanation,
+        status: q.status ?? "PUBLISHED",
+        subjectId: subject?.id ?? null,
+        createdById: ids.mentorId,
+        createdAt: addDays(new Date(), -(10 - i)),
+        options: {
+          create: q.options.map(([text, isCorrect], position) => ({ text, isCorrect, position })),
+        },
+      },
+      update: {},
+    });
+  }
+  const classCat =
+    (await prisma.practiceCategory.findUnique({
+      where: { courseId_slug: { courseId: nid.id, slug: "class-quizzes" } },
+      select: { id: true },
+    })) ??
+    (await prisma.practiceCategory.create({
+      data: {
+        courseId: nid.id,
+        slug: "class-quizzes",
+        title: "Class quizzes",
+        description: "Quizzes your mentor set for your batch.",
+        position: 50,
+      },
+      select: { id: true },
+    }));
+  const classQuizId = sid("quiz:evening-class-perspective");
+  await prisma.quiz.upsert({
+    where: { id: classQuizId },
+    create: {
+      id: classQuizId,
+      title: "Perspective & colour – class quiz",
+      slug: "evening-class-quiz-perspective-colour",
+      description: "Quick check after Wednesday's class.",
+      status: "PUBLISHED",
+      publishedAt: addDays(new Date(), -2),
+      timeLimitMinutes: 15,
+      subjectId: subject?.id ?? null,
+      practiceCategoryId: classCat.id,
+      createdById: ids.mentorId,
+      xpReward: 20,
+      position: 98,
+    },
+    update: {},
+  });
+  if ((await prisma.quizQuestion.count({ where: { quizId: classQuizId } })) === 0) {
+    await prisma.quizQuestion.createMany({
+      data: mineIds
+        .slice(0, 6)
+        .map((questionId, i) => ({ quizId: classQuizId, questionId, marks: 1, position: i })),
+    });
+  }
+  await prisma.quizCohort.createMany({
+    data: [{ quizId: classQuizId, cohortId: evening }],
+    skipDuplicates: true,
+  });
+  const draftMockId = sid("quiz:evening-mock-2");
+  await prisma.quiz.upsert({
+    where: { id: draftMockId },
+    create: {
+      id: draftMockId,
+      title: "Evening Batch – Mock Test 2 (Part A + B)",
+      slug: "evening-batch-mock-test-2",
+      status: "DRAFT",
+      timeLimitMinutes: 180,
+      negativeMarkingEnabled: true,
+      negativeMarksPerWrong: 0.25,
+      subjectId: subject?.id ?? null,
+      practiceCategoryId: mockCat?.id ?? null,
+      createdById: ids.mentorId,
+      position: 100,
+      sections: {
+        create: [
+          { title: "Part A", position: 0, timeLimitMinutes: 120 },
+          { title: "Part B", position: 1, timeLimitMinutes: 60 },
+        ],
+      },
+    },
+    update: {},
+  });
+  await prisma.quizCohort.createMany({
+    data: [{ quizId: draftMockId, cohortId: evening }],
+    skipDuplicates: true,
+  });
 }

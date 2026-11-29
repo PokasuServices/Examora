@@ -14,9 +14,11 @@ import type { RequestUser } from "../../auth/types/request-user";
 import { toThreadSummary } from "../community.mappers";
 import { ThreadsService } from "../threads/threads.service";
 import { ReactionsService } from "./reactions.service";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 /** Like/bookmark/follow toggles for threads and replies (ADR-0017). */
 @ApiTags("community: reactions")
+@LicensedModule("community")
 @Controller("community")
 @RequirePermissions("community:read")
 export class ReactionsController {

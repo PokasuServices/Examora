@@ -30,6 +30,7 @@ import { ReportBuilderService } from "./report-builder.service";
 import { ReportExportService } from "./report-export.service";
 import { ScheduledReportsService } from "./scheduled-reports.service";
 import { ProtectedDelete } from "../../common/decorators/protected-delete.decorator";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 const CONTENT_TYPE: Record<"CSV" | "PDF", string> = {
   CSV: "text/csv; charset=utf-8",
@@ -38,6 +39,7 @@ const CONTENT_TYPE: Record<"CSV" | "PDF", string> = {
 
 /** Report Builder, on-demand export, and scheduled reports (analytics:admin, ADR-0020). */
 @ApiTags("analytics (admin)")
+@LicensedModule("reports")
 @Controller("admin/reports")
 @RequirePermissions("analytics:admin")
 export class ReportsController {

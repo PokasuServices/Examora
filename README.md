@@ -46,39 +46,106 @@ To **stop** the apps, press `Ctrl + C` in the terminal. To also stop the databas
 
 ### 4. Open in your browser
 
-| What                      | Link                           | Who it's for                                                 |
-| ------------------------- | ------------------------------ | ------------------------------------------------------------ |
-| **Website + Student app** | http://localhost:3000          | Public website, then students / mentors / admins after login |
-| **Admin app**             | http://localhost:3002          | Staff only — admin login                                     |
-| API (for developers)      | http://localhost:3001/api/docs | Backend API documentation                                    |
+| What                      | Link                           | Who it's for                                                        |
+| ------------------------- | ------------------------------ | ------------------------------------------------------------------- |
+| **Website + Student app** | http://localhost:3000          | The public website; its **Log in** page is the sign-in for everyone |
+| **Staff workspace**       | http://localhost:3002          | Admins, coordinators and mentors work here                          |
+| API (for developers)      | http://localhost:3001/api/docs | Backend API documentation                                           |
 
 The first time you open a page it can take a few seconds to load (the app is preparing it). After
 that it's fast.
 
-### 5. Demo login details
+**How signing in works:** open http://localhost:3000, click **Log in**, choose who you are
+(**Student**, **Mentor**, **Coordinator** or **Admin**) and sign in. Students stay on the website;
+everyone else is taken to the staff workspace on port 3002 (staff can also sign in there directly).
+The two sites keep separate sign-ins, so you can be a student in one and a mentor in the other in
+the same browser.
+
+### 5. Login details
 
 These accounts are created automatically by `pnpm db:migrate` (section 2). **All use the same
 password:**
 
 > Password: **`a-strong-password-123`**
 
-| Role          | Email                  | Where to log in                                                | What you'll see                        |
-| ------------- | ---------------------- | -------------------------------------------------------------- | -------------------------------------- |
-| Student       | `student@examora.test` | http://localhost:3000/login                                    | Student dashboard, courses, quizzes    |
-| Mentor        | `mentor@examora.test`  | http://localhost:3000/login                                    | Mentor dashboard and assigned students |
-| Administrator | `admin@examora.test`   | http://localhost:3000/login **or** http://localhost:3002/login | Admin dashboard and management screens |
+They belong to a sample institute, **Rangrekha Institute of Design**, with two centres: **Pune –
+Deccan Gymkhana** (head office) and **Nashik – College Road**. Every student has their own
+history — lessons done, test scores, daily-quiz streak, attendance and XP — so dashboards and
+reports look different for each.
 
-These are **demo accounts for local use only** — they are never created on the live (production)
+**Admin** — runs both centres
+
+| Name           | Email                           | Log in as |
+| -------------- | ------------------------------- | --------- |
+| Meera Kulkarni | `meera.kulkarni@rangrekha.test` | Admin     |
+
+**Coordinators** — batches, timetable, attendance, notices and admissions for their centre
+
+| Name            | Email                            | Centre |
+| --------------- | -------------------------------- | ------ |
+| Rohan Deshpande | `rohan.deshpande@rangrekha.test` | Pune   |
+| Sneha Patil     | `sneha.patil@rangrekha.test`     | Nashik |
+
+**Mentors**
+
+| Name         | Email                         | Centre | Batch                               |
+| ------------ | ----------------------------- | ------ | ----------------------------------- |
+| Ananya Iyer  | `ananya.iyer@rangrekha.test`  | Pune   | NID 2027 – Weekend (Pune)           |
+| Kabir Mehta  | `kabir.mehta@rangrekha.test`  | Pune   | NIFT 2027 – Evening (Pune)          |
+| Farah Sheikh | `farah.sheikh@rangrekha.test` | Nashik | UCEED 2027 – Weekend (Nashik)       |
+| Vikram Joshi | `vikram.joshi@rangrekha.test` | Nashik | NID 2027 – Evening (Nashik, online) |
+
+**Students** (log in as Student)
+
+| Name           | Email                           | Batch                         | What their data looks like          |
+| -------------- | ------------------------------- | ----------------------------- | ----------------------------------- |
+| Aarav Shah     | `aarav.shah@rangrekha.test`     | NID 2027 – Weekend (Pune)     | Topper: high scores, never misses   |
+| Diya Nair      | `diya.nair@rangrekha.test`      | NID 2027 – Weekend (Pune)     | Steady and consistent               |
+| Ishaan Rao     | `ishaan.rao@rangrekha.test`     | NID 2027 – Weekend (Pune)     | Average                             |
+| Kavya Menon    | `kavya.menon@rangrekha.test`    | NID 2027 – Weekend (Pune)     | Struggling with tests               |
+| Arjun Bhat     | `arjun.bhat@rangrekha.test`     | NID 2027 – Weekend (Pune)     | At risk: stopped coming 3 weeks ago |
+| Saanvi Gupta   | `saanvi.gupta@rangrekha.test`   | NID 2027 – Weekend (Pune)     | Joined last week                    |
+| Vihaan Reddy   | `vihaan.reddy@rangrekha.test`   | NIFT 2027 – Evening (Pune)    | Steady                              |
+| Myra Kapoor    | `myra.kapoor@rangrekha.test`    | NIFT 2027 – Evening (Pune)    | Topper                              |
+| Advait Joshi   | `advait.joshi@rangrekha.test`   | NIFT 2027 – Evening (Pune)    | Average                             |
+| Tara Fernandes | `tara.fernandes@rangrekha.test` | NIFT 2027 – Evening (Pune)    | Average                             |
+| Neil Kulkarni  | `neil.kulkarni@rangrekha.test`  | NIFT 2027 – Evening (Pune)    | Struggling                          |
+| Zara Khan      | `zara.khan@rangrekha.test`      | NIFT 2027 – Evening (Pune)    | Steady                              |
+| Reyansh Pawar  | `reyansh.pawar@rangrekha.test`  | UCEED 2027 – Weekend (Nashik) | Topper                              |
+| Anika Jadhav   | `anika.jadhav@rangrekha.test`   | UCEED 2027 – Weekend (Nashik) | Average                             |
+| Om Shinde      | `om.shinde@rangrekha.test`      | UCEED 2027 – Weekend (Nashik) | Struggling                          |
+| Riya Chavan    | `riya.chavan@rangrekha.test`    | UCEED 2027 – Weekend (Nashik) | Steady                              |
+| Yash More      | `yash.more@rangrekha.test`      | NID 2027 – Evening (Nashik)   | Average                             |
+| Ira Bhosale    | `ira.bhosale@rangrekha.test`    | NID 2027 – Evening (Nashik)   | Steady                              |
+| Aditya Wagh    | `aditya.wagh@rangrekha.test`    | NID 2027 – Evening (Nashik)   | At risk                             |
+| Navya Gaikwad  | `navya.gaikwad@rangrekha.test`  | NID 2027 – Evening (Nashik)   | Joined last week                    |
+
+**Examora team (platform owner)** — `owner@examora.test`, signs in at http://localhost:3002/login.
+Manages clients, plans and licences only.
+
+These are **sample accounts for local use only** — they are never created on the live (production)
 site. Tip: use the ☀️/🌙 button in the top bar to switch between light and dark mode.
 
-**Want lots of test data?** The accounts above come with one example of everything. To fill the app
-with hundreds of students, orders, quiz attempts, assignment submissions, forum posts and
-notifications (great for testing lists, filters, dashboards and the reviewer queue), run:
+<details>
+<summary>Older sample accounts (still created, for automated tests and older examples)</summary>
+
+| Role          | Email                                                                   |
+| ------------- | ----------------------------------------------------------------------- |
+| Student       | `student@examora.test`                                                  |
+| Mentor        | `mentor@examora.test`                                                   |
+| Administrator | `admin@examora.test`                                                    |
+| Second client | `admin@shree.test`, `mentor.pune@shree.test`, `student.pune@shree.test` |
+
+</details>
+
+**Want lots of test data?** To fill the app with hundreds of students, orders, quiz attempts,
+assignment submissions, forum posts and notifications (great for testing lists, filters,
+dashboards and the reviewer queue), run:
 
 ```bash
 pnpm db:seed:bulk          # about 200 students (takes ~30 seconds)
 pnpm db:seed:bulk:large    # about 1000 students
-pnpm db:seed:bulk:clean    # remove all of it again (the demo accounts above are kept)
+pnpm db:seed:bulk:clean    # remove all of it again (the accounts above are kept)
 ```
 
 This also adds two more logins (same password): `reviewer@examora.test` (has a full review queue)
@@ -92,7 +159,7 @@ and `guardian@examora.test`, plus numbered accounts like `student0001@bulk.examo
 | `docker` command fails / "cannot connect to Docker"                  | Open **Docker Desktop** and wait until it says it's running, then try again.                                                                                                                   |
 | "Port 3000 is already in use"                                        | Another program is using that port. Close it (or restart your computer) and run `pnpm dev` again.                                                                                              |
 | Every page shows an error (500) after a `git pull`                   | Stop with `Ctrl + C` and run `pnpm dev` again.                                                                                                                                                 |
-| Login says the email or password is wrong                            | Run `pnpm db:seed` — it recreates the demo accounts and resets their password.                                                                                                                 |
+| Login says the email or password is wrong                            | Run `pnpm db:seed` — it recreates the sample accounts and resets their password. Also check you chose the right role (Student, Mentor, …) on the login page.                                   |
 | Website shows **"API: unreachable"** or data doesn't load            | The backend is still starting — wait 10–20 seconds and refresh. If it persists, restart `pnpm dev`.                                                                                            |
 | `pnpm` is not recognised                                             | Run `corepack enable` once (needs Node.js installed first), then open a new terminal.                                                                                                          |
 | `docker compose up` says a port is already allocated                 | Another project uses it. In `.env` change the `*_PORT` value **and** the matching URL (`DATABASE_URL`, `REDIS_URL`, or `S3_ENDPOINT` for `MINIO_PORT`).                                        |

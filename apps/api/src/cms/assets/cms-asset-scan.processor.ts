@@ -1,6 +1,7 @@
 import { Inject, Logger } from "@nestjs/common";
 import { Processor, WorkerHost } from "@nestjs/bullmq";
 import type { Job } from "bullmq";
+import { runAsOwnerOf } from "../../tenancy/job-tenant";
 import { AuditService } from "../../audit/audit.service";
 import {
   MALWARE_SCANNER_PORT,
@@ -25,6 +26,18 @@ export class CmsAssetScanProcessor extends WorkerHost {
   }
 
   async process(job: Job<CmsAssetScanJobData>): Promise<void> {
+    // Jobs carry no request: run as the client that owns the record.
+    await runAsOwnerOf(
+      () =>
+        this.prisma.cmsAsset.findUnique({
+          where: { id: job.data.assetId },
+          select: { clientId: true },
+        }),
+      () => this.handle(job),
+    );
+  }
+
+  private async handle(job: Job<CmsAssetScanJobData>): Promise<void> {
     const asset = await this.prisma.cmsAsset.findUnique({ where: { id: job.data.assetId } });
     if (!asset) {
       this.logger.warn(`Scan job for missing CMS asset ${job.data.assetId}`);

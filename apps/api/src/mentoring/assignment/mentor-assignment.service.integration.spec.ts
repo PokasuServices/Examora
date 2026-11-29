@@ -1,3 +1,4 @@
+import { DEMO_CLIENT_ID } from "@examora/tenancy";
 import { BadRequestException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -118,13 +119,21 @@ describe("MentorAssignmentService (integration)", () => {
       id: adminId,
       email: "admin@example.test",
       roles: ["ADMINISTRATOR"],
+      clientId: DEMO_CLIENT_ID,
+      instituteId: null,
     };
     await expect(service.assertAssignedOrAdmin(admin, studentId)).resolves.toBeUndefined();
   });
 
   it("assertAssignedOrAdmin passes for the student's actual assigned mentor", async () => {
     await service.assign(studentId, mentorId, adminId);
-    const actor: RequestUser = { id: mentorId, email: "mentor@example.test", roles: ["MENTOR"] };
+    const actor: RequestUser = {
+      id: mentorId,
+      email: "mentor@example.test",
+      roles: ["MENTOR"],
+      clientId: DEMO_CLIENT_ID,
+      instituteId: null,
+    };
     await expect(service.assertAssignedOrAdmin(actor, studentId)).resolves.toBeUndefined();
   });
 
@@ -134,6 +143,8 @@ describe("MentorAssignmentService (integration)", () => {
       id: otherMentorId,
       email: "other@example.test",
       roles: ["MENTOR"],
+      clientId: DEMO_CLIENT_ID,
+      instituteId: null,
     };
     await expect(service.assertAssignedOrAdmin(actor, studentId)).rejects.toBeInstanceOf(
       ForbiddenException,

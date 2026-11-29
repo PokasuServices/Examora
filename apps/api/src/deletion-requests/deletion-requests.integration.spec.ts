@@ -1,3 +1,4 @@
+import { DEMO_INSTITUTE_ID } from "@examora/tenancy";
 import { BadRequestException, ConflictException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { QuestionsService } from "../assessment/question-bank/questions.service";
@@ -91,7 +92,11 @@ describe("DeletionRequestsService (integration)", () => {
       })
     ).id;
     await prisma.module.create({ data: { topicId, title: "M", slug: "m" } });
-    cohortId = (await prisma.cohort.create({ data: { name: `DR batch ${suffix}` } })).id;
+    cohortId = (
+      await prisma.cohort.create({
+        data: { instituteId: DEMO_INSTITUTE_ID, name: `DR batch ${suffix}` },
+      })
+    ).id;
   });
 
   afterAll(async () => {

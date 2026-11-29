@@ -573,6 +573,8 @@ export interface CohortView {
   batch: string | null;
   memberCount: number;
   course: { id: string; title: string } | null;
+  /** The institute (franchisee) that runs the batch. */
+  institute: { id: string; name: string };
   mode: BatchMode;
   schedule: BatchSlot[];
   startsOn: string | null;

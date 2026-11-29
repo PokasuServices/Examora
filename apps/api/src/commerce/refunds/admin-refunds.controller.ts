@@ -21,9 +21,11 @@ import { toRefundSummary } from "../commerce.mappers";
 import { ListRefundsQueryDto } from "./dto/list-refunds-query.dto";
 import { ReviewRefundDto } from "./dto/review-refund.dto";
 import { RefundsService } from "./refunds.service";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 /** Admin refund review + processing (ADR-0018, foundation only — see TD-037). */
 @ApiTags("commerce: refunds (admin)")
+@LicensedModule("commerce")
 @Controller("admin/commerce/refunds")
 @RequirePermissions("commerce:manage")
 export class AdminRefundsController {

@@ -6,6 +6,7 @@ import { cn } from "@examora/ui";
 import { ThemeToggler } from "@/components/common/ThemeToggler";
 import { useSidebar } from "@/context/SidebarContext";
 import { HeaderLogo } from "./header/HeaderLogo";
+import { TenantBadge } from "./header/TenantBadge";
 import { UserMenu } from "./header/UserMenu";
 
 /**
@@ -56,6 +57,7 @@ export function AppHeader() {
             appMenuOpen ? "flex" : "hidden",
           )}
         >
+          <TenantBadge />
           <ThemeToggler />
           <UserMenu />
         </div>

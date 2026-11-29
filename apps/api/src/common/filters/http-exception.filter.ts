@@ -1,5 +1,6 @@
 import type { ArgumentsHost, ExceptionFilter } from "@nestjs/common";
-import { Catch, HttpException, HttpStatus, Logger } from "@nestjs/common";
+import { Catch, ForbiddenException, HttpException, HttpStatus, Logger } from "@nestjs/common";
+import { TenantAccessError } from "@examora/tenancy";
 import type { Request, Response } from "express";
 import { errorResponse } from "@examora/shared";
 
@@ -18,6 +19,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
     const correlationId = (request.headers["x-correlation-id"] as string) ?? "unknown";
+
+    // Client data touched by the platform owner: refuse, don't crash.
+    if (exception instanceof TenantAccessError) {
+      exception = new ForbiddenException("This area belongs to a client account.");
+    }
 
     const status =
       exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;

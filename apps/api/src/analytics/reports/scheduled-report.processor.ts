@@ -1,6 +1,8 @@
 import { Logger } from "@nestjs/common";
 import { Processor, WorkerHost } from "@nestjs/bullmq";
 import type { Job } from "bullmq";
+import { runAsOwnerOf } from "../../tenancy/job-tenant";
+import { PrismaService } from "../../prisma/prisma.service";
 import { NotificationsService } from "../../notifications/notifications.service";
 import { ReportBuilderService } from "./report-builder.service";
 import { SCHEDULED_REPORT_QUEUE, type ScheduledReportJobData } from "./scheduled-report.constants";
@@ -17,6 +19,7 @@ export class ScheduledReportProcessor extends WorkerHost {
   private readonly logger = new Logger(ScheduledReportProcessor.name);
 
   constructor(
+    private readonly prisma: PrismaService,
     private readonly scheduledReportsService: ScheduledReportsService,
     private readonly reportBuilder: ReportBuilderService,
     private readonly notificationsService: NotificationsService,
@@ -25,6 +28,18 @@ export class ScheduledReportProcessor extends WorkerHost {
   }
 
   async process(job: Job<ScheduledReportJobData>): Promise<void> {
+    // Jobs carry no request: run as the client that owns the record.
+    await runAsOwnerOf(
+      () =>
+        this.prisma.scheduledReport.findUnique({
+          where: { id: job.data.scheduledReportId },
+          select: { clientId: true },
+        }),
+      () => this.handle(job),
+    );
+  }
+
+  private async handle(job: Job<ScheduledReportJobData>): Promise<void> {
     const report = await this.scheduledReportsService.findByIdOrThrow(job.data.scheduledReportId);
     if (!report.isActive) {
       this.logger.log(`Skipping inactive scheduled report ${report.id}`);

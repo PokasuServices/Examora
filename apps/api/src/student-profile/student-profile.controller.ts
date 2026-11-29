@@ -127,6 +127,11 @@ export class CohortDto {
   @IsUUID("4")
   courseId?: string | null;
 
+  @ApiPropertyOptional({ description: "Institute (franchisee); defaults to the head office" })
+  @IsOptional()
+  @IsUUID("4")
+  instituteId?: string;
+
   @ApiPropertyOptional({ enum: ["OFFLINE", "ONLINE", "HYBRID"] })
   @IsOptional()
   @IsIn(["OFFLINE", "ONLINE", "HYBRID"])

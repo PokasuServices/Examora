@@ -25,9 +25,11 @@ import { toReply } from "../community.mappers";
 import { CreateReplyDto } from "./dto/create-reply.dto";
 import { UpdateReplyDto } from "./dto/update-reply.dto";
 import { RepliesService } from "./replies.service";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 /** Replies to a thread, including nested Doubt Resolution answers (ADR-0017). */
 @ApiTags("community: replies")
+@LicensedModule("community")
 @Controller("community")
 @RequirePermissions("community:read")
 export class RepliesController {

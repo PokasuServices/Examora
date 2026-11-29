@@ -34,8 +34,12 @@ import { HeadBucketCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s
 import * as argon2 from "argon2";
 import { Prisma, PrismaClient } from "../generated/client/index.js";
 import { deterministicUuid } from "./seed-id.js";
+import { DEMO_CLIENT_ID, GLOBAL_MODELS, runWithTenant, withTenancy } from "@examora/tenancy";
 
-const prisma = new PrismaClient();
+// Bulk rows belong to the demo client, like the rest of the demo data.
+const prisma = withTenancy(new PrismaClient(), Prisma.dmmf.datamodel.models, {
+  exclude: GLOBAL_MODELS,
+});
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -3835,7 +3839,7 @@ async function main(): Promise<void> {
   );
 }
 
-main()
+runWithTenant(DEMO_CLIENT_ID, null, main)
   .catch((error: unknown) => {
     console.error("Bulk seed failed:", error);
     process.exitCode = 1;

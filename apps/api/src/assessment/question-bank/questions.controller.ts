@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -30,7 +31,7 @@ import { QuestionsService } from "./questions.service";
 import { ProtectedDelete } from "../../common/decorators/protected-delete.decorator";
 import { Scoped } from "../../staff/scoped.decorator";
 import { ActorScope, scopeWhere } from "../../staff/scope-where";
-import type { StaffScope } from "../../staff/staff-scope.service";
+import { StaffScopeService, type StaffScope } from "../../staff/staff-scope.service";
 
 @ApiTags("assessment: questions")
 @Controller("admin/assessment/questions")
@@ -45,7 +46,17 @@ export class QuestionsController {
   constructor(
     private readonly questionsService: QuestionsService,
     private readonly auditService: AuditService,
+    private readonly staffScope: StaffScopeService,
   ) {}
+
+  /** Mentors change only questions they wrote; others stay usable in their quizzes. */
+  private assertOwnQuestion(actor: RequestUser, createdById: string | null): void {
+    if (this.staffScope.isScoped(actor) && createdById !== actor.id) {
+      throw new ForbiddenException(
+        "You can change only questions you created. Ask the admin to change this one.",
+      );
+    }
+  }
 
   @Post()
   @ApiOperation({ summary: "Create a question (starts in DRAFT)" })
@@ -119,6 +130,7 @@ export class QuestionsController {
     @Req() req: Request,
   ): Promise<Question> {
     const before = await this.questionsService.findByIdOrThrow(id);
+    this.assertOwnQuestion(actor, before.createdById);
     const updated = await this.questionsService.update(id, dto);
     await this.auditService.record({
       actorId: actor.id,
@@ -141,6 +153,7 @@ export class QuestionsController {
     @Req() req: Request,
   ): Promise<Question> {
     const before = await this.questionsService.findByIdOrThrow(id);
+    this.assertOwnQuestion(actor, before.createdById);
     const updated = await this.questionsService.changeStatus(id, dto.status);
     await this.auditService.record({
       actorId: actor.id,

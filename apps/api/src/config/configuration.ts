@@ -5,6 +5,8 @@ export interface AppConfig {
   corsOrigins: string[];
   webOrigin: string;
   database: { url: string };
+  /** Client used for signed-out requests that don't name one (X-Examora-Client). */
+  tenancy: { defaultClientSlug: string };
   redis: { url: string };
   auth: {
     accessSecret: string;
@@ -91,6 +93,9 @@ export default (): { app: AppConfig } => {
       webOrigin: process.env.NEXT_PUBLIC_WEB_ORIGIN ?? "http://localhost:3000",
       database: {
         url: process.env.DATABASE_URL ?? "",
+      },
+      tenancy: {
+        defaultClientSlug: process.env.DEFAULT_CLIENT_SLUG ?? "demo",
       },
       redis: {
         url: process.env.REDIS_URL ?? "",

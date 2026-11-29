@@ -1,3 +1,4 @@
+import { DEMO_CLIENT_ID, DEMO_INSTITUTE_ID } from "@examora/tenancy";
 import { BadRequestException, ConflictException, ForbiddenException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { Prisma } from "@examora/database";
@@ -111,7 +112,9 @@ describe("Practice, attempt rules and daily quiz (integration)", () => {
       ).id;
     firstQuiz = await mk("Test 1", null);
     secondQuiz = await mk("Test 2", firstQuiz);
-    const cohort = await prisma.cohort.create({ data: { name: `Rules ${suffix}` } });
+    const cohort = await prisma.cohort.create({
+      data: { instituteId: DEMO_INSTITUTE_ID, name: `Rules ${suffix}` },
+    });
     cohortId = cohort.id;
     await prisma.cohortMember.create({ data: { cohortId, userId } });
   });
@@ -182,7 +185,7 @@ describe("Practice, attempt rules and daily quiz (integration)", () => {
     });
     const date = todayInIndia();
     const existing = await prisma.dailyQuiz.findUnique({
-      where: { date_scope: { date, scope: "" } },
+      where: { clientId_date_scope: { clientId: DEMO_CLIENT_ID, date, scope: "" } },
     });
     if (!existing) {
       createdDailyId = (await prisma.dailyQuiz.create({ data: { date, questionIds } })).id;

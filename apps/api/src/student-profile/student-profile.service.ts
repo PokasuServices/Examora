@@ -18,6 +18,8 @@ import { XpService } from "../gamification/xp.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { StaffScopeService } from "../staff/staff-scope.service";
 import type { Prisma } from "@examora/database";
+import { currentClientId, currentInstituteId } from "@examora/tenancy";
+import { TenancyService } from "../tenancy/tenancy.service";
 
 const FINISHED = ["SUBMITTED", "AUTO_SUBMITTED"] as const;
 const ACTIVITY_LIMIT = 60;
@@ -51,12 +53,15 @@ export interface BatchInput {
   location?: string | null;
   meetingUrl?: string | null;
   isActive?: boolean;
+  /** Institute (franchisee) running the batch; defaults to the caller's, else the head office. */
+  instituteId?: string;
 }
 
 @Injectable()
 export class StudentProfileService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly tenancy: TenancyService,
     private readonly xp: XpService,
     private readonly staffScope: StaffScopeService,
   ) {}
@@ -418,6 +423,7 @@ export class StudentProfileService {
   private static readonly BATCH_INCLUDE = {
     _count: { select: { members: true } },
     course: { select: { id: true, title: true } },
+    institute: { select: { id: true, name: true } },
     mentors: {
       orderBy: [{ role: "desc" as const }, { addedAt: "asc" as const }],
       select: {
@@ -440,6 +446,7 @@ export class StudentProfileService {
     meetingUrl: string | null;
     isActive: boolean;
     course: { id: string; title: string } | null;
+    institute: { id: string; name: string };
     _count: { members: number };
     mentors: {
       role: string;
@@ -454,6 +461,7 @@ export class StudentProfileService {
       batch: c.batch,
       memberCount: c._count.members,
       course: c.course,
+      institute: c.institute,
       mode: (["OFFLINE", "ONLINE", "HYBRID"].includes(c.mode)
         ? c.mode
         : "OFFLINE") as CohortView["mode"],
@@ -512,9 +520,31 @@ export class StudentProfileService {
     };
   }
 
+  /**
+   * The institute a batch belongs to. Institutes are a shared table, so the
+   * client check is explicit here (the tenancy extension doesn't cover it).
+   */
+  private async resolveInstitute(requested: string | undefined): Promise<string> {
+    const clientId = currentClientId();
+    const own = currentInstituteId();
+    if (requested) {
+      if (own && requested !== own) throw new NotFoundException("Institute not found");
+      const row = await this.prisma.institute.findFirst({
+        where: { id: requested, clientId, isActive: true },
+        select: { id: true },
+      });
+      if (!row) throw new NotFoundException("Institute not found");
+      return row.id;
+    }
+    const fallback = own ?? (await this.tenancy.mainInstituteId(clientId));
+    if (!fallback) throw new BadRequestException("Set up an institute before adding batches");
+    return fallback;
+  }
+
   async createCohort(input: BatchInput & { name: string }): Promise<CohortView> {
+    const instituteId = await this.resolveInstitute(input.instituteId);
     const row = await this.prisma.cohort.create({
-      data: this.batchData(input) as { name: string },
+      data: { ...(this.batchData(input) as { name: string }), instituteId },
       include: StudentProfileService.BATCH_INCLUDE,
     });
     return this.toBatchView(row);

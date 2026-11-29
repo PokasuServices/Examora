@@ -14,7 +14,7 @@ export class CouponsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreateCouponDto, actorId: string) {
-    const clash = await this.prisma.coupon.findUnique({ where: { code: dto.code } });
+    const clash = await this.prisma.coupon.findFirst({ where: { code: dto.code } });
     if (clash) {
       throw new ConflictException(`A coupon with code "${dto.code}" already exists`);
     }
@@ -74,7 +74,7 @@ export class CouponsService {
 
   /** Validates a coupon against a subtotal and returns the discount to apply — does not redeem it. */
   async validateForCheckout(code: string, subtotal: number) {
-    const coupon = await this.prisma.coupon.findUnique({ where: { code } });
+    const coupon = await this.prisma.coupon.findFirst({ where: { code } });
     if (!coupon || !coupon.isActive) {
       throw new BadRequestException("Invalid coupon code");
     }

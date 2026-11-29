@@ -1,3 +1,4 @@
+import { DEMO_CLIENT_ID, DEMO_INSTITUTE_ID } from "@examora/tenancy";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { PrismaService } from "../prisma/prisma.service";
 import { SketchesService } from "../sketches/sketches.service";
@@ -34,6 +35,8 @@ describe("Mentor desk (integration)", () => {
     id: mentorId,
     email: `m-${suffix}@example.test`,
     roles: ["MENTOR" as const],
+    clientId: DEMO_CLIENT_ID,
+    instituteId: null,
   });
 
   beforeAll(async () => {
@@ -94,6 +97,7 @@ describe("Mentor desk (integration)", () => {
     cohortId = (
       await prisma.cohort.create({
         data: {
+          instituteId: DEMO_INSTITUTE_ID,
           name: `MD batch ${suffix}`,
           courseId,
           schedule: [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, start: "18:00", end: "19:00" })),
@@ -102,11 +106,21 @@ describe("Mentor desk (integration)", () => {
       })
     ).id;
     otherCohortId = (
-      await prisma.cohort.create({ data: { name: `MD other ${suffix}`, courseId: otherCourseId } })
+      await prisma.cohort.create({
+        data: {
+          instituteId: DEMO_INSTITUTE_ID,
+          name: `MD other ${suffix}`,
+          courseId: otherCourseId,
+        },
+      })
     ).id;
     expiredCoverCohortId = (
       await prisma.cohort.create({
-        data: { name: `MD expired ${suffix}`, courseId: otherCourseId },
+        data: {
+          instituteId: DEMO_INSTITUTE_ID,
+          name: `MD expired ${suffix}`,
+          courseId: otherCourseId,
+        },
       })
     ).id;
     await prisma.cohortMentor.createMany({

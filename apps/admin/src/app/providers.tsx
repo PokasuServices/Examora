@@ -23,7 +23,7 @@ function AuthenticatedChrome({ children }: { children: React.ReactNode }) {
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider>
-      <AuthProvider baseUrl={API_BASE_URL}>
+      <AuthProvider baseUrl={API_BASE_URL} app="admin">
         <SidebarProvider>
           <AuthenticatedChrome>{children}</AuthenticatedChrome>
         </SidebarProvider>

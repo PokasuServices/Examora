@@ -14,7 +14,11 @@ export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
   baseUrl: string;
   accessToken?: string | null;
   body?: unknown;
+  /** Which Examora app is calling; each app keeps its own sign-in (see AuthProvider). */
+  app?: ExamoraApp;
 }
+
+export type ExamoraApp = "web" | "admin";
 
 /**
  * Thin fetch wrapper matching the API-17 §5 response envelope. Every call
@@ -23,7 +27,7 @@ export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
  * authenticated request.
  */
 export async function apiRequest<T>(path: string, options: ApiRequestOptions): Promise<T> {
-  const { baseUrl, accessToken, body, headers, ...rest } = options;
+  const { baseUrl, accessToken, body, headers, app, ...rest } = options;
 
   const response = await fetch(`${baseUrl}${path}`, {
     ...rest,
@@ -31,6 +35,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions): P
     headers: {
       "Content-Type": "application/json",
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      ...(app ? { "X-Examora-App": app } : {}),
       ...headers,
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,

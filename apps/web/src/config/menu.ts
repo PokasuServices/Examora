@@ -1,4 +1,4 @@
-import type { PermissionCode } from "@examora/types";
+import type { LicenceModuleKey, PermissionCode } from "@examora/types";
 import {
   BarChart3,
   BookOpen,
@@ -34,6 +34,8 @@ export interface MenuSubItem {
   exact?: boolean;
   /** Opens in a new tab (cross-app link). */
   external?: boolean;
+  /** Licensed add-on this screen belongs to; hidden when the client's plan lacks it. */
+  module?: LicenceModuleKey;
 }
 
 export interface MenuItem {
@@ -46,6 +48,10 @@ export interface MenuItem {
   exact?: boolean;
   external?: boolean;
   subItems?: MenuSubItem[];
+  /** Licensed add-on this screen belongs to; hidden when the client's plan lacks it. */
+  module?: LicenceModuleKey;
+  /** Shown only when the plan lacks this module (a stand-in for the screen it replaces). */
+  withoutModule?: LicenceModuleKey;
 }
 
 export interface MenuGroup {
@@ -63,9 +69,9 @@ export const MENU_GROUPS: MenuGroup[] = [
       { name: "Dashboard", icon: LayoutDashboard, path: "/dashboard" },
       { name: "My Courses", icon: BookOpen, path: "/courses" },
       { name: "Quizzes", icon: ListChecks, path: "/quizzes" },
-      { name: "Assignments", icon: ClipboardList, path: "/assignments" },
-      { name: "Community", icon: MessageSquare, path: "/community" },
-      { name: "My Purchases", icon: ShoppingBag, path: "/orders" },
+      { name: "Assignments", icon: ClipboardList, path: "/assignments", module: "assignments" },
+      { name: "Community", icon: MessageSquare, path: "/community", module: "community" },
+      { name: "My Purchases", icon: ShoppingBag, path: "/orders", module: "commerce" },
       { name: "Recommendations", icon: Sparkles, path: "/recommendations" },
       { name: "Analytics", icon: BarChart3, path: "/analytics" },
     ],
@@ -102,7 +108,7 @@ export const MENU_GROUPS: MenuGroup[] = [
           { name: "Content", path: "/admin/content" },
           { name: "CMS", path: "/admin/cms" },
           { name: "Admin Analytics", path: "/admin/analytics" },
-          { name: "Reports", path: "/admin/reports" },
+          { name: "Reports", path: "/admin/reports", module: "reports" },
           { name: "Broadcasts", path: "/notifications/broadcasts" },
         ],
       },
@@ -127,15 +133,31 @@ export const STUDENT_MENU_GROUPS: MenuGroup[] = [
     title: "Study",
     items: [
       { name: "Learn", icon: GraduationCap, path: "/learn", also: ["/courses"] },
-      { name: "Practice", icon: ListChecks, path: "/practice", also: ["/quizzes"] },
+      {
+        name: "Practice",
+        icon: ListChecks,
+        path: "/practice",
+        also: ["/quizzes"],
+        module: "practice",
+      },
+      // Without the practice library, quizzes are still part of every plan.
+      { name: "Quizzes", icon: ListChecks, path: "/quizzes", withoutModule: "practice" },
       { name: "Daily Quiz", icon: CalendarCheck, path: "/daily-quiz" },
-      { name: "Assignments", icon: ClipboardList, path: "/assignments" },
-      { name: "Discuss", icon: MessageSquare, path: "/community" },
+      { name: "Assignments", icon: ClipboardList, path: "/assignments", module: "assignments" },
+      { name: "Discuss", icon: MessageSquare, path: "/community", module: "community" },
     ],
   },
   {
     title: "Explore",
-    items: [{ name: "Colleges", icon: Landmark, path: "/colleges", also: ["/webinars"] }],
+    items: [
+      {
+        name: "Colleges",
+        icon: Landmark,
+        path: "/colleges",
+        also: ["/webinars"],
+        module: "colleges",
+      },
+    ],
   },
   {
     title: "Me",

@@ -1,6 +1,8 @@
 import { Logger } from "@nestjs/common";
 import { Processor, WorkerHost } from "@nestjs/bullmq";
 import type { Job } from "bullmq";
+import { runAsOwnerOf } from "../tenancy/job-tenant";
+import { PrismaService } from "../prisma/prisma.service";
 import type { NotificationChannel } from "@examora/types";
 import {
   NOTIFICATION_SCHEDULE_QUEUE,
@@ -17,11 +19,23 @@ import { NotificationsService } from "./notifications.service";
 export class NotificationScheduleProcessor extends WorkerHost {
   private readonly logger = new Logger(NotificationScheduleProcessor.name);
 
-  constructor(private readonly notificationsService: NotificationsService) {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notificationsService: NotificationsService,
+  ) {
     super();
   }
 
   async process(job: Job<NotificationScheduleJobData>): Promise<void> {
+    // Jobs carry no request: run as the client that owns the record.
+    await runAsOwnerOf(
+      () =>
+        this.prisma.user.findUnique({ where: { id: job.data.userId }, select: { clientId: true } }),
+      () => this.handle(job),
+    );
+  }
+
+  private async handle(job: Job<NotificationScheduleJobData>): Promise<void> {
     const { data } = job;
     await this.notificationsService.enqueue({
       userId: data.userId,

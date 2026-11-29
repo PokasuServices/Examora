@@ -39,8 +39,18 @@ import { GoogleConfiguredGuard } from "./guards/google-configured.guard";
 import type { GoogleOAuthProfile } from "./strategies/google.strategy";
 import type { RequestMeta } from "./auth.service";
 import type { RequestUser } from "./types/request-user";
+import { SkipLicence } from "../common/decorators/licensed-module.decorator";
+
+type ExamoraApp = "web" | "admin";
+
+/** Which Examora app sent the request (X-Examora-App), if any. */
+function appOf(req: Request): ExamoraApp | null {
+  const app = req.headers["x-examora-app"];
+  return app === "web" || app === "admin" ? app : null;
+}
 
 @ApiTags("auth")
+@SkipLicence()
 @Controller("auth")
 export class AuthController {
   constructor(
@@ -58,7 +68,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthResponseDto> {
     const result = await this.authService.register(dto, this.requestMeta(req));
-    this.setRefreshCookie(res, result.refreshToken);
+    this.setRefreshCookie(req, res, result.refreshToken);
     return { accessToken: result.accessToken, user: result.user };
   }
 
@@ -73,7 +83,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthResponseDto> {
     const result = await this.authService.login(dto, this.requestMeta(req));
-    this.setRefreshCookie(res, result.refreshToken);
+    this.setRefreshCookie(req, res, result.refreshToken);
     return { accessToken: result.accessToken, user: result.user };
   }
 
@@ -90,7 +100,7 @@ export class AuthController {
       throw new UnauthorizedException("Missing refresh token");
     }
     const result = await this.authService.refresh(refreshToken, this.requestMeta(req));
-    this.setRefreshCookie(res, result.refreshToken);
+    this.setRefreshCookie(req, res, result.refreshToken);
     return { accessToken: result.accessToken };
   }
 
@@ -103,7 +113,7 @@ export class AuthController {
     if (refreshToken) {
       await this.authService.logout(refreshToken, this.requestMeta(req));
     }
-    res.clearCookie(this.cookieName(), { path: "/" });
+    res.clearCookie(this.cookieName(req), { path: "/" });
   }
 
   @Get("me")
@@ -243,7 +253,8 @@ export class AuthController {
       this.requestMeta(req),
     );
 
-    this.setRefreshCookie(res, result.refreshToken);
+    // Google sign-in is offered on the student site, where this redirect lands.
+    this.setRefreshCookie(req, res, result.refreshToken, "web");
 
     const { webOrigin } = this.configService.getOrThrow<AppConfig>("app");
     const redirectUrl = new URL("/auth/callback", webOrigin);
@@ -255,17 +266,29 @@ export class AuthController {
   // Internals
   // ---------------------------------------------------------------------
 
-  private cookieName(): string {
-    return this.configService.getOrThrow<AppConfig>("app").auth.refreshCookieName;
+  /**
+   * The session cookie is per app: browsers share cookies across ports on
+   * one host, so without this a staff sign-in on the admin app would also
+   * become the session of the student site (and the other way round). The
+   * apps say who they are in X-Examora-App; other callers get the plain name.
+   */
+  private cookieName(req: Request, app = appOf(req)): string {
+    const base = this.configService.getOrThrow<AppConfig>("app").auth.refreshCookieName;
+    return app ? `${base}_${app}` : base;
   }
 
   private readRefreshCookie(req: Request): string | undefined {
-    return req.cookies?.[this.cookieName()] as string | undefined;
+    return req.cookies?.[this.cookieName(req)] as string | undefined;
   }
 
-  private setRefreshCookie(res: Response, refreshToken: string): void {
+  private setRefreshCookie(
+    req: Request,
+    res: Response,
+    refreshToken: string,
+    app?: ExamoraApp,
+  ): void {
     const { nodeEnv, auth } = this.configService.getOrThrow<AppConfig>("app");
-    res.cookie(auth.refreshCookieName, refreshToken, {
+    res.cookie(this.cookieName(req, app ?? appOf(req)), refreshToken, {
       httpOnly: true,
       secure: nodeEnv === "production",
       sameSite: "strict",

@@ -63,7 +63,7 @@ export function AuthNav() {
           </Link>
         ) : null}
         {canMentorWorkflow ? (
-          <Link href="/mentor-dashboard">
+          <Link href="/today">
             <Button variant="secondary">My mentees</Button>
           </Link>
         ) : null}

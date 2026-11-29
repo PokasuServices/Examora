@@ -7,18 +7,29 @@ import {
   CircleHelp,
   LogOut,
   Settings,
+  ShieldCheck,
   User as UserIcon,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@examora/ui";
 import { WEB_ORIGIN } from "@/config/menu";
 import { useClickOutside } from "@/hooks/useClickOutside";
+import { usesMentorDesk } from "@/lib/staff-home";
 
-// Profile and account settings live in apps/web — opened in a new tab.
-const MENU_ITEMS: { href: string; icon: LucideIcon; text: string }[] = [
-  { href: `${WEB_ORIGIN}/profile`, icon: UserIcon, text: "My profile" },
-  { href: `${WEB_ORIGIN}/profile`, icon: Settings, text: "Account settings" },
-  { href: `${WEB_ORIGIN}/faq`, icon: CircleHelp, text: "Support" },
+type MenuLink = { href: string; icon: LucideIcon; text: string; external?: boolean };
+
+// Admins: profile and account settings live in apps/web, opened in a new tab.
+const ADMIN_ITEMS: MenuLink[] = [
+  { href: `${WEB_ORIGIN}/profile`, icon: UserIcon, text: "My profile", external: true },
+  { href: `${WEB_ORIGIN}/profile`, icon: Settings, text: "Account settings", external: true },
+  { href: `${WEB_ORIGIN}/faq`, icon: CircleHelp, text: "Support", external: true },
+];
+
+// Mentors work only in this workspace: their profile and requests are here.
+const MENTOR_ITEMS: MenuLink[] = [
+  { href: "/profile", icon: UserIcon, text: "My profile" },
+  { href: "/approvals", icon: ShieldCheck, text: "My requests" },
+  { href: `${WEB_ORIGIN}/faq`, icon: CircleHelp, text: "Support", external: true },
 ];
 
 /**
@@ -37,6 +48,7 @@ export function UserMenu() {
     (user?.email[0] ?? "U").toUpperCase();
   const displayName = `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim() || "User";
   const role = user?.roles[0];
+  const items = usesMentorDesk(user?.permissions) ? MENTOR_ITEMS : ADMIN_ITEMS;
 
   return (
     <div ref={rootRef} className="relative">
@@ -83,14 +95,14 @@ export function UserMenu() {
           </div>
 
           <ul className="flex flex-col gap-1 border-b border-neutral-200 pb-3 pt-4 dark:border-neutral-800">
-            {MENU_ITEMS.map((item) => {
+            {items.map((item) => {
               const Icon = item.icon;
               return (
                 <li key={item.text}>
                   <a
                     href={item.href}
-                    target="_blank"
-                    rel="noreferrer"
+                    target={item.external ? "_blank" : undefined}
+                    rel={item.external ? "noreferrer" : undefined}
                     role="menuitem"
                     onClick={close}
                     className="group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-100 hover:text-neutral-700 dark:text-neutral-400 dark:hover:bg-white/5 dark:hover:text-neutral-300"

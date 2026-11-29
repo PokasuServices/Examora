@@ -267,8 +267,8 @@ export class CollegesService {
     for (let i = 2; ; i++) {
       const hit =
         model === "college"
-          ? await this.prisma.college.findUnique({ where: { slug }, select: { id: true } })
-          : await this.prisma.webinar.findUnique({ where: { slug }, select: { id: true } });
+          ? await this.prisma.college.findFirst({ where: { slug }, select: { id: true } })
+          : await this.prisma.webinar.findFirst({ where: { slug }, select: { id: true } });
       if (!hit || hit.id === exceptId) return slug;
       slug = `${slugifyName(base)}-${i}`;
     }

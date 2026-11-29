@@ -12,9 +12,11 @@ import { RepliesService } from "../replies/replies.service";
 import { ThreadsService } from "../threads/threads.service";
 import { CommunityModerationService } from "./community-moderation.service";
 import { HideContentDto } from "./dto/hide-content.dto";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 /** Moderator-only thread/reply actions (`community:moderate`, ADR-0017). */
 @ApiTags("community: moderation")
+@LicensedModule("community")
 @Controller("community/moderation")
 @RequirePermissions("community:moderate")
 export class CommunityModerationController {

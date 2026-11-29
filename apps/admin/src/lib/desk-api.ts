@@ -17,7 +17,11 @@ import type {
   ImportResult,
   MentorDoubtItem,
   MentorDoubtThread,
+  MentorQuizInput,
   MentorTodayView,
+  MyContentKind,
+  MyContentPage,
+  MyContentState,
   MentorWorkloadView,
   ProgressReportKind,
   ProgressReportView,
@@ -128,6 +132,26 @@ export function useDeskApi() {
   return {
     download,
     today: () => request<MentorTodayView>("/mentor-desk/today", { method: "GET" }),
+    myContent: (p: {
+      kind: MyContentKind | "review";
+      state?: MyContentState;
+      search?: string;
+      page?: number;
+      missingExplanation?: boolean;
+    }) =>
+      request<MyContentPage>(
+        `/mentor-desk/my-content${q({
+          kind: p.kind,
+          state: p.state,
+          search: p.search,
+          page: String(p.page ?? 1),
+          pageSize: "20",
+          missingExplanation: p.missingExplanation ? "true" : undefined,
+        })}`,
+        { method: "GET" },
+      ),
+    createQuiz: (body: MentorQuizInput) =>
+      request<{ id: string }>("/mentor-desk/quizzes", { method: "POST", body }),
     workload: () => request<MentorWorkloadView>("/mentor-desk/workload", { method: "GET" }),
     performance: () =>
       request<MentorWorkloadView[]>("/mentor-desk/admin/performance", { method: "GET" }),

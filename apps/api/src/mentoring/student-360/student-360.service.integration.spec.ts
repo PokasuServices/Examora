@@ -1,3 +1,6 @@
+import { TenancyService } from "../../tenancy/tenancy.service";
+import { LicenceService } from "../../tenancy/licence.service";
+import { DEMO_CLIENT_ID } from "@examora/tenancy";
 import { ForbiddenException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { AdminQuizAttemptsService } from "../../assessment/admin-monitoring/admin-quiz-attempts.service";
@@ -37,6 +40,8 @@ describe("Student360Service (integration)", () => {
   beforeAll(async () => {
     moduleRef = await Test.createTestingModule({
       providers: [
+        TenancyService,
+        LicenceService,
         Student360Service,
         UsersService,
         PermissionsService,
@@ -117,6 +122,8 @@ describe("Student360Service (integration)", () => {
       id: strangerMentorId,
       email: "x@example.test",
       roles: ["MENTOR"],
+      clientId: DEMO_CLIENT_ID,
+      instituteId: null,
     };
     await expect(service.getStudent360(stranger, studentId)).rejects.toBeInstanceOf(
       ForbiddenException,
@@ -124,7 +131,13 @@ describe("Student360Service (integration)", () => {
   });
 
   it("the assigned mentor gets a full aggregated view", async () => {
-    const actor: RequestUser = { id: mentorId, email: "mentor@example.test", roles: ["MENTOR"] };
+    const actor: RequestUser = {
+      id: mentorId,
+      email: "mentor@example.test",
+      roles: ["MENTOR"],
+      clientId: DEMO_CLIENT_ID,
+      instituteId: null,
+    };
     const result = await service.getStudent360(actor, studentId);
 
     expect(result.profile.id).toBe(studentId);
@@ -141,13 +154,21 @@ describe("Student360Service (integration)", () => {
       id: adminId,
       email: "admin@example.test",
       roles: ["ADMINISTRATOR"],
+      clientId: DEMO_CLIENT_ID,
+      instituteId: null,
     };
     const result = await service.getStudent360(admin, studentId);
     expect(result.profile.id).toBe(studentId);
   });
 
   it("activity timeline is sorted newest first", async () => {
-    const actor: RequestUser = { id: mentorId, email: "mentor@example.test", roles: ["MENTOR"] };
+    const actor: RequestUser = {
+      id: mentorId,
+      email: "mentor@example.test",
+      roles: ["MENTOR"],
+      clientId: DEMO_CLIENT_ID,
+      instituteId: null,
+    };
     const result = await service.getStudent360(actor, studentId);
     const timestamps = result.activityTimeline.map((item) => item.occurredAt);
     const sorted = [...timestamps].sort((a, b) => (a < b ? 1 : -1));

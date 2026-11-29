@@ -38,7 +38,7 @@ export class CmsPagesService {
   ) {}
 
   async create(actorId: string, dto: CreateCmsPageDto) {
-    const existing = await this.prisma.cmsPage.findUnique({ where: { slug: dto.slug } });
+    const existing = await this.prisma.cmsPage.findFirst({ where: { slug: dto.slug } });
     if (existing) {
       throw new BadRequestException(`Slug "${dto.slug}" is already in use`);
     }
@@ -227,7 +227,7 @@ export class CmsPagesService {
 
   /** Public read — only ever resolves for a PUBLISHED page. */
   async findPublishedBySlugOrThrow(slug: string) {
-    const page = await this.prisma.cmsPage.findUnique({ where: { slug } });
+    const page = await this.prisma.cmsPage.findFirst({ where: { slug } });
     if (!page || page.status !== "PUBLISHED") {
       throw new NotFoundException("Page not found");
     }

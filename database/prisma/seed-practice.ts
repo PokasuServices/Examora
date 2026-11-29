@@ -14,6 +14,7 @@ import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import type { Prisma, PrismaClient } from "../generated/client/index.js";
 import { FIGURE_P, mirror, patternPng, rotate90 } from "./seed-images.js";
 import { deterministicUuid } from "./seed-id.js";
+import { DEMO_CLIENT_ID, DEMO_INSTITUTE_ID } from "@examora/tenancy";
 
 const sid = (label: string) => deterministicUuid("examora-student-module-seed", label);
 const qid = (quiz: string, i: number) => sid(`question:${quiz}/${i}`);
@@ -615,7 +616,12 @@ async function seedCommunityExtras(
   await prisma.cohort.upsert({
     where: { id: cohortId },
     update: {},
-    create: { id: cohortId, name: "2026 NID UCEED – Online", batch: "Online" },
+    create: {
+      id: cohortId,
+      name: "2026 NID UCEED – Online",
+      batch: "Online",
+      instituteId: DEMO_INSTITUTE_ID,
+    },
   });
   await prisma.cohortMember.createMany({
     data: [{ cohortId, userId: studentId }],
@@ -729,7 +735,7 @@ async function seedColleges(prisma: PrismaClient): Promise<void> {
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "");
     await prisma.college.upsert({
-      where: { slug },
+      where: { clientId_slug: { clientId: DEMO_CLIENT_ID, slug } },
       update: {},
       create: {
         id: sid(`college:${slug}`),
@@ -764,7 +770,7 @@ async function seedColleges(prisma: PrismaClient): Promise<void> {
     const startsAt = new Date(now + w.inDays * 86_400_000);
     startsAt.setUTCHours(11, 30, 0, 0);
     await prisma.webinar.upsert({
-      where: { slug },
+      where: { clientId_slug: { clientId: DEMO_CLIENT_ID, slug } },
       update: {},
       create: {
         id: sid(`webinar:${slug}`),

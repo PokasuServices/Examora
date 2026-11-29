@@ -7,6 +7,7 @@ import { toForumBoard, toForumCategory } from "../community.mappers";
 import { ListForumsQueryDto } from "./dto/list-forums-query.dto";
 import { ForumBoardsService } from "./forum-boards.service";
 import { ForumCategoriesService } from "./forum-categories.service";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 /**
  * Student-facing forum browsing — active categories/boards only, gated by
@@ -14,6 +15,7 @@ import { ForumCategoriesService } from "./forum-categories.service";
  * Catalog-vs-Admin split.
  */
 @ApiTags("community: forums")
+@LicensedModule("community")
 @Controller("community")
 @RequirePermissions("community:read")
 export class ForumCatalogController {

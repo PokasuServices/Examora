@@ -14,8 +14,10 @@ import { ListAdminSubmissionsQueryDto } from "./dto/list-admin-submissions-query
 import { Scoped } from "../../staff/scoped.decorator";
 import { ActorScope, scopeWhere } from "../../staff/scope-where";
 import type { StaffScope } from "../../staff/staff-scope.service";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 @ApiTags("assignments: admin monitoring")
+@LicensedModule("assignments")
 @Controller("admin/assignments/submissions")
 @Scoped(["submission", "params:id"], ["assignment", "query:assignmentId"])
 @RequirePermissions("assignment:manage")

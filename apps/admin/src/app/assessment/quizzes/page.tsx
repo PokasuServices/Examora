@@ -16,6 +16,8 @@ import { SelectField } from "@/components/ui/select-field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { statusLabel } from "@/lib/format";
 import { useAssessmentApi } from "@/lib/assessment-api";
+import { useAuth } from "@examora/auth-client";
+import { usesMentorDesk } from "@/lib/staff-home";
 
 const STATUS_FILTERS: (ContentStatus | "ALL")[] = ["ALL", "DRAFT", "PUBLISHED", "ARCHIVED"];
 
@@ -27,6 +29,8 @@ const STATUS_TONE: Record<ContentStatus, ChipTone> = {
 
 function QuizzesContent() {
   const api = useAssessmentApi();
+  const { user } = useAuth();
+  const mentorDesk = usesMentorDesk(user?.permissions);
   const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
   const [quizzes, setQuizzes] = React.useState<Quiz[]>([]);
   const [filter, setFilter] = React.useState<ContentStatus | "ALL">("ALL");
@@ -89,7 +93,12 @@ function QuizzesContent() {
         }
       />
 
-      <Card>
+      {mentorDesk ? (
+        <Link href="/create/quiz" className="self-start">
+          <Button>New quiz or mock test</Button>
+        </Link>
+      ) : null}
+      <Card className={mentorDesk ? "hidden" : undefined}>
         <h2 className="text-lg font-medium text-neutral-800 dark:text-white/90">New quiz</h2>
         <form onSubmit={create} className="mt-4 flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1.5">

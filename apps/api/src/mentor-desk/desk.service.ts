@@ -26,6 +26,7 @@ import {
   todayIndia,
   toMinutes,
 } from "./desk-util";
+import { ContentHubService } from "./content-hub.service";
 import { InsightsService } from "./insights.service";
 
 const FINISHED = ["SUBMITTED", "AUTO_SUBMITTED"] as const;
@@ -39,6 +40,7 @@ export class DeskService {
     private readonly attendance: AttendanceService,
     private readonly insights: InsightsService,
     private readonly notify: DeskNotifier,
+    private readonly hub: ContentHubService,
   ) {}
 
   /** A mentor's own scope; administrators see every active batch here. */
@@ -240,6 +242,9 @@ export class DeskService {
       atRisk: await this.atRisk(s, 8),
       batches,
       shoutoutsLeft: Math.max(0, SHOUTOUTS_PER_WEEK - shoutoutsWeek),
+      trend: await this.hub.trend(s),
+      content: await this.hub.contentCounts(actor.id),
+      avgScore: await this.hub.avgScore(s),
     };
   }
 

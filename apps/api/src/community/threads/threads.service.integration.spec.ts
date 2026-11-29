@@ -1,3 +1,4 @@
+import { DEMO_CLIENT_ID } from "@examora/tenancy";
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { AssignmentCatalogService } from "../../assignments/catalog/assignment-catalog.service";
@@ -30,16 +31,22 @@ describe("ThreadsService (integration)", () => {
     id: studentId,
     email: "s@example.test",
     roles: ["STUDENT"],
+    clientId: DEMO_CLIENT_ID,
+    instituteId: null,
   });
   const otherStudent = (): RequestUser => ({
     id: otherStudentId,
     email: "o@example.test",
     roles: ["STUDENT"],
+    clientId: DEMO_CLIENT_ID,
+    instituteId: null,
   });
   const admin = (): RequestUser => ({
     id: adminId,
     email: "a@example.test",
     roles: ["ADMINISTRATOR"],
+    clientId: DEMO_CLIENT_ID,
+    instituteId: null,
   });
 
   beforeAll(async () => {

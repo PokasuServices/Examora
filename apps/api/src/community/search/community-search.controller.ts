@@ -7,8 +7,10 @@ import type { RequestUser } from "../../auth/types/request-user";
 import { toThreadSummary } from "../community.mappers";
 import { CommunitySearchService } from "./community-search.service";
 import { SearchCommunityQueryDto } from "./dto/search-community-query.dto";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 @ApiTags("community: search")
+@LicensedModule("community")
 @Controller("community/search")
 @RequirePermissions("community:read")
 export class CommunitySearchController {

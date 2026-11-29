@@ -7,9 +7,11 @@ import { PaginationQueryDto } from "../../common/dto/pagination-query.dto";
 import type { RequestUser } from "../../auth/types/request-user";
 import { toInvoiceSummary } from "../commerce.mappers";
 import { InvoicesService } from "./invoices.service";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 /** A student's own invoices (ADR-0018). */
 @ApiTags("commerce: invoices")
+@LicensedModule("commerce")
 @Controller("commerce/invoices")
 @RequirePermissions("commerce:read")
 export class InvoicesController {

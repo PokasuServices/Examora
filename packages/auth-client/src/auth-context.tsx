@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import type { AuthenticatedUser } from "@examora/types";
-import { ApiError, apiRequest, type ApiRequestOptions } from "./api-client";
+import { ApiError, apiRequest, type ApiRequestOptions, type ExamoraApp } from "./api-client";
 
 export interface RegisterPayload {
   email: string;
@@ -24,17 +24,33 @@ export interface AuthContextValue {
   status: AuthStatus;
   user: AuthenticatedUser | null;
   accessToken: string | null;
-  login: (payload: LoginPayload) => Promise<void>;
+  /** Signs in and resolves with the signed-in person. */
+  login: (payload: LoginPayload) => Promise<AuthenticatedUser>;
   register: (payload: RegisterPayload) => Promise<void>;
   logout: () => Promise<void>;
   refetchUser: () => Promise<void>;
   completeOAuthCallback: (accessToken: string) => Promise<void>;
+  /**
+   * Why the session ended on its own, e.g. the institute's licence was
+   * suspended. Sign-in pages show it; cleared on the next sign-in.
+   */
+  signedOutReason: string | null;
   /** Authenticated request helper, pre-bound to the current base URL + access token. */
   request: <T>(
     path: string,
     options?: Omit<ApiRequestOptions, "baseUrl" | "accessToken">,
   ) => Promise<T>;
 }
+
+/** 403 codes that mean the whole institute is shut off, not just this request. */
+const LICENCE_BLOCK_CODES = new Set([
+  "LICENCE_SUSPENDED",
+  "LICENCE_EXPIRED",
+  "LICENCE_NOT_STARTED",
+]);
+
+export const isLicenceBlock = (err: unknown): err is ApiError =>
+  err instanceof ApiError && err.status === 403 && LICENCE_BLOCK_CODES.has(err.code ?? "");
 
 const AuthContext = React.createContext<AuthContextValue | undefined>(undefined);
 
@@ -45,25 +61,34 @@ const AuthContext = React.createContext<AuthContextValue | undefined>(undefined)
  */
 export function AuthProvider({
   baseUrl,
+  app,
   children,
 }: {
   baseUrl: string;
+  /**
+   * Which app this is. Browsers share cookies across ports on one host, so
+   * the API keeps a separate session cookie per app: signing in to the staff
+   * workspace doesn't sign you in to the student site, and vice versa.
+   */
+  app?: ExamoraApp;
   children: React.ReactNode;
 }): React.ReactElement {
   const [status, setStatus] = React.useState<AuthStatus>("loading");
   const [user, setUser] = React.useState<AuthenticatedUser | null>(null);
   const [accessToken, setAccessToken] = React.useState<string | null>(null);
+  const [signedOutReason, setSignedOutReason] = React.useState<string | null>(null);
 
   const fetchMe = React.useCallback(
     async (token: string) => {
       const me = await apiRequest<AuthenticatedUser>("/auth/me", {
         baseUrl,
+        app,
         method: "GET",
         accessToken: token,
       });
       setUser(me);
     },
-    [baseUrl],
+    [baseUrl, app],
   );
 
   React.useEffect(() => {
@@ -73,14 +98,16 @@ export function AuthProvider({
       try {
         const result = await apiRequest<{ accessToken: string }>("/auth/refresh", {
           baseUrl,
+          app,
           method: "POST",
         });
         if (cancelled) return;
         setAccessToken(result.accessToken);
         await fetchMe(result.accessToken);
         if (!cancelled) setStatus("authenticated");
-      } catch {
+      } catch (err) {
         if (cancelled) return;
+        if (isLicenceBlock(err)) setSignedOutReason(err.message);
         setAccessToken(null);
         setUser(null);
         setStatus("unauthenticated");
@@ -91,43 +118,45 @@ export function AuthProvider({
     return () => {
       cancelled = true;
     };
-  }, [baseUrl, fetchMe]);
+  }, [baseUrl, app, fetchMe]);
 
   const login = React.useCallback(
     async (payload: LoginPayload) => {
       const result = await apiRequest<{ accessToken: string; user: AuthenticatedUser }>(
         "/auth/login",
-        { baseUrl, method: "POST", body: payload },
+        { baseUrl, app, method: "POST", body: payload },
       );
       setAccessToken(result.accessToken);
       setUser(result.user);
+      setSignedOutReason(null);
       setStatus("authenticated");
+      return result.user;
     },
-    [baseUrl],
+    [baseUrl, app],
   );
 
   const register = React.useCallback(
     async (payload: RegisterPayload) => {
       const result = await apiRequest<{ accessToken: string; user: AuthenticatedUser }>(
         "/auth/register",
-        { baseUrl, method: "POST", body: payload },
+        { baseUrl, app, method: "POST", body: payload },
       );
       setAccessToken(result.accessToken);
       setUser(result.user);
       setStatus("authenticated");
     },
-    [baseUrl],
+    [baseUrl, app],
   );
 
   const logout = React.useCallback(async () => {
     try {
-      await apiRequest("/auth/logout", { baseUrl, method: "POST", accessToken });
+      await apiRequest("/auth/logout", { baseUrl, app, method: "POST", accessToken });
     } finally {
       setAccessToken(null);
       setUser(null);
       setStatus("unauthenticated");
     }
-  }, [baseUrl, accessToken]);
+  }, [baseUrl, app, accessToken]);
 
   const refetchUser = React.useCallback(async () => {
     if (!accessToken) return;
@@ -154,6 +183,7 @@ export function AuthProvider({
     if (!refreshingRef.current) {
       refreshingRef.current = apiRequest<{ accessToken: string }>("/auth/refresh", {
         baseUrl,
+        app,
         method: "POST",
       })
         .then((result) => {
@@ -161,7 +191,8 @@ export function AuthProvider({
           setAccessToken(result.accessToken);
           return result.accessToken;
         })
-        .catch(() => {
+        .catch((err: unknown) => {
+          if (isLicenceBlock(err)) setSignedOutReason(err.message);
           tokenRef.current = null;
           setAccessToken(null);
           setUser(null);
@@ -173,7 +204,7 @@ export function AuthProvider({
         });
     }
     return refreshingRef.current;
-  }, [baseUrl]);
+  }, [baseUrl, app]);
 
   /**
    * Access tokens are short-lived (15 min), so a tab left open expires. On a
@@ -182,12 +213,28 @@ export function AuthProvider({
   const requestFn = React.useCallback(
     async <T,>(
       path: string,
-      options: Omit<ApiRequestOptions, "baseUrl" | "accessToken"> = {},
+      options: Omit<ApiRequestOptions, "baseUrl" | "accessToken" | "app"> = {},
     ): Promise<T> => {
       const sentToken = tokenRef.current ?? accessToken;
       try {
-        return await apiRequest<T>(path, { ...options, baseUrl, accessToken: sentToken });
+        return await apiRequest<T>(path, { ...options, baseUrl, app, accessToken: sentToken });
       } catch (err) {
+        // The institute's licence was suspended or ended mid-session: end it
+        // here too (the API refuses everything else) and say why.
+        if (isLicenceBlock(err)) {
+          tokenRef.current = null;
+          setAccessToken(null);
+          setUser(null);
+          setSignedOutReason(err.message);
+          setStatus("unauthenticated");
+          void apiRequest("/auth/logout", {
+            baseUrl,
+            app,
+            method: "POST",
+            accessToken: sentToken,
+          }).catch(() => undefined);
+          throw err;
+        }
         if (!(err instanceof ApiError) || err.status !== 401 || path.startsWith("/auth/")) {
           throw err;
         }
@@ -197,10 +244,10 @@ export function AuthProvider({
             ? tokenRef.current
             : await refreshAccessToken();
         if (!fresh) throw err;
-        return apiRequest<T>(path, { ...options, baseUrl, accessToken: fresh });
+        return apiRequest<T>(path, { ...options, baseUrl, app, accessToken: fresh });
       }
     },
-    [baseUrl, accessToken, refreshAccessToken],
+    [baseUrl, app, accessToken, refreshAccessToken],
   );
 
   const value = React.useMemo<AuthContextValue>(
@@ -213,6 +260,7 @@ export function AuthProvider({
       logout,
       refetchUser,
       completeOAuthCallback,
+      signedOutReason,
       request: requestFn,
     }),
     [
@@ -224,6 +272,7 @@ export function AuthProvider({
       logout,
       refetchUser,
       completeOAuthCallback,
+      signedOutReason,
       requestFn,
     ],
   );

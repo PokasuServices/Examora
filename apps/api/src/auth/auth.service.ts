@@ -14,6 +14,9 @@ import { PrismaService } from "../prisma/prisma.service";
 import { UsersService } from "../users/users.service";
 import { PermissionsService } from "../permissions/permissions.service";
 import { AuditService } from "../audit/audit.service";
+import { bindTenant, runAsSystem } from "@examora/tenancy";
+import { TenancyService } from "../tenancy/tenancy.service";
+import { LicenceService } from "../tenancy/licence.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import type { LoginDto } from "./dto/login.dto";
 import type { RegisterDto } from "./dto/register.dto";
@@ -62,10 +65,31 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
     private readonly notificationsService: NotificationsService,
+    private readonly tenancy: TenancyService,
+    private readonly licences: LicenceService,
   ) {}
 
+  /**
+   * Finds an account across every client (emails are unique platform-wide),
+   * then points the rest of this request at that account's client.
+   */
+  private async findAccount<T extends { clientId: string | null; instituteId: string | null }>(
+    lookup: () => Promise<T | null>,
+  ): Promise<T | null> {
+    const user = await runAsSystem(lookup);
+    if (user) bindTenant(this.tenancy.contextFor(user));
+    return user;
+  }
+
+  /** Same, starting from a user id (refresh / verification / reset tokens). */
+  private bindAccountById(userId: string) {
+    return this.findAccount(() => this.usersService.findByIdWithRoles(userId));
+  }
+
   async register(dto: RegisterDto, meta: RequestMeta): Promise<IssuedTokens> {
-    const existing = await this.usersService.findByEmail(dto.email);
+    // Emails are unique across all clients; the new account joins the client
+    // this request is for (X-Examora-Client or the default).
+    const existing = await runAsSystem(() => this.usersService.findByEmail(dto.email));
     if (existing) {
       throw new ConflictException("An account with this email already exists");
     }
@@ -108,7 +132,7 @@ export class AuthService {
   }
 
   async login(dto: LoginDto, meta: RequestMeta): Promise<IssuedTokens> {
-    const user = await this.usersService.findByEmail(dto.email);
+    const user = await this.findAccount(() => this.usersService.findByEmail(dto.email));
 
     // Constant error message regardless of which check fails, so responses
     // never confirm whether an email is registered (FR-AUTH-01 acceptance criterion).
@@ -205,7 +229,7 @@ export class AuthService {
       throw new UnauthorizedException("Invalid or expired refresh token");
     }
 
-    const user = await this.usersService.findByIdWithRoles(stored.userId);
+    const user = await this.bindAccountById(stored.userId);
     if (!user || user.status === "SUSPENDED" || user.status === "ARCHIVED") {
       throw new UnauthorizedException("Invalid or expired refresh token");
     }
@@ -230,6 +254,7 @@ export class AuthService {
       data: { revokedAt: new Date() },
     });
 
+    await this.bindAccountById(stored.userId);
     await this.auditService.record({
       actorId: stored.userId,
       action: "auth.logout",
@@ -276,7 +301,7 @@ export class AuthService {
   }
 
   async resendVerification(email: string): Promise<void> {
-    const user = await this.usersService.findByEmail(email);
+    const user = await this.findAccount(() => this.usersService.findByEmail(email));
     // Always resolve silently — never confirm whether an email is registered.
     if (!user || user.emailVerifiedAt) {
       return;
@@ -303,6 +328,7 @@ export class AuthService {
       throw new BadRequestException("Invalid or expired verification token");
     }
 
+    await this.bindAccountById(stored.userId);
     await this.prisma.verificationToken.update({
       where: { id: stored.id },
       data: { usedAt: new Date() },
@@ -325,7 +351,7 @@ export class AuthService {
   // ---------------------------------------------------------------------
 
   async forgotPassword(email: string, meta: RequestMeta): Promise<void> {
-    const user = await this.usersService.findByEmail(email);
+    const user = await this.findAccount(() => this.usersService.findByEmail(email));
     // Always resolve silently regardless of whether the account exists
     // (FR-AUTH-01 acceptance criterion: no account-enumerating responses).
     if (!user) {
@@ -378,6 +404,7 @@ export class AuthService {
 
     const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
 
+    await this.bindAccountById(stored.userId);
     await this.prisma.$transaction([
       this.prisma.verificationToken.update({
         where: { id: stored.id },
@@ -528,10 +555,14 @@ export class AuthService {
     },
     meta: RequestMeta,
   ): Promise<IssuedTokens> {
-    let user = await this.usersService.findByOAuthAccount(params.provider, params.providerUserId);
+    let user = await this.findAccount(() =>
+      this.usersService.findByOAuthAccount(params.provider, params.providerUserId),
+    );
 
     if (!user) {
-      const existingByEmail = await this.usersService.findByEmail(params.email);
+      const existingByEmail = await this.findAccount(() =>
+        this.usersService.findByEmail(params.email),
+      );
 
       if (existingByEmail) {
         await this.usersService.linkOAuthAccount(
@@ -579,6 +610,10 @@ export class AuthService {
   ): Promise<IssuedTokens> {
     const { auth } = this.configService.getOrThrow<AppConfig>("app");
 
+    // No sessions for a client whose licence is suspended, expired or not yet
+    // started (login, refresh, sign-up and OAuth all come through here).
+    if (user.clientId) await this.licences.assertActive(user.clientId);
+
     const accessToken = await this.signAccessToken(user);
     const refreshToken = generateOpaqueToken();
 
@@ -600,7 +635,8 @@ export class AuthService {
     const roles = user.roles.map((userRole) => userRole.role.name) as RoleName[];
 
     return this.jwtService.sign(
-      { sub: user.id, email: user.email, roles },
+      // cid / iid: whose data this token may see (see JwtStrategy).
+      { sub: user.id, email: user.email, roles, cid: user.clientId, iid: user.instituteId },
       { secret: auth.accessSecret, expiresIn: auth.accessExpiresIn },
     );
   }
@@ -618,6 +654,7 @@ export class AuthService {
       emailVerified: user.emailVerifiedAt !== null,
       roles,
       permissions,
+      ...(await this.tenancy.describe(user.clientId, user.instituteId)),
     };
   }
 }

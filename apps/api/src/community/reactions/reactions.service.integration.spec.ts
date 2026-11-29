@@ -1,3 +1,4 @@
+import { DEMO_CLIENT_ID } from "@examora/tenancy";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { AssignmentCatalogService } from "../../assignments/catalog/assignment-catalog.service";
 import type { RequestUser } from "../../auth/types/request-user";
@@ -31,8 +32,16 @@ describe("ReactionsService (integration)", () => {
     id: studentId,
     email: "s@example.test",
     roles: ["STUDENT"],
+    clientId: DEMO_CLIENT_ID,
+    instituteId: null,
   });
-  const author = (): RequestUser => ({ id: authorId, email: "a@example.test", roles: ["STUDENT"] });
+  const author = (): RequestUser => ({
+    id: authorId,
+    email: "a@example.test",
+    roles: ["STUDENT"],
+    clientId: DEMO_CLIENT_ID,
+    instituteId: null,
+  });
 
   beforeAll(async () => {
     moduleRef = await Test.createTestingModule({

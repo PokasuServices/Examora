@@ -17,6 +17,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { statusLabel } from "@/lib/format";
 import { useAssignmentAdminApi } from "@/lib/assignment-api";
 import { DeleteGate } from "@/components/delete-gate";
+import { NextSteps } from "@/components/next-steps";
+import { useAuth } from "@examora/auth-client";
+import { usesMentorDesk } from "@/lib/staff-home";
 
 const STATUS_TONE: Record<ContentStatus, ChipTone> = {
   DRAFT: "neutral",
@@ -34,6 +37,8 @@ function AssignmentDetailContent() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const api = useAssignmentAdminApi();
+  const { user } = useAuth();
+  const mentorDesk = usesMentorDesk(user?.permissions);
   const [loadStatus, setLoadStatus] = React.useState<"loading" | "ready" | "error">("loading");
   const [assignment, setAssignment] = React.useState<AssignmentDetail | null>(null);
   const [title, setTitle] = React.useState("");
@@ -146,11 +151,11 @@ function AssignmentDetailContent() {
     <main className="flex flex-col gap-6">
       <div>
         <Link
-          href="/assignments"
+          href={mentorDesk ? "/my-content?tab=assignment" : "/assignments"}
           className="flex items-center gap-1 text-sm text-neutral-500 dark:text-neutral-400 hover:text-primary-600 dark:hover:text-primary-400"
         >
           <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
-          Assignments
+          {mentorDesk ? "My content" : "Assignments"}
         </Link>
         <div className="mt-1 flex flex-wrap items-center gap-3">
           <h1 className="text-xl font-semibold text-neutral-800 dark:text-white/90">
@@ -171,6 +176,18 @@ function AssignmentDetailContent() {
       </div>
 
       <FieldError>{error}</FieldError>
+
+      <NextSteps
+        title="Created. Two steps before students see it:"
+        steps={[
+          { label: "Write the brief, files, marks and due date", done: true },
+          {
+            label: `Add marking criteria below (${assignment.criteria.length} so far), e.g. Idea, Composition, Rendering`,
+            done: assignment.criteria.length > 0,
+          },
+          { label: "Publish it with the button above", done: assignment.status === "PUBLISHED" },
+        ]}
+      />
 
       <Card>
         <h2 className="text-lg font-medium text-neutral-800 dark:text-white/90">Details</h2>

@@ -22,8 +22,10 @@ import { PaginationQueryDto } from "../../common/dto/pagination-query.dto";
 import { toAssignmentDetail, toAssignmentSummary } from "../assignments.mappers";
 import { AssignmentCatalogService } from "./assignment-catalog.service";
 import { StudentAssignmentsService } from "./student-assignments.service";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 @ApiTags("assignments: catalog")
+@LicensedModule("assignments")
 @Controller("assignment-catalog")
 @RequirePermissions("assignment:read")
 export class AssignmentCatalogController {

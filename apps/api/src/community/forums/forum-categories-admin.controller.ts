@@ -26,9 +26,11 @@ import { ListForumsQueryDto } from "./dto/list-forums-query.dto";
 import { UpdateForumCategoryDto } from "./dto/update-forum-category.dto";
 import { ForumCategoriesService } from "./forum-categories.service";
 import { ProtectedDelete } from "../../common/decorators/protected-delete.decorator";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 /** Admin CRUD for forum categories (ADR-0017, mirrors Sprint 2's CategoriesController). */
 @ApiTags("community: forums (admin)")
+@LicensedModule("community")
 @Controller("admin/community/categories")
 @RequirePermissions("community:manage")
 export class ForumCategoriesAdminController {

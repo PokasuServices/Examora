@@ -5,9 +5,11 @@ import { RequirePermissions } from "../../common/decorators/require-permissions.
 import { toOrderDetail } from "../commerce.mappers";
 import { ListOrdersQueryDto } from "./dto/list-orders-query.dto";
 import { OrdersService } from "./orders.service";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 /** Admin order/payment monitoring across all students (ADR-0018). */
 @ApiTags("commerce: orders (admin)")
+@LicensedModule("commerce")
 @Controller("admin/commerce/orders")
 @RequirePermissions("commerce:manage")
 export class AdminOrdersController {

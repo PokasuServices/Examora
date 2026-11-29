@@ -10,7 +10,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/a
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider>
-      <AuthProvider baseUrl={API_BASE_URL}>
+      <AuthProvider baseUrl={API_BASE_URL} app="web">
         <SidebarProvider>{children}</SidebarProvider>
       </AuthProvider>
     </ThemeProvider>

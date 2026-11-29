@@ -27,6 +27,7 @@ import { PracticeService } from "./practice.service";
 import { assertShareCode, TestSharesService } from "./test-shares.service";
 import { ProtectedDelete } from "../common/decorators/protected-delete.decorator";
 import { Scoped } from "../staff/scoped.decorator";
+import { LicensedModule } from "../common/decorators/licensed-module.decorator";
 
 export class StudiedDto {
   @ApiProperty()
@@ -76,6 +77,7 @@ export class UpdatePracticeCategoryDto {
 }
 
 @ApiTags("student: practice")
+@LicensedModule("practice")
 @Controller("practice")
 @RequirePermissions("quiz:read")
 export class PracticeController {
@@ -144,6 +146,7 @@ export class PracticeController {
 }
 
 @ApiTags("admin: practice categories")
+@LicensedModule("practice")
 @Controller("admin/practice")
 @Scoped(["course", "params:courseId"], ["practiceCategory", "params:id"])
 @RequirePermissions("quiz:manage")

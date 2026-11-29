@@ -26,6 +26,7 @@ import type {
   MentorDoubtItem,
   MentorDoubtThread,
   MentorTodayView,
+  MyContentPage,
   MentorWorkloadView,
   MyAttendanceView,
   ProgressReportView,
@@ -75,8 +76,11 @@ import {
   UpdateReportDto,
   UpdateSessionDto,
   UploadDto,
+  MentorQuizDto,
+  MyContentQueryDto,
 } from "./dto";
 import { EngagementService } from "./engagement.service";
+import { ContentHubService } from "./content-hub.service";
 import { ExcelService } from "./excel.service";
 import { QuizToolsService } from "./quiz-tools.service";
 import { StaffRequestsService } from "./staff-requests.service";
@@ -98,6 +102,7 @@ export class MentorDeskController {
     private readonly tools: QuizToolsService,
     private readonly engagement: EngagementService,
     private readonly excel: ExcelService,
+    private readonly hub: ContentHubService,
   ) {}
 
   @Get("today")
@@ -107,6 +112,27 @@ export class MentorDeskController {
   })
   today(@CurrentUser() user: RequestUser): Promise<MentorTodayView> {
     return this.desk.today(user);
+  }
+
+  @Get("my-content")
+  @ApiOperation({
+    summary: "Everything I made (questions, quizzes, assignments) or sent for review",
+  })
+  myContent(
+    @CurrentUser() user: RequestUser,
+    @Query() q: MyContentQueryDto,
+  ): Promise<MyContentPage> {
+    return this.hub.myContent(user, q);
+  }
+
+  @Post("quizzes")
+  @RequirePermissions("quiz:manage")
+  @ApiOperation({ summary: "Create a class quiz or mock test (draft) for my batches" })
+  createQuiz(
+    @CurrentUser() user: RequestUser,
+    @Body() dto: MentorQuizDto,
+  ): Promise<{ id: string }> {
+    return this.hub.createQuiz(user, dto);
   }
 
   @Get("at-risk")

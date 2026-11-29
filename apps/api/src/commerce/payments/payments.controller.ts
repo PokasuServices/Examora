@@ -7,9 +7,11 @@ import { PaginationQueryDto } from "../../common/dto/pagination-query.dto";
 import type { RequestUser } from "../../auth/types/request-user";
 import { toPaymentSummary } from "../commerce.mappers";
 import { PaymentsService } from "./payments.service";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 /** A student's own payment/transaction history (ADR-0018). */
 @ApiTags("commerce: payments")
+@LicensedModule("commerce")
 @Controller("commerce/payments")
 @RequirePermissions("commerce:read")
 export class PaymentsController {

@@ -26,6 +26,7 @@ import { CreateThreadDto } from "./dto/create-thread.dto";
 import { ListThreadsQueryDto } from "./dto/list-threads-query.dto";
 import { UpdateThreadDto } from "./dto/update-thread.dto";
 import { ThreadsService } from "./threads.service";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 /**
  * Discussion threads and Doubt Resolution questions (ADR-0017). Gated by the
@@ -34,6 +35,7 @@ import { ThreadsService } from "./threads.service";
  * `community:moderate`) is enforced in `ThreadsService` for every mutation.
  */
 @ApiTags("community: threads")
+@LicensedModule("community")
 @Controller("community/threads")
 @RequirePermissions("community:read")
 export class ThreadsController {

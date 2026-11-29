@@ -1,3 +1,4 @@
+import { currentClientId } from "@examora/tenancy";
 import {
   BadRequestException,
   ForbiddenException,
@@ -255,7 +256,9 @@ export class QuizToolsService {
     if (wanted < today) throw new BadRequestException("Pick today or a later date");
     if (wanted.getTime() === today.getTime()) {
       const live = await this.prisma.dailyQuiz.findUnique({
-        where: { date_scope: { date: today, scope: input.courseId } },
+        where: {
+          clientId_date_scope: { clientId: currentClientId(), date: today, scope: input.courseId },
+        },
         select: { id: true },
       });
       if (live) throw new BadRequestException("Today's quiz for this course has already started");
@@ -286,7 +289,9 @@ export class QuizToolsService {
       throw new ForbiddenException("Only the mentor who made this quiz can change it");
     }
     const live = await this.prisma.dailyQuiz.findUnique({
-      where: { date_scope: { date: row.date, scope: row.courseId } },
+      where: {
+        clientId_date_scope: { clientId: currentClientId(), date: row.date, scope: row.courseId },
+      },
       select: { id: true },
     });
     if (live) throw new BadRequestException("Students have started this quiz, so it can't change");

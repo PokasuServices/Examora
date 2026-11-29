@@ -4,12 +4,13 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@examora/auth-client";
-import type { PermissionCode, RoleName } from "@examora/types";
+import type { LicenceModuleKey, PermissionCode, RoleName } from "@examora/types";
 import { ChevronDown, ExternalLink, MoreHorizontal } from "lucide-react";
 import { cn } from "@examora/ui";
 import { AppLogo } from "@/components/common/AppLogo";
 import { MENU_GROUPS, type MenuItem, type MenuSubItem } from "@/config/menu";
 import { useSidebar } from "@/context/SidebarContext";
+import { usesMentorDesk } from "@/lib/staff-home";
 
 function matches(pathname: string | null, path: string, exact?: boolean): boolean {
   if (!pathname) return false;
@@ -18,6 +19,8 @@ function matches(pathname: string | null, path: string, exact?: boolean): boolea
 }
 
 const ROLE_LABELS: Record<RoleName, string> = {
+  PLATFORM_OWNER: "Platform owner",
+  COORDINATOR: "Coordinator",
   ADMINISTRATOR: "Admin",
   MENTOR: "Mentor",
   REVIEWER: "Reviewer",
@@ -26,7 +29,15 @@ const ROLE_LABELS: Record<RoleName, string> = {
 };
 
 /** Highest-privilege role first, so the footer strip reads e.g. "Admin Dashboard". */
-const ROLE_PRIORITY: RoleName[] = ["ADMINISTRATOR", "MENTOR", "REVIEWER", "GUARDIAN", "STUDENT"];
+const ROLE_PRIORITY: RoleName[] = [
+  "PLATFORM_OWNER",
+  "ADMINISTRATOR",
+  "COORDINATOR",
+  "MENTOR",
+  "REVIEWER",
+  "GUARDIAN",
+  "STUDENT",
+];
 
 /**
  * TMS `layout/AppSidebar.vue` — fixed rail that collapses to icons,
@@ -52,11 +63,42 @@ export function AppSidebar() {
     (!permission || permissions.includes(permission)) &&
     (!hideWith || !permissions.includes(hideWith));
 
+  // Add-on modules the client's licence includes (no client = the owner).
+  const licensed = user?.client?.modules;
+  const hasModule = (key?: LicenceModuleKey) => !key || !licensed || licensed.includes(key);
+
+  const mentorDesk = usesMentorDesk(permissions);
+  const inAudience = (audience?: "mentor" | "admin") =>
+    !audience || (audience === "mentor") === mentorDesk;
+
+  /** The one top-level item whose path (or one of its tab paths) matches best. */
+  const activeItemPath = React.useMemo(() => {
+    let best: { key: string; len: number } | null = null;
+    for (const group of MENU_GROUPS) {
+      if (!inAudience(group.audience)) continue;
+      for (const item of group.items) {
+        if (!item.path || item.external) continue;
+        for (const p of [item.path, ...(item.also ?? [])]) {
+          if (
+            matches(pathname, p, p === item.path ? item.exact : false) &&
+            (!best || p.length > best.len)
+          ) {
+            best = { key: `${group.title}-${item.name}`, len: p.length };
+          }
+        }
+      }
+    }
+    return best?.key ?? null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname, mentorDesk]);
+
   const role = ROLE_PRIORITY.find((r) => user?.roles.includes(r));
   const roleLabel = role ? ROLE_LABELS[role] : null;
 
   function visibleSubItems(item: MenuItem): MenuSubItem[] {
-    return (item.subItems ?? []).filter((sub) => hasAccess(sub.permission, sub.hideWith));
+    return (item.subItems ?? []).filter(
+      (sub) => hasAccess(sub.permission, sub.hideWith) && hasModule(sub.module),
+    );
   }
 
   /** The single active child: the longest matching path wins, so a section root doesn't light up alongside its own children. */
@@ -83,12 +125,15 @@ export function AppSidebar() {
     if (isMobileOpen) closeMobileSidebar();
   }
 
-  const groups = MENU_GROUPS.filter((group) => hasAccess(group.permission, group.hideWith))
+  const groups = MENU_GROUPS.filter(
+    (group) => inAudience(group.audience) && hasAccess(group.permission, group.hideWith),
+  )
     .map((group) => ({
       ...group,
       items: group.items.filter(
         (item) =>
           hasAccess(item.permission, item.hideWith) &&
+          hasModule(item.module) &&
           (!item.subItems || visibleSubItems(item).length > 0),
       ),
     }))
@@ -221,7 +266,11 @@ export function AppSidebar() {
                     }
 
                     if (!item.path) return null;
-                    const active = !item.external && matches(pathname, item.path, item.exact);
+                    const active =
+                      !item.external &&
+                      (item.also || mentorDesk
+                        ? activeItemPath === key
+                        : matches(pathname, item.path, item.exact));
                     const linkClass = cn(
                       "menu-item group",
                       active ? "menu-item-active" : "menu-item-inactive",

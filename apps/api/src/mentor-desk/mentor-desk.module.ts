@@ -7,6 +7,7 @@ import { PermissionsModule } from "../permissions/permissions.module";
 import { SketchesModule } from "../sketches/sketches.module";
 import { UsersModule } from "../users/users.module";
 import { AttendanceService } from "./attendance.service";
+import { ContentHubService } from "./content-hub.service";
 import { ContentReviewInterceptor } from "./content-review.interceptor";
 import { DeskNotifier } from "./desk-notifier.service";
 import { DeskService } from "./desk.service";
@@ -44,6 +45,7 @@ import { StaffRequestsService } from "./staff-requests.service";
   ],
   providers: [
     AttendanceService,
+    ContentHubService,
     DeskService,
     DeskNotifier,
     EngagementService,

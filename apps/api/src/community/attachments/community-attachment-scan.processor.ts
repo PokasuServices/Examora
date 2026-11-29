@@ -1,6 +1,7 @@
 import { Inject, Logger } from "@nestjs/common";
 import { Processor, WorkerHost } from "@nestjs/bullmq";
 import type { Job } from "bullmq";
+import { runAsOwnerOf } from "../../tenancy/job-tenant";
 import { AuditService } from "../../audit/audit.service";
 import {
   MALWARE_SCANNER_PORT,
@@ -32,6 +33,18 @@ export class CommunityAttachmentScanProcessor extends WorkerHost {
   }
 
   async process(job: Job<CommunityAttachmentScanJobData>): Promise<void> {
+    // Jobs carry no request: run as the client that owns the record.
+    await runAsOwnerOf(
+      () =>
+        this.prisma.communityAttachment.findUnique({
+          where: { id: job.data.attachmentId },
+          select: { clientId: true },
+        }),
+      () => this.handle(job),
+    );
+  }
+
+  private async handle(job: Job<CommunityAttachmentScanJobData>): Promise<void> {
     const attachment = await this.prisma.communityAttachment.findUnique({
       where: { id: job.data.attachmentId },
     });

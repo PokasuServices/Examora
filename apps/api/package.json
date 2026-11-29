@@ -22,6 +22,7 @@
     "@aws-sdk/s3-request-presigner": "^3.1091.0",
     "@examora/database": "workspace:*",
     "@examora/shared": "workspace:*",
+    "@examora/tenancy": "workspace:*",
     "@examora/types": "workspace:*",
     "@examora/utils": "workspace:*",
     "@nestjs/bullmq": "^11.0.4",

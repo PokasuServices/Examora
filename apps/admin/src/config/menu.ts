@@ -1,6 +1,8 @@
-import type { PermissionCode } from "@examora/types";
+import type { LicenceModuleKey, PermissionCode } from "@examora/types";
 import {
   Activity,
+  Building2,
+  Layers,
   Bell,
   BookOpen,
   ClipboardList,
@@ -12,15 +14,10 @@ import {
   ShieldCheck,
   ShoppingBag,
   UserCog,
-  Sun,
-  CalendarCheck,
+  Library,
+  PlusCircle,
   CalendarDays,
-  FileText,
-  HelpCircle,
   Inbox,
-  Megaphone,
-  Sparkles,
-  UserRound,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -42,21 +39,28 @@ export interface MenuSubItem {
   external?: boolean;
   /** Hidden from anyone who holds this permission (e.g. mentor-only screens). */
   hideWith?: PermissionCode;
+  /** Licensed add-on this screen belongs to; hidden when the client's plan lacks it. */
+  module?: LicenceModuleKey;
 }
 
 export interface MenuItem {
   name: string;
   icon: LucideIcon;
   path?: string;
+  /** Other paths (tabs of this screen) that light this item up. */
+  also?: string[];
   permission?: PermissionCode;
   exact?: boolean;
   external?: boolean;
   subItems?: MenuSubItem[];
   hideWith?: PermissionCode;
+  module?: LicenceModuleKey;
 }
 
 export interface MenuGroup {
   title: string;
+  /** "mentor": only a mentor's workspace; "admin": everyone else (admins, reviewers). */
+  audience?: "mentor" | "admin";
   permission?: PermissionCode;
   hideWith?: PermissionCode;
   items: MenuItem[];
@@ -68,29 +72,81 @@ export interface MenuGroup {
  * than duplicating them here; every other entry is an apps/admin-only page.
  */
 export const MENU_GROUPS: MenuGroup[] = [
+  // The Examora owner's console (ADR-0025). Only the platform owner holds
+  // platform:manage, and they see nothing else.
   {
-    // A mentor's workspace (mentor module). Administrators manage these from
-    // their own sections, so the group is hidden for them.
-    title: "Mentor desk",
-    permission: "mentor:workflow",
-    hideWith: "deletion:review",
+    title: "Examora",
+    permission: "platform:manage",
     items: [
-      { name: "Today", icon: Sun, path: "/today", exact: true },
-      { name: "Attendance", icon: CalendarCheck, path: "/attendance" },
-      { name: "Review inbox", icon: Inbox, path: "/reviews" },
-      { name: "Doubts", icon: HelpCircle, path: "/doubts" },
-      { name: "My students", icon: Users, path: "/students", exact: true },
-      { name: "My batches", icon: GraduationCap, path: "/cohorts" },
+      { name: "Clients", icon: Building2, path: "/platform/clients" },
+      { name: "Plans", icon: Layers, path: "/platform/plans" },
+    ],
+  },
+  // A mentor's workspace: a short menu, each item a screen with tabs. The
+  // admin-style groups below are hidden for mentors (audience "admin").
+  {
+    title: "Home",
+    audience: "mentor",
+    items: [
+      { name: "Dashboard", icon: LayoutDashboard, path: "/today", also: ["/mentor-dashboard"] },
+      { name: "Create", icon: PlusCircle, path: "/create" },
+    ],
+  },
+  {
+    title: "Teaching",
+    audience: "mentor",
+    items: [
+      {
+        name: "My content",
+        icon: Library,
+        path: "/my-content",
+        also: ["/assessment/questions", "/assessment/quizzes", "/assignments"],
+      },
       { name: "Daily quiz", icon: CalendarDays, path: "/daily-quiz" },
-      { name: "Student reports", icon: FileText, path: "/student-reports" },
-      { name: "Announcements", icon: Megaphone, path: "/announcements" },
-      { name: "Shout-outs", icon: Sparkles, path: "/shoutouts" },
-      { name: "My requests", icon: ShieldCheck, path: "/approvals" },
-      { name: "My profile", icon: UserRound, path: "/profile" },
+    ],
+  },
+  {
+    title: "My classes",
+    audience: "mentor",
+    items: [
+      {
+        name: "Batches",
+        icon: GraduationCap,
+        path: "/cohorts",
+        also: ["/attendance", "/announcements"],
+      },
+      {
+        name: "Students",
+        icon: Users,
+        path: "/students",
+        also: ["/student-reports", "/shoutouts", "/mentor-analytics"],
+      },
+    ],
+  },
+  {
+    title: "To check",
+    audience: "mentor",
+    items: [
+      {
+        name: "Review",
+        icon: Inbox,
+        path: "/reviews",
+        also: [
+          "/doubts",
+          "/assessment/sketches",
+          "/assessment/sketch-reports",
+          "/assessment/reports",
+          "/assessment/attempts",
+          "/assignments/reviewer",
+          "/assignments/submissions",
+          "/community/moderation",
+        ],
+      },
     ],
   },
   {
     title: "Menu",
+    audience: "admin",
     items: [
       {
         name: "Dashboard",
@@ -137,6 +193,7 @@ export const MENU_GROUPS: MenuGroup[] = [
             name: "Reports",
             path: `${WEB_ORIGIN}/admin/reports`,
             permission: "analytics:admin",
+            module: "reports",
             external: true,
           },
         ],
@@ -145,6 +202,7 @@ export const MENU_GROUPS: MenuGroup[] = [
   },
   {
     title: "Manage",
+    audience: "admin",
     items: [
       {
         name: "Assessment",
@@ -172,9 +230,25 @@ export const MENU_GROUPS: MenuGroup[] = [
         name: "Students",
         icon: GraduationCap,
         subItems: [
-          { name: "Colleges", path: "/colleges", permission: "colleges:manage", exact: true },
-          { name: "Webinars", path: "/colleges/webinars", permission: "colleges:manage" },
-          { name: "Enquiries", path: "/colleges/enquiries", permission: "colleges:manage" },
+          {
+            name: "Colleges",
+            path: "/colleges",
+            permission: "colleges:manage",
+            exact: true,
+            module: "colleges",
+          },
+          {
+            name: "Webinars",
+            path: "/colleges/webinars",
+            permission: "colleges:manage",
+            module: "colleges",
+          },
+          {
+            name: "Enquiries",
+            path: "/colleges/enquiries",
+            permission: "colleges:manage",
+            module: "colleges",
+          },
           { name: "Batches", path: "/cohorts", permission: "batches:manage" },
           { name: "Attendance", path: "/attendance", permission: "batches:manage" },
           { name: "Student reports", path: "/student-reports", permission: "batches:manage" },
@@ -184,6 +258,7 @@ export const MENU_GROUPS: MenuGroup[] = [
       {
         name: "Assignments",
         icon: ClipboardList,
+        module: "assignments",
         subItems: [
           { name: "Assignments", path: "/assignments", permission: "assignment:manage" },
           { name: "Templates", path: "/assignments/templates", permission: "assignment:manage" },
@@ -213,6 +288,7 @@ export const MENU_GROUPS: MenuGroup[] = [
       {
         name: "Community",
         icon: MessageSquare,
+        module: "community",
         subItems: [
           { name: "Forums", path: "/community/forums", permission: "community:manage" },
           { name: "Moderation", path: "/community/moderation", permission: "community:moderate" },
@@ -221,6 +297,7 @@ export const MENU_GROUPS: MenuGroup[] = [
       {
         name: "Commerce",
         icon: ShoppingBag,
+        module: "commerce",
         subItems: [
           { name: "Orders", path: "/commerce/orders", permission: "commerce:manage" },
           { name: "Coupons", path: "/commerce/coupons", permission: "commerce:manage" },

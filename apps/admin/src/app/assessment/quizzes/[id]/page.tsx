@@ -8,6 +8,8 @@ import { ApiError } from "@examora/auth-client";
 import type { ContentStatus, Question, QuizDetail, QuizResultDashboard } from "@examora/types";
 import { Button, FieldError, Input, Label } from "@examora/ui";
 import { QuizStudentSettings } from "@/components/quiz-student-settings";
+import { NextSteps } from "@/components/next-steps";
+import { QuestionPicker } from "@/components/question-picker";
 import { QuizDeskPanel } from "@/components/quiz-desk-panel";
 import { RequirePermission } from "@/components/require-permission";
 import { StatusActions } from "@/components/status-actions";
@@ -19,6 +21,8 @@ import { SelectField } from "@/components/ui/select-field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { statusLabel } from "@/lib/format";
 import { useAssessmentApi } from "@/lib/assessment-api";
+import { useAuth } from "@examora/auth-client";
+import { usesMentorDesk } from "@/lib/staff-home";
 
 const STATUS_TONE: Record<ContentStatus, ChipTone> = {
   DRAFT: "neutral",
@@ -93,6 +97,8 @@ function SectionTimeField({
 function QuizDetailContent() {
   const { id } = useParams<{ id: string }>();
   const api = useAssessmentApi();
+  const { user } = useAuth();
+  const mentorDesk = usesMentorDesk(user?.permissions);
   const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
   const [quiz, setQuiz] = React.useState<QuizDetail | null>(null);
   const [dashboard, setDashboard] = React.useState<QuizResultDashboard | null>(null);
@@ -244,11 +250,11 @@ function QuizDetailContent() {
     <main className="flex flex-col gap-6">
       <div>
         <Link
-          href="/assessment/quizzes"
+          href={mentorDesk ? "/my-content?tab=quiz" : "/assessment/quizzes"}
           className="flex items-center gap-1 text-sm text-neutral-500 dark:text-neutral-400 hover:text-primary-600 dark:hover:text-primary-400"
         >
           <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
-          Quizzes
+          {mentorDesk ? "My content" : "Quizzes"}
         </Link>
         <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -269,6 +275,21 @@ function QuizDetailContent() {
         </p>
       </div>
       <FieldError>{error}</FieldError>
+
+      <NextSteps
+        title="Created. Two steps before students see it:"
+        steps={[
+          { label: "Set up: type, timing, sections and batches", done: true },
+          {
+            label: `Add questions (${quiz.totalQuestions} so far): use “Add questions” below, or upload an Excel sheet`,
+            done: quiz.totalQuestions > 0,
+          },
+          {
+            label: "Publish it with the button at the top right",
+            done: quiz.status === "PUBLISHED",
+          },
+        ]}
+      />
 
       <QuizDeskPanel quizId={quiz.id} onChanged={load} />
 
@@ -347,10 +368,21 @@ function QuizDetailContent() {
       </Card>
 
       <Card>
-        <h2 className="text-lg font-medium text-neutral-800 dark:text-white/90">
-          Assigned questions
-        </h2>
-        <form onSubmit={assignQuestion} className="mt-4 flex flex-wrap items-end gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-medium text-neutral-800 dark:text-white/90">
+            Questions ({quiz.questions.length})
+          </h2>
+          <QuestionPicker
+            quizId={quiz.id}
+            sections={quiz.sections}
+            taken={quiz.questions.map((a) => a.questionId)}
+            onAdded={load}
+          />
+        </div>
+        <form
+          onSubmit={assignQuestion}
+          className={mentorDesk ? "hidden" : "mt-4 flex flex-wrap items-end gap-3"}
+        >
           <div className="w-full sm:w-72">
             <SelectField
               id="question"

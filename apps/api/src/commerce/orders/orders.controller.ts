@@ -11,9 +11,11 @@ import type { RequestUser } from "../../auth/types/request-user";
 import { toOrderDetail, toOrderSummary } from "../commerce.mappers";
 import { CreateOrderDto } from "./dto/create-order.dto";
 import { OrdersService } from "./orders.service";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 /** Checkout + a student's own order history (ADR-0018) — gated by the baseline `commerce:read`. */
 @ApiTags("commerce: orders")
+@LicensedModule("commerce")
 @Controller("commerce/orders")
 @RequirePermissions("commerce:read")
 export class OrdersController {

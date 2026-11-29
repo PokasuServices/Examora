@@ -5,6 +5,7 @@
  */
 import type { PrismaClient } from "../generated/client/index.js";
 import { deterministicUuid } from "./seed-id.js";
+import { DEMO_INSTITUTE_ID } from "@examora/tenancy";
 
 const sid = (label: string) => deterministicUuid("examora-student-module-seed", label);
 
@@ -25,6 +26,7 @@ export async function seedBatches(
     where: { id },
     create: {
       id,
+      instituteId: DEMO_INSTITUTE_ID,
       name: "NID UG | UCEED – Evening",
       batch: "Evening",
       courseId: course.id,

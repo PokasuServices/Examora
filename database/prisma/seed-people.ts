@@ -1,0 +1,1044 @@
+/**
+ * A realistic institute to try the product with real-looking people
+ * (local development only; never runs in production).
+ *
+ * The demo client is presented as "Rangrekha Institute of Design", with its
+ * head office in Pune and a second centre in Nashik:
+ *
+ * - 1 admin (both centres), 2 coordinators (one per centre), 4 mentors
+ *   (two per centre) and 20 students (12 in Pune, 8 in Nashik);
+ * - four batches with timetables, mentors and five weeks of attendance;
+ * - every student with their own story: a topper, steady learners, average
+ *   ones, some who struggle, one who has stopped coming, two who just joined —
+ *   each with different lesson progress, quiz scores, daily-quiz habit,
+ *   attendance and XP.
+ *
+ * Everyone shares the local demo password (DEV_SEED_PASSWORD). Re-runnable:
+ * deterministic ids, upserts and skip-duplicates throughout.
+ */
+import { DEMO_CLIENT_ID, DEMO_INSTITUTE_ID } from "@examora/tenancy";
+import type { Prisma, PrismaClient, RoleName } from "../generated/client/index.js";
+import { deterministicUuid } from "./seed-id.js";
+
+const sid = (label: string) => deterministicUuid("examora-people", label);
+
+export const PEOPLE_DOMAIN = "rangrekha.test";
+export const INSTITUTE_NAME = "Rangrekha Institute of Design";
+const PUNE = DEMO_INSTITUTE_ID;
+const NASHIK = sid("institute:nashik");
+
+const MINUTE = 60_000;
+const DAY = 86_400_000;
+const NOW = Date.now();
+
+// ------------------------------------------------------------------ helpers
+
+function hash(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/** Deterministic random numbers in [0, 1) for a label. */
+function rng(label: string): () => number {
+  let a = hash(label) || 1;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+const round2 = (n: number) => Math.round(n * 100) / 100;
+const daysAgo = (n: number) => new Date(NOW - n * DAY);
+
+function todayIndia(): Date {
+  const ist = new Date(NOW + 330 * MINUTE);
+  return new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()));
+}
+
+// ------------------------------------------------------------------- people
+
+/** How a student behaves; drives every piece of their activity. */
+interface Persona {
+  label: string;
+  /** Share of answers right. */
+  skill: number;
+  /** Share of the course they have worked through. */
+  progress: number;
+  /** Share of classes attended. */
+  attendance: number;
+  /** Share of days they play the daily quiz. */
+  daily: number;
+  /** Days since they joined. */
+  joined: number;
+  /** Stopped coming in the last weeks. */
+  dropped?: boolean;
+}
+
+const PERSONAS = {
+  topper: {
+    label: "topper",
+    skill: 0.9,
+    progress: 0.95,
+    attendance: 0.97,
+    daily: 0.9,
+    joined: 120,
+  },
+  steady: {
+    label: "steady",
+    skill: 0.76,
+    progress: 0.75,
+    attendance: 0.9,
+    daily: 0.7,
+    joined: 110,
+  },
+  average: {
+    label: "average",
+    skill: 0.62,
+    progress: 0.55,
+    attendance: 0.82,
+    daily: 0.5,
+    joined: 100,
+  },
+  struggling: {
+    label: "struggling",
+    skill: 0.42,
+    progress: 0.4,
+    attendance: 0.72,
+    daily: 0.35,
+    joined: 95,
+  },
+  atRisk: {
+    label: "at risk",
+    skill: 0.5,
+    progress: 0.25,
+    attendance: 0.55,
+    daily: 0.15,
+    joined: 90,
+    dropped: true,
+  },
+  newJoiner: { label: "new", skill: 0.6, progress: 0.1, attendance: 0.9, daily: 0.6, joined: 9 },
+} satisfies Record<string, Persona>;
+
+interface Person {
+  key: string;
+  firstName: string;
+  lastName: string;
+  role: RoleName;
+  instituteId: string | null;
+  phone: string;
+  /** Students only. */
+  persona?: Persona;
+  batch?: BatchKey;
+  examYear?: number;
+  dob?: string;
+  guardian?: string;
+  specialization?: string;
+  bio?: string;
+}
+
+type BatchKey = "pune-nid" | "pune-nift" | "nashik-uceed" | "nashik-nid";
+
+const P = PERSONAS;
+
+export const PEOPLE: Person[] = [
+  // Admin: runs both centres.
+  {
+    key: "meera.kulkarni",
+    firstName: "Meera",
+    lastName: "Kulkarni",
+    role: "ADMINISTRATOR",
+    instituteId: null,
+    phone: "+91 98220 41870",
+  },
+  // Coordinators: one per centre.
+  {
+    key: "rohan.deshpande",
+    firstName: "Rohan",
+    lastName: "Deshpande",
+    role: "COORDINATOR",
+    instituteId: PUNE,
+    phone: "+91 98903 12645",
+  },
+  {
+    key: "sneha.patil",
+    firstName: "Sneha",
+    lastName: "Patil",
+    role: "COORDINATOR",
+    instituteId: NASHIK,
+    phone: "+91 97655 20931",
+  },
+  // Mentors: two per centre.
+  {
+    key: "ananya.iyer",
+    firstName: "Ananya",
+    lastName: "Iyer",
+    role: "MENTOR",
+    instituteId: PUNE,
+    phone: "+91 99230 77412",
+    specialization: "Design aptitude & sketching",
+    bio: "NID alumna (Product Design). Teaches observation drawing and design thinking.",
+  },
+  {
+    key: "kabir.mehta",
+    firstName: "Kabir",
+    lastName: "Mehta",
+    role: "MENTOR",
+    instituteId: PUNE,
+    phone: "+91 98811 56093",
+    specialization: "NIFT GAT & creative ability",
+    bio: "Fashion communication graduate; eight years coaching NIFT aspirants.",
+  },
+  {
+    key: "farah.sheikh",
+    firstName: "Farah",
+    lastName: "Sheikh",
+    role: "MENTOR",
+    instituteId: NASHIK,
+    phone: "+91 90110 38264",
+    specialization: "UCEED reasoning & visualisation",
+    bio: "IIT Bombay M.Des. Loves spatial puzzles and mock-test analysis.",
+  },
+  {
+    key: "vikram.joshi",
+    firstName: "Vikram",
+    lastName: "Joshi",
+    role: "MENTOR",
+    instituteId: NASHIK,
+    phone: "+91 94221 60587",
+    specialization: "Drawing & studio test",
+    bio: "Practising illustrator; runs the evening studio sessions.",
+  },
+  // Students — Pune, NID weekend batch.
+  {
+    key: "aarav.shah",
+    firstName: "Aarav",
+    lastName: "Shah",
+    role: "STUDENT",
+    instituteId: PUNE,
+    phone: "+91 98500 11427",
+    persona: P.topper,
+    batch: "pune-nid",
+    examYear: 2027,
+    dob: "2008-03-14",
+    guardian: "Nilesh Shah",
+  },
+  {
+    key: "diya.nair",
+    firstName: "Diya",
+    lastName: "Nair",
+    role: "STUDENT",
+    instituteId: PUNE,
+    phone: "+91 98501 22538",
+    persona: P.steady,
+    batch: "pune-nid",
+    examYear: 2027,
+    dob: "2008-07-02",
+    guardian: "Lakshmi Nair",
+  },
+  {
+    key: "ishaan.rao",
+    firstName: "Ishaan",
+    lastName: "Rao",
+    role: "STUDENT",
+    instituteId: PUNE,
+    phone: "+91 98502 33649",
+    persona: P.average,
+    batch: "pune-nid",
+    examYear: 2027,
+    dob: "2007-11-21",
+    guardian: "Prakash Rao",
+  },
+  {
+    key: "kavya.menon",
+    firstName: "Kavya",
+    lastName: "Menon",
+    role: "STUDENT",
+    instituteId: PUNE,
+    phone: "+91 98503 44750",
+    persona: P.struggling,
+    batch: "pune-nid",
+    examYear: 2027,
+    dob: "2008-01-09",
+    guardian: "Suresh Menon",
+  },
+  {
+    key: "arjun.bhat",
+    firstName: "Arjun",
+    lastName: "Bhat",
+    role: "STUDENT",
+    instituteId: PUNE,
+    phone: "+91 98504 55861",
+    persona: P.atRisk,
+    batch: "pune-nid",
+    examYear: 2027,
+    dob: "2007-09-30",
+    guardian: "Geeta Bhat",
+  },
+  {
+    key: "saanvi.gupta",
+    firstName: "Saanvi",
+    lastName: "Gupta",
+    role: "STUDENT",
+    instituteId: PUNE,
+    phone: "+91 98505 66972",
+    persona: P.newJoiner,
+    batch: "pune-nid",
+    examYear: 2028,
+    dob: "2009-04-18",
+    guardian: "Rajat Gupta",
+  },
+  // Pune, NIFT evening batch.
+  {
+    key: "vihaan.reddy",
+    firstName: "Vihaan",
+    lastName: "Reddy",
+    role: "STUDENT",
+    instituteId: PUNE,
+    phone: "+91 98506 78083",
+    persona: P.steady,
+    batch: "pune-nift",
+    examYear: 2027,
+    dob: "2008-05-27",
+    guardian: "Srinivas Reddy",
+  },
+  {
+    key: "myra.kapoor",
+    firstName: "Myra",
+    lastName: "Kapoor",
+    role: "STUDENT",
+    instituteId: PUNE,
+    phone: "+91 98507 89194",
+    persona: P.topper,
+    batch: "pune-nift",
+    examYear: 2027,
+    dob: "2008-02-11",
+    guardian: "Anjali Kapoor",
+  },
+  {
+    key: "advait.joshi",
+    firstName: "Advait",
+    lastName: "Joshi",
+    role: "STUDENT",
+    instituteId: PUNE,
+    phone: "+91 98508 90205",
+    persona: P.average,
+    batch: "pune-nift",
+    examYear: 2027,
+    dob: "2007-12-05",
+    guardian: "Mandar Joshi",
+  },
+  {
+    key: "tara.fernandes",
+    firstName: "Tara",
+    lastName: "Fernandes",
+    role: "STUDENT",
+    instituteId: PUNE,
+    phone: "+91 98509 01316",
+    persona: P.average,
+    batch: "pune-nift",
+    examYear: 2028,
+    dob: "2009-06-23",
+    guardian: "Clara Fernandes",
+  },
+  {
+    key: "neil.kulkarni",
+    firstName: "Neil",
+    lastName: "Kulkarni",
+    role: "STUDENT",
+    instituteId: PUNE,
+    phone: "+91 98510 12427",
+    persona: P.struggling,
+    batch: "pune-nift",
+    examYear: 2027,
+    dob: "2008-08-16",
+    guardian: "Shubhangi Kulkarni",
+  },
+  {
+    key: "zara.khan",
+    firstName: "Zara",
+    lastName: "Khan",
+    role: "STUDENT",
+    instituteId: PUNE,
+    phone: "+91 98511 23538",
+    persona: P.steady,
+    batch: "pune-nift",
+    examYear: 2027,
+    dob: "2008-10-04",
+    guardian: "Imran Khan",
+  },
+  // Nashik, UCEED weekend batch.
+  {
+    key: "reyansh.pawar",
+    firstName: "Reyansh",
+    lastName: "Pawar",
+    role: "STUDENT",
+    instituteId: NASHIK,
+    phone: "+91 97300 34649",
+    persona: P.topper,
+    batch: "nashik-uceed",
+    examYear: 2027,
+    dob: "2008-03-29",
+    guardian: "Sandeep Pawar",
+  },
+  {
+    key: "anika.jadhav",
+    firstName: "Anika",
+    lastName: "Jadhav",
+    role: "STUDENT",
+    instituteId: NASHIK,
+    phone: "+91 97301 45750",
+    persona: P.average,
+    batch: "nashik-uceed",
+    examYear: 2027,
+    dob: "2008-09-12",
+    guardian: "Swati Jadhav",
+  },
+  {
+    key: "om.shinde",
+    firstName: "Om",
+    lastName: "Shinde",
+    role: "STUDENT",
+    instituteId: NASHIK,
+    phone: "+91 97302 56861",
+    persona: P.struggling,
+    batch: "nashik-uceed",
+    examYear: 2027,
+    dob: "2007-10-19",
+    guardian: "Dattatray Shinde",
+  },
+  {
+    key: "riya.chavan",
+    firstName: "Riya",
+    lastName: "Chavan",
+    role: "STUDENT",
+    instituteId: NASHIK,
+    phone: "+91 97303 67972",
+    persona: P.steady,
+    batch: "nashik-uceed",
+    examYear: 2028,
+    dob: "2009-01-25",
+    guardian: "Vaishali Chavan",
+  },
+  // Nashik, NID evening batch.
+  {
+    key: "yash.more",
+    firstName: "Yash",
+    lastName: "More",
+    role: "STUDENT",
+    instituteId: NASHIK,
+    phone: "+91 97304 78083",
+    persona: P.average,
+    batch: "nashik-nid",
+    examYear: 2027,
+    dob: "2008-06-07",
+    guardian: "Ganesh More",
+  },
+  {
+    key: "ira.bhosale",
+    firstName: "Ira",
+    lastName: "Bhosale",
+    role: "STUDENT",
+    instituteId: NASHIK,
+    phone: "+91 97305 89194",
+    persona: P.steady,
+    batch: "nashik-nid",
+    examYear: 2027,
+    dob: "2008-11-30",
+    guardian: "Prajakta Bhosale",
+  },
+  {
+    key: "aditya.wagh",
+    firstName: "Aditya",
+    lastName: "Wagh",
+    role: "STUDENT",
+    instituteId: NASHIK,
+    phone: "+91 97306 90205",
+    persona: P.atRisk,
+    batch: "nashik-nid",
+    examYear: 2027,
+    dob: "2007-08-13",
+    guardian: "Kishor Wagh",
+  },
+  {
+    key: "navya.gaikwad",
+    firstName: "Navya",
+    lastName: "Gaikwad",
+    role: "STUDENT",
+    instituteId: NASHIK,
+    phone: "+91 97307 01316",
+    persona: P.newJoiner,
+    batch: "nashik-nid",
+    examYear: 2028,
+    dob: "2009-02-20",
+    guardian: "Rupali Gaikwad",
+  },
+];
+
+export const emailOf = (p: Person) => `${p.key}@${PEOPLE_DOMAIN}`;
+
+const BATCHES: Record<
+  BatchKey,
+  {
+    name: string;
+    batch: string;
+    course: string;
+    instituteId: string;
+    mentor: string;
+    mode: string;
+    location: string;
+    slots: { day: number; start: string; end: string }[];
+  }
+> = {
+  "pune-nid": {
+    name: "NID 2027 – Weekend (Pune)",
+    batch: "Weekend",
+    course: "NID UG | UCEED",
+    instituteId: PUNE,
+    mentor: "ananya.iyer",
+    mode: "OFFLINE",
+    location: "Studio 2, Deccan Gymkhana centre",
+    slots: [
+      { day: 6, start: "10:00", end: "13:00" },
+      { day: 0, start: "10:00", end: "13:00" },
+    ],
+  },
+  "pune-nift": {
+    name: "NIFT 2027 – Evening (Pune)",
+    batch: "Evening",
+    course: "NIFT Entrance Preparation",
+    instituteId: PUNE,
+    mentor: "kabir.mehta",
+    mode: "OFFLINE",
+    location: "Room 4, Deccan Gymkhana centre",
+    slots: [
+      { day: 2, start: "17:30", end: "19:30" },
+      { day: 4, start: "17:30", end: "19:30" },
+    ],
+  },
+  "nashik-uceed": {
+    name: "UCEED 2027 – Weekend (Nashik)",
+    batch: "Weekend",
+    course: "UCEED Complete Preparation",
+    instituteId: NASHIK,
+    mentor: "farah.sheikh",
+    mode: "OFFLINE",
+    location: "Studio A, College Road centre",
+    slots: [
+      { day: 6, start: "15:00", end: "18:00" },
+      { day: 0, start: "15:00", end: "18:00" },
+    ],
+  },
+  "nashik-nid": {
+    name: "NID 2027 – Evening (Nashik)",
+    batch: "Evening",
+    course: "NID UG | UCEED",
+    instituteId: NASHIK,
+    mentor: "vikram.joshi",
+    mode: "ONLINE",
+    location: "Online (Google Meet)",
+    slots: [
+      { day: 1, start: "18:30", end: "20:00" },
+      { day: 3, start: "18:30", end: "20:00" },
+      { day: 5, start: "18:30", end: "20:00" },
+    ],
+  },
+};
+
+const SEED_QUIZ_TYPES = new Set(["SINGLE_CHOICE", "MULTIPLE_CHOICE", "TRUE_FALSE"]);
+
+// --------------------------------------------------------------------- seed
+
+export async function seedPeople(
+  prisma: PrismaClient,
+  roleIdByName: Map<RoleName, string>,
+  passwordHash: string,
+): Promise<string> {
+  // The institute behind the demo client gets a real name and a second centre.
+  await prisma.client.update({
+    where: { id: DEMO_CLIENT_ID },
+    data: { name: INSTITUTE_NAME },
+  });
+  await prisma.institute.update({
+    where: { id: PUNE },
+    data: { name: "Pune – Deccan Gymkhana", city: "Pune" },
+  });
+  await prisma.institute.upsert({
+    where: { id: NASHIK },
+    update: {},
+    create: {
+      id: NASHIK,
+      clientId: DEMO_CLIENT_ID,
+      name: "Nashik – College Road",
+      code: "nashik-college-road",
+      city: "Nashik",
+    },
+  });
+
+  // ---- accounts
+  const idOf = new Map<string, string>();
+  for (const p of PEOPLE) {
+    const joined = p.persona ? daysAgo(p.persona.joined) : daysAgo(200);
+    const user = await prisma.user.upsert({
+      where: { email: emailOf(p) },
+      update: {
+        passwordHash,
+        firstName: p.firstName,
+        lastName: p.lastName,
+        instituteId: p.instituteId,
+      },
+      create: {
+        id: sid(`user:${p.key}`),
+        email: emailOf(p),
+        passwordHash,
+        firstName: p.firstName,
+        lastName: p.lastName,
+        instituteId: p.instituteId,
+        status: "ACTIVE",
+        emailVerifiedAt: joined,
+        phone: p.phone,
+        dateOfBirth: p.dob ? new Date(p.dob) : null,
+        examYear: p.examYear ?? null,
+        guardianName: p.guardian ?? null,
+        guardianPhone: p.guardian
+          ? p.phone.replace(/\d{3}$/, (d) => String((Number(d) + 311) % 1000).padStart(3, "0"))
+          : null,
+        consentVersion: "2026-01",
+        consentChannel: "web",
+        consentedAt: joined,
+        createdAt: joined,
+      },
+    });
+    idOf.set(p.key, user.id);
+    const roleId = roleIdByName.get(p.role);
+    if (roleId) {
+      await prisma.userRole.upsert({
+        where: { userId_roleId: { userId: user.id, roleId } },
+        update: {},
+        create: { userId: user.id, roleId, assignedAt: joined },
+      });
+    }
+    if (p.role === "MENTOR") {
+      await prisma.mentorProfile.upsert({
+        where: { userId: user.id },
+        update: {},
+        create: {
+          userId: user.id,
+          specialization: p.specialization ?? null,
+          bio: p.bio ?? null,
+          maxStudents: 25,
+        },
+      });
+    }
+  }
+  const students = PEOPLE.filter((p) => p.role === "STUDENT");
+  const adminId = idOf.get("meera.kulkarni")!;
+
+  // ---- courses, licences and batches
+  const courses = await prisma.course.findMany({
+    where: {
+      title: { in: [...new Set(Object.values(BATCHES).map((b) => b.course))] },
+      status: "PUBLISHED",
+      deletedAt: null,
+    },
+    select: { id: true, title: true },
+  });
+  const courseId = new Map(courses.map((c) => [c.title, c.id]));
+  const published = await prisma.course.findMany({
+    where: { status: "PUBLISHED", deletedAt: null },
+    select: { id: true },
+  });
+  await prisma.enrollment.createMany({
+    data: students.flatMap((s) =>
+      published.map((c) => ({
+        userId: idOf.get(s.key)!,
+        courseId: c.id,
+        status: "ACTIVE" as const,
+        source: "ADMIN_GRANT" as const,
+        enrolledAt: daysAgo(s.persona!.joined),
+      })),
+    ),
+    skipDuplicates: true,
+  });
+
+  const today = todayIndia();
+  let sessions = 0;
+  let marks = 0;
+  for (const [key, b] of Object.entries(BATCHES) as [BatchKey, (typeof BATCHES)[BatchKey]][]) {
+    const cohortId = sid(`batch:${key}`);
+    await prisma.cohort.upsert({
+      where: { id: cohortId },
+      update: {},
+      create: {
+        id: cohortId,
+        instituteId: b.instituteId,
+        name: b.name,
+        batch: b.batch,
+        courseId: courseId.get(b.course) ?? null,
+        mode: b.mode,
+        schedule: b.slots,
+        location: b.mode === "ONLINE" ? null : b.location,
+        meetingUrl: b.mode === "ONLINE" ? "https://meet.google.com/rng-nid-evng" : null,
+        startsOn: new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 3, 1)),
+        endsOn: new Date(Date.UTC(today.getUTCFullYear() + 1, 4, 31)),
+      },
+    });
+    const mentorId = idOf.get(b.mentor)!;
+    await prisma.cohortMentor.createMany({
+      data: [{ cohortId, mentorId, role: "PRIMARY" }],
+      skipDuplicates: true,
+    });
+    const members = students.filter((s) => s.batch === key);
+    await prisma.cohortMember.createMany({
+      data: members.map((s) => ({
+        cohortId,
+        userId: idOf.get(s.key)!,
+        joinedAt: daysAgo(s.persona!.joined),
+      })),
+      skipDuplicates: true,
+    });
+    await prisma.mentorAssignment.createMany({
+      data: members.map((s) => ({
+        id: sid(`mentor-assignment:${s.key}`),
+        studentId: idOf.get(s.key)!,
+        mentorId,
+        assignedById: adminId,
+        assignedAt: daysAgo(s.persona!.joined - 1),
+      })),
+      skipDuplicates: true,
+    });
+
+    // Five weeks of classes and attendance; the latest class is left for the mentor.
+    const from = new Date(today.getTime() - 35 * DAY);
+    const rows: Prisma.ClassSessionCreateManyInput[] = [];
+    for (let d = from; d <= new Date(today.getTime() + 7 * DAY); d = new Date(d.getTime() + DAY)) {
+      for (const s of b.slots) {
+        if (s.day === d.getUTCDay()) {
+          rows.push({
+            id: sid(`session:${key}:${d.toISOString().slice(0, 10)}:${s.start}`),
+            cohortId,
+            date: d,
+            start: s.start,
+            end: s.end,
+            mode: b.mode,
+          });
+        }
+      }
+    }
+    await prisma.classSession.createMany({ data: rows, skipDuplicates: true });
+    const past = await prisma.classSession.findMany({
+      where: { cohortId, date: { gte: from, lt: today } },
+      orderBy: [{ date: "asc" }, { start: "asc" }],
+      select: { id: true, date: true },
+    });
+    const toMark = past.slice(0, -1);
+    const topics = [
+      "Observation drawing",
+      "Colour theory",
+      "Perspective",
+      "Visual analogies",
+      "Memory drawing",
+      "Spatial reasoning",
+      "Mock test review",
+      "Design GK",
+    ];
+    const records: Prisma.AttendanceRecordCreateManyInput[] = [];
+    toMark.forEach((session, i) => {
+      for (const s of members) {
+        const persona = s.persona!;
+        if (session.date.getTime() < daysAgo(persona.joined).getTime()) continue;
+        const r = rng(`att:${s.key}:${session.id}`)();
+        const recent = session.date.getTime() > NOW - 21 * DAY;
+        const rate = persona.dropped && recent ? 0.1 : persona.attendance;
+        const status =
+          r < rate
+            ? r > rate - 0.06
+              ? "LATE"
+              : "PRESENT"
+            : r < rate + 0.05
+              ? "EXCUSED"
+              : "ABSENT";
+        records.push({ sessionId: session.id, userId: idOf.get(s.key)!, status });
+      }
+      sessions++;
+      void i;
+    });
+    for (const [i, session] of toMark.entries()) {
+      await prisma.classSession.update({
+        where: { id: session.id },
+        data: {
+          takenById: mentorId,
+          takenAt: new Date(session.date.getTime() + 20 * 3_600_000),
+          topic: topics[i % topics.length],
+        },
+      });
+    }
+    const { count } = await prisma.attendanceRecord.createMany({
+      data: records,
+      skipDuplicates: true,
+    });
+    marks += count;
+  }
+
+  // ---- lesson progress (in curriculum order) + lesson XP
+  const curriculum = async (title: string) => {
+    const id = courseId.get(title);
+    if (!id) return [] as { id: string; xpReward: number }[];
+    return prisma.lesson.findMany({
+      where: {
+        status: "PUBLISHED",
+        deletedAt: null,
+        module: { topic: { subject: { courseId: id } } },
+      },
+      orderBy: [
+        { module: { topic: { subject: { position: "asc" } } } },
+        { module: { topic: { position: "asc" } } },
+        { module: { position: "asc" } },
+        { position: "asc" },
+      ],
+      select: { id: true, xpReward: true },
+    });
+  };
+  const lessonsOf = new Map<string, { id: string; xpReward: number }[]>();
+  for (const title of new Set(["NID UG | UCEED", ...Object.values(BATCHES).map((b) => b.course)])) {
+    lessonsOf.set(title, await curriculum(title));
+  }
+  const progress: Prisma.LessonProgressCreateManyInput[] = [];
+  const xp: Prisma.XpEventCreateManyInput[] = [];
+  for (const s of students) {
+    const persona = s.persona!;
+    const userId = idOf.get(s.key)!;
+    const titles = new Set(["NID UG | UCEED", BATCHES[s.batch!].course]);
+    for (const title of titles) {
+      const lessons = lessonsOf.get(title) ?? [];
+      const cId = courseId.get(title);
+      if (!cId || lessons.length === 0) continue;
+      const r = rng(`progress:${s.key}:${title}`);
+      const share = clamp(persona.progress + (r() - 0.5) * 0.12, 0.04, 1);
+      const viewed = Math.max(1, Math.round(lessons.length * share));
+      const start = daysAgo(persona.joined - 1).getTime();
+      const end = persona.dropped ? NOW - 22 * DAY : NOW - 2 * 3_600_000;
+      const step = (end - start) / (viewed + 1);
+      for (let i = 0; i < viewed; i++) {
+        const lesson = lessons[i]!;
+        const firstViewedAt = new Date(start + step * (i + 0.5 + r() * 0.5));
+        const lastViewedAt = new Date(firstViewedAt.getTime() + (8 + r() * 35) * MINUTE);
+        const completed = i < viewed - 1 || r() < 0.6;
+        progress.push({
+          id: sid(`progress:${s.key}:${lesson.id}`),
+          userId,
+          lessonId: lesson.id,
+          courseId: cId,
+          firstViewedAt,
+          lastViewedAt,
+          completedAt: completed ? lastViewedAt : null,
+          createdAt: firstViewedAt,
+        });
+        if (completed && lesson.xpReward > 0) {
+          xp.push({
+            userId,
+            amount: lesson.xpReward,
+            reason: "LESSON_COMPLETED",
+            sourceType: "Lesson",
+            sourceId: lesson.id,
+            createdAt: lastViewedAt,
+          });
+        }
+      }
+    }
+  }
+  await prisma.lessonProgress.createMany({ data: progress, skipDuplicates: true });
+
+  // ---- quiz attempts on auto-marked quizzes of their courses
+  const quizzes = await prisma.quiz.findMany({
+    where: {
+      status: "PUBLISHED",
+      deletedAt: null,
+      subject: { courseId: { in: [...courseId.values()] } },
+    },
+    include: {
+      subject: { select: { courseId: true } },
+      quizQuestions: {
+        orderBy: { position: "asc" },
+        include: { question: { include: { options: { orderBy: { position: "asc" } } } } },
+      },
+    },
+  });
+  const usable = quizzes.filter(
+    (q) =>
+      q.quizQuestions.length >= 3 &&
+      q.quizQuestions.length <= 40 &&
+      q.quizQuestions.every((qq) => SEED_QUIZ_TYPES.has(qq.question.type)),
+  );
+  const attempts: Prisma.QuizAttemptCreateManyInput[] = [];
+  const answers: Prisma.QuizAttemptAnswerCreateManyInput[] = [];
+  for (const s of students) {
+    const persona = s.persona!;
+    const userId = idOf.get(s.key)!;
+    const mine = new Set(
+      [...new Set(["NID UG | UCEED", BATCHES[s.batch!].course])].map((t) => courseId.get(t)),
+    );
+    const r = rng(`quizzes:${s.key}`);
+    for (const quiz of usable) {
+      if (!mine.has(quiz.subject?.courseId)) continue;
+      // Diligent students take most tests; new joiners only a couple.
+      const takeChance = persona.joined < 15 ? 0.25 : 0.3 + persona.progress * 0.65;
+      if (r() > takeChance) continue;
+      const tries = r() < 0.25 + persona.skill * 0.2 ? 2 : 1;
+      const totalMarks = quiz.quizQuestions.reduce((n, qq) => n + Number(qq.marks), 0);
+      const negPerWrong = quiz.negativeMarkingEnabled ? Number(quiz.negativeMarksPerWrong) : 0;
+      for (let n = 0; n < tries; n++) {
+        const attemptId = sid(`attempt:${s.key}:${quiz.id}:${n}`);
+        const windowStart = daysAgo(persona.joined - 1).getTime();
+        const windowEnd = persona.dropped ? NOW - 22 * DAY : NOW - 3 * 3_600_000;
+        const startedAt = new Date(
+          windowStart + (windowEnd - windowStart) * ((n + r()) / (tries + 0.2)),
+        );
+        const skill = clamp(persona.skill + n * 0.08 + (r() - 0.5) * 0.1, 0.1, 0.98);
+        const minutes = quiz.timeLimitMinutes ?? 20;
+        const duration = Math.round(minutes * (0.45 + r() * 0.5) * MINUTE);
+        const submittedAt = new Date(startedAt.getTime() + duration);
+        let obtained = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+        let unansweredCount = 0;
+        quiz.quizQuestions.forEach((qq, qi) => {
+          const q = qq.question;
+          const marks = Number(qq.marks);
+          const correctIds = q.options.filter((o) => o.isCorrect).map((o) => o.id);
+          const wrongIds = q.options.filter((o) => !o.isCorrect).map((o) => o.id);
+          let selected: string[] = [];
+          if (r() > 0.06 && correctIds.length > 0) {
+            const p = clamp(
+              skill + (q.difficulty === "EASY" ? 0.12 : q.difficulty === "HARD" ? -0.15 : 0),
+              0.05,
+              0.98,
+            );
+            if (r() < p) selected = correctIds;
+            else if (wrongIds.length > 0) selected = [wrongIds[Math.floor(r() * wrongIds.length)]!];
+            else selected = correctIds;
+          }
+          const answered = selected.length > 0;
+          const isCorrect = answered
+            ? selected.length === correctIds.length &&
+              selected.every((id) => correctIds.includes(id))
+            : null;
+          const awarded = !answered ? 0 : isCorrect ? marks : -(marks * negPerWrong);
+          if (!answered) unansweredCount++;
+          else if (isCorrect) correctCount++;
+          else wrongCount++;
+          obtained += awarded;
+          answers.push({
+            id: sid(`answer:${attemptId}:${q.id}`),
+            attemptId,
+            questionId: q.id,
+            selectedOptionIds: selected,
+            isCorrect,
+            marksAwarded: awarded,
+            answeredAt: answered
+              ? new Date(startedAt.getTime() + ((qi + 1) / quiz.quizQuestions.length) * duration)
+              : null,
+            createdAt: startedAt,
+          });
+        });
+        const obtainedMarks = round2(Math.max(obtained, 0));
+        const percentage = totalMarks > 0 ? round2((obtainedMarks / totalMarks) * 100) : 0;
+        attempts.push({
+          id: attemptId,
+          quizId: quiz.id,
+          userId,
+          status: "SUBMITTED",
+          questionSnapshot: quiz.quizQuestions.map((qq, position) => ({
+            questionId: qq.questionId,
+            sectionId: qq.sectionId,
+            marks: Number(qq.marks),
+            position,
+          })),
+          optionOrder: Object.fromEntries(
+            quiz.quizQuestions.map((qq) => [qq.questionId, qq.question.options.map((o) => o.id)]),
+          ),
+          passingScorePercent: quiz.passingScorePercent,
+          negativeMarkingEnabled: quiz.negativeMarkingEnabled,
+          negativeMarksPerWrong: quiz.negativeMarksPerWrong,
+          totalMarks,
+          startedAt,
+          expiresAt: quiz.timeLimitMinutes
+            ? new Date(startedAt.getTime() + quiz.timeLimitMinutes * MINUTE)
+            : null,
+          submittedAt,
+          obtainedMarks,
+          percentage,
+          passed: percentage >= Number(quiz.passingScorePercent),
+          correctCount,
+          wrongCount,
+          unansweredCount,
+          createdAt: startedAt,
+        });
+        if (n === 0 && quiz.xpReward > 0) {
+          xp.push({
+            userId,
+            amount: quiz.xpReward,
+            reason: "QUIZ_COMPLETED",
+            sourceType: "Quiz",
+            sourceId: quiz.id,
+            createdAt: submittedAt,
+          });
+        }
+      }
+    }
+  }
+  await prisma.quizAttempt.createMany({ data: attempts, skipDuplicates: true });
+  await prisma.quizAttemptAnswer.createMany({ data: answers, skipDuplicates: true });
+
+  // ---- daily quiz habit
+  const dailies = await prisma.dailyQuiz.findMany({
+    where: { scope: "", date: { gte: new Date(today.getTime() - 20 * DAY), lte: today } },
+    select: { id: true, date: true, questionIds: true },
+  });
+  const daily: Prisma.DailyQuizAttemptCreateManyInput[] = [];
+  for (const s of students) {
+    const persona = s.persona!;
+    const userId = idOf.get(s.key)!;
+    for (const d of dailies) {
+      if (d.date.getTime() < daysAgo(persona.joined).getTime()) continue;
+      const r = rng(`daily:${s.key}:${d.id}`);
+      const recent = d.date.getTime() > NOW - 21 * DAY;
+      const habit = persona.dropped && recent ? 0.05 : persona.daily;
+      if (r() > habit) continue;
+      const count = (d.questionIds as string[]).length || 5;
+      const correct = clamp(Math.round(count * (persona.skill + (r() - 0.5) * 0.3)), 0, count);
+      const totalMs = Math.round((25 + r() * 70) * 1000);
+      const startedAt = new Date(d.date.getTime() - 330 * MINUTE + (17 * 60 + r() * 300) * MINUTE);
+      daily.push({
+        id: sid(`daily:${s.key}:${d.id}`),
+        dailyQuizId: d.id,
+        userId,
+        startedAt,
+        finishedAt: new Date(startedAt.getTime() + totalMs),
+        correctCount: correct,
+        totalMs,
+      });
+      if (correct > 0) {
+        xp.push({
+          userId,
+          amount: correct * 3,
+          reason: "DAILY_QUIZ",
+          sourceType: "DailyQuiz",
+          sourceId: d.id,
+          createdAt: new Date(startedAt.getTime() + totalMs),
+        });
+      }
+    }
+  }
+  await prisma.dailyQuizAttempt.createMany({ data: daily, skipDuplicates: true });
+  await prisma.xpEvent.createMany({ data: xp, skipDuplicates: true });
+
+  return (
+    `${INSTITUTE_NAME}: ${PEOPLE.length} people (1 admin, 2 coordinators, 4 mentors, ${students.length} students), ` +
+    `4 batches, ${sessions} classes / ${marks} new attendance marks, ${progress.length} lesson-progress rows, ` +
+    `${attempts.length} quiz attempts, ${daily.length} daily-quiz plays`
+  );
+}

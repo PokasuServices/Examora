@@ -14,9 +14,11 @@ import { CommunityActivity } from "@/components/dashboard/community-activity";
 import { QuickActions } from "@/components/dashboard/quick-actions";
 import { DashboardFooter } from "@/components/dashboard/footer";
 import type { DashboardScope } from "@/components/dashboard/scope";
+import { useHasModule } from "@/lib/modules";
 
 function DashboardContent() {
   const [scope, setScope] = React.useState<DashboardScope>("today");
+  const community = useHasModule("community");
 
   return (
     <main className="flex flex-col gap-8">
@@ -37,7 +39,7 @@ function DashboardContent() {
         <div className="flex flex-col gap-8 lg:order-2">
           <UpcomingActivities scope={scope} />
           <NotificationsWidget />
-          <CommunityActivity />
+          {community ? <CommunityActivity /> : null}
           <QuickActions />
         </div>
       </div>

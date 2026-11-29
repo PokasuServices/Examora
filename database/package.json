@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1091.0",
+    "@examora/tenancy": "workspace:*",
     "@examora/types": "workspace:*",
     "@prisma/client": "^6.2.1",
     "argon2": "^0.41.1"

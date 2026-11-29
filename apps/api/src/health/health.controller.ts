@@ -5,6 +5,7 @@ import { HealthCheck, HealthCheckService, MemoryHealthIndicator } from "@nestjs/
 import { Public } from "../common/decorators/public.decorator";
 import { PrismaHealthIndicator } from "./indicators/prisma.health";
 import { RedisHealthIndicator } from "./indicators/redis.health";
+import { SkipLicence } from "../common/decorators/licensed-module.decorator";
 
 /**
  * Liveness/readiness endpoints (DEVOPS-14 §6, Sprint 0 exit checklist).
@@ -16,6 +17,7 @@ import { RedisHealthIndicator } from "./indicators/redis.health";
  * fixed Linux container filesystem (see docs/TECHNICAL_DEBT_REGISTER.md).
  */
 @ApiTags("health")
+@SkipLicence()
 @Controller("health")
 export class HealthController {
   constructor(

@@ -1,3 +1,4 @@
+import { currentClientId } from "@examora/tenancy";
 import { Injectable } from "@nestjs/common";
 import type { RecommendationFeatureFlagDto, RecommendationType } from "@examora/types";
 import { RECOMMENDATION_TYPES } from "@examora/types";
@@ -14,7 +15,9 @@ export class RecommendationFeatureFlagsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async isEnabled(type: RecommendationType): Promise<boolean> {
-    const flag = await this.prisma.recommendationFeatureFlag.findUnique({ where: { type } });
+    const flag = await this.prisma.recommendationFeatureFlag.findUnique({
+      where: { clientId_type: { clientId: currentClientId(), type } },
+    });
     return flag?.isEnabled ?? true;
   }
 
@@ -41,7 +44,7 @@ export class RecommendationFeatureFlagsService {
     updatedById: string,
   ): Promise<RecommendationFeatureFlagDto> {
     const flag = await this.prisma.recommendationFeatureFlag.upsert({
-      where: { type },
+      where: { clientId_type: { clientId: currentClientId(), type } },
       update: { isEnabled, updatedById },
       create: { type, isEnabled, updatedById },
       include: { updatedBy: { select: { email: true } } },

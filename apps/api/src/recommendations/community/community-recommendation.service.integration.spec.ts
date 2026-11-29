@@ -1,3 +1,4 @@
+import { DEMO_CLIENT_ID } from "@examora/tenancy";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { PrismaService } from "../../prisma/prisma.service";
 import { CommunitySearchService } from "../../community/search/community-search.service";
@@ -114,6 +115,8 @@ describe("CommunityRecommendationService (integration)", () => {
       id: studentId,
       email: `community-rec-${suffix}@example.test`,
       roles: ["STUDENT"],
+      clientId: DEMO_CLIENT_ID,
+      instituteId: null,
     };
     const recs = await service.getRelatedDiscussions(actor);
     expect(recs.some((r) => r.threadId === threadId)).toBe(true);

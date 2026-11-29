@@ -20,6 +20,8 @@ import { QuizzesService } from "../assessment/quizzes/quizzes.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { StaffScopeService, type ScopeKind } from "../staff/staff-scope.service";
 import { UsersService } from "../users/users.service";
+import { LicenceService } from "../tenancy/licence.service";
+import { currentClientId } from "@examora/tenancy";
 import { DeskNotifier } from "./desk-notifier.service";
 import { USER_NAME_SELECT, person, personName } from "./desk-util";
 
@@ -88,7 +90,17 @@ export class StaffRequestsService {
     private readonly modules: ModulesService,
     private readonly lessons: LessonsService,
     private readonly quizzes: QuizzesService,
+    private readonly licences: LicenceService,
   ) {}
+
+  /** The franchisee a batch belongs to; its new students join it. */
+  private async cohortInstitute(cohortId: string): Promise<string | null> {
+    const c = await this.prisma.cohort.findUnique({
+      where: { id: cohortId },
+      select: { instituteId: true },
+    });
+    return c?.instituteId ?? null;
+  }
 
   private static readonly INCLUDE = {
     requestedBy: { select: USER_NAME_SELECT },
@@ -437,6 +449,7 @@ export class StaffRequestsService {
         firstName,
         lastName: rest.join(" ") || undefined,
         defaultRole: "STUDENT",
+        instituteId: await this.cohortInstitute(cohortId),
       });
     }
     await this.prisma.cohortMember.createMany({
@@ -548,6 +561,13 @@ export class StaffRequestsService {
         });
       }
     }
+    // Check the whole sheet against the licence first, so an import never
+    // stops halfway with some students added and some not.
+    const newcomers = valid.filter((v) => !existing.has(v.email)).length;
+    const instituteId = await this.cohortInstitute(cohortId);
+    if (canManage && newcomers > 0) {
+      await this.licences.assertSeat(currentClientId(), instituteId, "student", newcomers);
+    }
     if (dryRun) return { valid: valid.length, issues, warnings };
     let added = 0;
     let requests = 0;
@@ -561,6 +581,7 @@ export class StaffRequestsService {
             firstName,
             lastName: rest.join(" ") || undefined,
             defaultRole: "STUDENT",
+            instituteId,
           });
           userId = u.id;
           if (v.phone || v.guardianPhone) {

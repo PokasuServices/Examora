@@ -26,8 +26,10 @@ import { CreateTemplateDto } from "./dto/create-template.dto";
 import { UpdateTemplateDto } from "./dto/update-template.dto";
 import { TemplatesService } from "./templates.service";
 import { ProtectedDelete } from "../../common/decorators/protected-delete.decorator";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 @ApiTags("assignments: templates")
+@LicensedModule("assignments")
 @Controller("admin/assignments/templates")
 @RequirePermissions("assignment:manage")
 export class TemplatesController {

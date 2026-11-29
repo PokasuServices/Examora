@@ -6,9 +6,11 @@ import { RequirePermissions } from "../../common/decorators/require-permissions.
 import type { RequestUser } from "../../auth/types/request-user";
 import { CommunityAccessService } from "../common/community-access.service";
 import { CommunityActivityService } from "./community-activity.service";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 /** A user's own community activity timeline, or an admin's view of another's (ADR-0017). */
 @ApiTags("community: activity")
+@LicensedModule("community")
 @Controller("community/activity")
 @RequirePermissions("community:read")
 export class CommunityActivityController {

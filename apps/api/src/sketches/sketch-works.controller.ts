@@ -51,6 +51,7 @@ import { ProtectedDelete } from "../common/decorators/protected-delete.decorator
 import { Scoped } from "../staff/scoped.decorator";
 import { ActorScope } from "../staff/scope-where";
 import type { StaffScope } from "../staff/staff-scope.service";
+import { LicensedModule } from "../common/decorators/licensed-module.decorator";
 
 export class ConfirmVersionDto extends SketchFileDto {
   @ApiProperty()
@@ -203,6 +204,7 @@ export class ReportStatusDto {
 }
 
 @ApiTags("student: sketch workspace")
+@LicensedModule("practice")
 @Controller("sketch-works")
 @RequirePermissions("quiz:read")
 export class SketchWorksController {
@@ -382,6 +384,7 @@ export class SketchWorksController {
 }
 
 @ApiTags("admin: sketch rating sets & reports")
+@LicensedModule("practice")
 @Controller("admin/sketch-works")
 @Scoped(["sketchVersion", "params:versionId"])
 @RequirePermissions("assignment:review")

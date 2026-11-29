@@ -22,12 +22,14 @@ import { CommunityReportsService } from "./community-reports.service";
 import { CreateReportDto } from "./dto/create-report.dto";
 import { ListReportsQueryDto } from "./dto/list-reports-query.dto";
 import { ReviewReportDto } from "./dto/review-report.dto";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 /**
  * Reporting (any authenticated user, `community:read`) and the moderation
  * queue (`community:moderate` only) — ADR-0017.
  */
 @ApiTags("community: moderation")
+@LicensedModule("community")
 @Controller("community")
 @RequirePermissions("community:read")
 export class CommunityReportsController {

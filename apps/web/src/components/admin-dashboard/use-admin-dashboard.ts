@@ -16,6 +16,7 @@ import type {
 } from "@examora/types";
 import { useAdminAnalyticsApi } from "@/lib/admin-analytics-api";
 import { useAdminDashboardApi, type HealthCheckResult } from "@/lib/admin-dashboard-api";
+import { emptyIfUnlicensed } from "@/lib/modules";
 import { ADMIN_ORIGIN } from "./admin-links";
 
 type Status = "loading" | "ready" | "error";
@@ -138,9 +139,10 @@ export function useAdminDashboard() {
       analyticsApi.getCommunityAnalytics(30),
       analyticsApi.getNotificationDeliveryAnalytics(),
       dashboardApi.getHealth(),
-      dashboardApi.listRecentOrders(6),
-      dashboardApi.listRefundQueue("REQUESTED", 6),
-      dashboardApi.listModerationQueue("PENDING", 6),
+      // Store and community are licensed add-ons: empty when the plan lacks them.
+      emptyIfUnlicensed(dashboardApi.listRecentOrders(6)),
+      emptyIfUnlicensed(dashboardApi.listRefundQueue("REQUESTED", 6)),
+      emptyIfUnlicensed(dashboardApi.listModerationQueue("PENDING", 6)),
       dashboardApi.listTemplates(1),
     ])
       .then(

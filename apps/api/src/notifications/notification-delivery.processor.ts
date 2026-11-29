@@ -1,6 +1,7 @@
 import { Inject, Logger } from "@nestjs/common";
 import { Processor, WorkerHost } from "@nestjs/bullmq";
 import type { Job } from "bullmq";
+import { runAsOwnerOf } from "../tenancy/job-tenant";
 import { AuditService } from "../audit/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
 import {
@@ -67,6 +68,18 @@ export class NotificationDeliveryProcessor extends WorkerHost {
   }
 
   async process(job: Job<NotificationDeliveryJobData>): Promise<void> {
+    // Jobs carry no request: run as the client that owns the record.
+    await runAsOwnerOf(
+      () =>
+        this.prisma.notificationDelivery.findUnique({
+          where: { id: job.data.deliveryId },
+          select: { clientId: true },
+        }),
+      () => this.handle(job),
+    );
+  }
+
+  private async handle(job: Job<NotificationDeliveryJobData>): Promise<void> {
     const delivery = (await this.prisma.notificationDelivery.findUnique({
       where: { id: job.data.deliveryId },
       include: { notification: { include: { user: true } } },

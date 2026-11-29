@@ -43,10 +43,14 @@ enum UserStatus {
 
 enum RoleName {
   STUDENT
+  /// The Examora platform owner (us). Belongs to no client.
+  PLATFORM_OWNER
   MENTOR
   REVIEWER
   ADMINISTRATOR
   GUARDIAN
+  /// Runs an institute day to day: batches, timetable, attendance, notices, admissions.
+  COORDINATOR
 
   @@map("role_name")
 }
@@ -407,6 +411,10 @@ enum CmsWorkflowStatus {
 
 /// Platform user. Identity & Access core entity (DB-05 §3, SRS-02 Table 5).
 model User {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId        String?    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  /// The institute (franchisee) this person belongs to; null for client-wide staff.
+  instituteId     String?    @map("institute_id") @db.Uuid
   id              String     @id @default(uuid()) @db.Uuid
   email           String     @unique
   passwordHash    String?    @map("password_hash")
@@ -542,8 +550,11 @@ model User {
   shoutoutsReceived         MentorShoutout[]       @relation("ShoutoutsToStudent")
   shoutoutsGiven            MentorShoutout[]       @relation("ShoutoutsByMentor")
   batchAnnouncements        BatchAnnouncement[]    @relation("AnnouncementsBy")
+  institute                 Institute?             @relation(fields: [instituteId], references: [id], onDelete: SetNull)
 
   @@index([status])
+  @@index([instituteId])
+  @@index([clientId])
   @@map("users")
 }
 
@@ -585,6 +596,8 @@ model RolePermission {
 }
 
 model UserRole {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId   String?  @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   userId     String   @map("user_id") @db.Uuid
   roleId     String   @map("role_id") @db.Uuid
   assignedAt DateTime @default(now()) @map("assigned_at")
@@ -593,6 +606,7 @@ model UserRole {
   role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
 
   @@id([userId, roleId])
+  @@index([clientId])
   @@map("user_roles")
 }
 
@@ -648,6 +662,8 @@ model VerificationToken {
 /// GUARDIAN_COMMUNICATION specifically). Every consent action is a new row —
 /// never updated — so history is always reconstructable.
 model ConsentRecord {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String      @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id        String      @id @default(uuid()) @db.Uuid
   userId    String      @map("user_id") @db.Uuid
   type      ConsentType
@@ -659,11 +675,14 @@ model ConsentRecord {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, type])
+  @@index([clientId])
   @@map("consent_records")
 }
 
 /// Append-only audit log. Never deleted, never updated after insert (MDG-00 §14, SEC-13 §7).
 model AuditLog {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId      String?  @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id            String   @id @default(uuid()) @db.Uuid
   actorId       String?  @map("actor_id") @db.Uuid
   action        String
@@ -680,6 +699,7 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([actorId])
   @@index([createdAt])
+  @@index([clientId])
   @@map("audit_logs")
 }
 
@@ -695,9 +715,11 @@ model AuditLog {
 /// Fashion). Pure taxonomy — not learning content — so it carries isActive
 /// rather than the ContentStatus publish lifecycle.
 model Category {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId    String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id          String    @id @default(uuid()) @db.Uuid
   name        String
-  slug        String    @unique
+  slug        String
   description String?
   isActive    Boolean   @default(true) @map("is_active")
   position    Int       @default(0)
@@ -709,15 +731,19 @@ model Category {
 
   courses Course[]
 
+  @@unique([clientId, slug])
   @@index([isActive])
+  @@index([clientId])
   @@map("categories")
 }
 
 model Course {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId      String        @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id            String        @id @default(uuid()) @db.Uuid
   categoryId    String?       @map("category_id") @db.Uuid
   title         String
-  slug          String        @unique
+  slug          String
   description   String?
   examType      String?       @map("exam_type")
   status        ContentStatus @default(DRAFT)
@@ -748,13 +774,17 @@ model Course {
   cohorts            Cohort[]
   dailySchedules     DailyQuizSchedule[]
 
+  @@unique([clientId, slug])
   @@index([categoryId])
   @@index([status])
   @@index([examType])
+  @@index([clientId])
   @@map("courses")
 }
 
 model Subject {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId    String        @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id          String        @id @default(uuid()) @db.Uuid
   courseId    String        @map("course_id") @db.Uuid
   title       String
@@ -788,10 +818,13 @@ model Subject {
   @@unique([courseId, slug])
   @@index([courseId])
   @@index([status])
+  @@index([clientId])
   @@map("subjects")
 }
 
 model Topic {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId    String        @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id          String        @id @default(uuid()) @db.Uuid
   subjectId   String        @map("subject_id") @db.Uuid
   title       String
@@ -818,10 +851,13 @@ model Topic {
   @@unique([subjectId, slug])
   @@index([subjectId])
   @@index([status])
+  @@index([clientId])
   @@map("topics")
 }
 
 model Module {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId    String        @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id          String        @id @default(uuid()) @db.Uuid
   topicId     String        @map("topic_id") @db.Uuid
   title       String
@@ -844,10 +880,13 @@ model Module {
   @@unique([topicId, slug])
   @@index([topicId])
   @@index([status])
+  @@index([clientId])
   @@map("modules")
 }
 
 model Lesson {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId        String            @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id              String            @id @default(uuid()) @db.Uuid
   moduleId        String            @map("module_id") @db.Uuid
   title           String
@@ -876,6 +915,7 @@ model Lesson {
   @@unique([moduleId, slug])
   @@index([moduleId])
   @@index([status])
+  @@index([clientId])
   @@map("lessons")
 }
 
@@ -886,6 +926,8 @@ model Lesson {
 // lessons. `courseId` is denormalized for fast course-level aggregation.
 // ---------------------------------------------------------------------------
 model LessonProgress {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId      String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id            String    @id @default(uuid()) @db.Uuid
   userId        String    @map("user_id") @db.Uuid
   lessonId      String    @map("lesson_id") @db.Uuid
@@ -904,6 +946,7 @@ model LessonProgress {
   @@index([userId, courseId])
   @@index([userId, lastViewedAt])
   @@index([courseId])
+  @@index([clientId])
   @@map("lesson_progress")
 }
 
@@ -919,6 +962,8 @@ model LessonProgress {
 /// of a parallel "question category" entity (ADR-0014); `tags` is a flat
 /// array rather than a normalized Tag entity for the same reason.
 model Question {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId            String          @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id                  String          @id @default(uuid()) @db.Uuid
   subjectId           String?         @map("subject_id") @db.Uuid
   /// Topic the question tests (drives topic-level analysis in reports).
@@ -970,10 +1015,13 @@ model Question {
   @@index([status])
   @@index([type])
   @@index([difficulty])
+  @@index([clientId])
   @@map("questions")
 }
 
 model QuestionOption {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId   String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id         String   @id @default(uuid()) @db.Uuid
   questionId String   @map("question_id") @db.Uuid
   text       String
@@ -987,6 +1035,7 @@ model QuestionOption {
   question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
 
   @@index([questionId])
+  @@index([clientId])
   @@map("question_options")
 }
 
@@ -995,10 +1044,12 @@ model QuestionOption {
 /// at start (ADR-0014) so editing a quiz never retroactively changes an
 /// attempt already underway or submitted.
 model Quiz {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId               String           @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id                     String           @id @default(uuid()) @db.Uuid
   subjectId              String?          @map("subject_id") @db.Uuid
   title                  String
-  slug                   String           @unique
+  slug                   String
   description            String?
   status                 ContentStatus    @default(DRAFT)
   timeLimitMinutes       Int?             @map("time_limit_minutes")
@@ -1047,14 +1098,18 @@ model Quiz {
   relatedThreads   Thread[]          @relation("ThreadsByQuiz")
   cohorts          QuizCohort[]
 
+  @@unique([clientId, slug])
   @@index([subjectId])
   @@index([topicId])
   @@index([practiceCategoryId])
   @@index([status])
+  @@index([clientId])
   @@map("quizzes")
 }
 
 model QuizSection {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId         String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id               String   @id @default(uuid()) @db.Uuid
   quizId           String   @map("quiz_id") @db.Uuid
   title            String
@@ -1069,6 +1124,7 @@ model QuizSection {
   quizQuestions QuizQuestion[]
 
   @@index([quizId])
+  @@index([clientId])
   @@map("quiz_sections")
 }
 
@@ -1076,6 +1132,8 @@ model QuizSection {
 /// from the question) so the same question can carry different weight in
 /// different quizzes.
 model QuizQuestion {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId      String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id            String   @id @default(uuid()) @db.Uuid
   quizId        String   @map("quiz_id") @db.Uuid
   questionId    String   @map("question_id") @db.Uuid
@@ -1094,6 +1152,7 @@ model QuizQuestion {
   @@index([quizId])
   @@index([questionId])
   @@index([sectionId])
+  @@index([clientId])
   @@map("quiz_questions")
 }
 
@@ -1102,10 +1161,12 @@ model QuizQuestion {
 /// fixed (ADR-0014). `version` guards the submit transition against
 /// concurrent double-submission.
 model QuizAttempt {
-  id     String            @id @default(uuid()) @db.Uuid
-  quizId String            @map("quiz_id") @db.Uuid
-  userId String            @map("user_id") @db.Uuid
-  status QuizAttemptStatus @default(IN_PROGRESS)
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId String            @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  id       String            @id @default(uuid()) @db.Uuid
+  quizId   String            @map("quiz_id") @db.Uuid
+  userId   String            @map("user_id") @db.Uuid
+  status   QuizAttemptStatus @default(IN_PROGRESS)
 
   /// {questionId, sectionId, marks}[] in frozen presentation order.
   questionSnapshot Json @map("question_snapshot")
@@ -1144,10 +1205,13 @@ model QuizAttempt {
   @@index([quizId])
   @@index([userId, status])
   @@index([status, expiresAt])
+  @@index([clientId])
   @@map("quiz_attempts")
 }
 
 model QuizAttemptAnswer {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId          String        @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id                String        @id @default(uuid()) @db.Uuid
   attemptId         String        @map("attempt_id") @db.Uuid
   questionId        String        @map("question_id") @db.Uuid
@@ -1179,6 +1243,7 @@ model QuizAttemptAnswer {
   @@unique([attemptId, questionId])
   @@index([attemptId])
   @@index([questionId])
+  @@index([clientId])
   @@map("quiz_attempt_answers")
 }
 
@@ -1193,6 +1258,8 @@ model QuizAttemptAnswer {
 /// a live relation (ADR-0015): editing a template never changes assignments
 /// already created from it.
 model AssignmentTemplate {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId    String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id          String    @id @default(uuid()) @db.Uuid
   title       String
   brief       String
@@ -1206,14 +1273,17 @@ model AssignmentTemplate {
   updatedAt   DateTime  @updatedAt @map("updated_at")
   deletedAt   DateTime? @map("deleted_at")
 
+  @@index([clientId])
   @@map("assignment_templates")
 }
 
 model Assignment {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId    String        @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id          String        @id @default(uuid()) @db.Uuid
   subjectId   String?       @map("subject_id") @db.Uuid
   title       String
-  slug        String        @unique
+  slug        String
   brief       String
   /// { allowedMimeTypes: string[], maxFileSizeMb: number, maxFiles: number }
   fileRules   Json          @map("file_rules")
@@ -1233,12 +1303,16 @@ model Assignment {
   submissions    AssignmentSubmission[]
   relatedThreads Thread[]               @relation("ThreadsByAssignment")
 
+  @@unique([clientId, slug])
   @@index([subjectId])
   @@index([status])
+  @@index([clientId])
   @@map("assignments")
 }
 
 model RubricCriterion {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId     String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id           String   @id @default(uuid()) @db.Uuid
   assignmentId String   @map("assignment_id") @db.Uuid
   title        String
@@ -1252,6 +1326,7 @@ model RubricCriterion {
   scores     RubricScore[]
 
   @@index([assignmentId])
+  @@index([clientId])
   @@map("rubric_criteria")
 }
 
@@ -1259,6 +1334,8 @@ model RubricCriterion {
 /// new row with an incremented version (ADR-0015) — "Student Assignment
 /// History" is simply every row for (assignmentId, studentId), newest first.
 model AssignmentSubmission {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId     String                     @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id           String                     @id @default(uuid()) @db.Uuid
   assignmentId String                     @map("assignment_id") @db.Uuid
   studentId    String                     @map("student_id") @db.Uuid
@@ -1282,10 +1359,13 @@ model AssignmentSubmission {
   @@index([studentId])
   @@index([reviewerId])
   @@index([status])
+  @@index([clientId])
   @@map("assignment_submissions")
 }
 
 model SubmissionFile {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId     String         @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id           String         @id @default(uuid()) @db.Uuid
   submissionId String         @map("submission_id") @db.Uuid
   fileName     String         @map("file_name")
@@ -1298,6 +1378,7 @@ model SubmissionFile {
   submission AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
 
   @@index([submissionId])
+  @@index([clientId])
   @@map("submission_files")
 }
 
@@ -1305,6 +1386,8 @@ model SubmissionFile {
 /// save partial scores without exposing them; publishing flips the parent
 /// submission's status to `decision` (ADR-0015).
 model AssignmentReview {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId       String          @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id             String          @id @default(uuid()) @db.Uuid
   submissionId   String          @unique @map("submission_id") @db.Uuid
   reviewerId     String          @map("reviewer_id") @db.Uuid
@@ -1321,10 +1404,13 @@ model AssignmentReview {
   scores     RubricScore[]
 
   @@index([reviewerId])
+  @@index([clientId])
   @@map("assignment_reviews")
 }
 
 model RubricScore {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId     String  @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id           String  @id @default(uuid()) @db.Uuid
   reviewId     String  @map("review_id") @db.Uuid
   criterionId  String  @map("criterion_id") @db.Uuid
@@ -1335,12 +1421,15 @@ model RubricScore {
   criterion RubricCriterion  @relation(fields: [criterionId], references: [id], onDelete: Cascade)
 
   @@unique([reviewId, criterionId])
+  @@index([clientId])
   @@map("rubric_scores")
 }
 
 /// Freeform, submission-scoped notes — distinct from structured rubric
 /// feedback (ADR-0015). Visible to the student, the assigned reviewer, and admins.
 model AssignmentComment {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId     String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id           String   @id @default(uuid()) @db.Uuid
   submissionId String   @map("submission_id") @db.Uuid
   authorId     String   @map("author_id") @db.Uuid
@@ -1351,6 +1440,7 @@ model AssignmentComment {
   author     User                 @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
   @@index([submissionId])
+  @@index([clientId])
   @@map("assignment_comments")
 }
 
@@ -1359,6 +1449,8 @@ model AssignmentComment {
 /// model. Workload (assigned-student count vs. maxStudents) is computed from
 /// MentorAssignment, not stored here.
 model MentorProfile {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId       String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id             String   @id @default(uuid()) @db.Uuid
   userId         String   @unique @map("user_id") @db.Uuid
   bio            String?
@@ -1369,6 +1461,7 @@ model MentorProfile {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([clientId])
   @@map("mentor_profiles")
 }
 
@@ -1378,6 +1471,8 @@ model MentorProfile {
 /// active mentor per student" is enforced in MentorAssignmentService, not a
 /// DB constraint (mirrors D-07's raw-SQL-is-an-exception stance).
 model MentorAssignment {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId     String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id           String    @id @default(uuid()) @db.Uuid
   studentId    String    @map("student_id") @db.Uuid
   mentorId     String    @map("mentor_id") @db.Uuid
@@ -1391,12 +1486,15 @@ model MentorAssignment {
 
   @@index([studentId, unassignedAt])
   @@index([mentorId, unassignedAt])
+  @@index([clientId])
   @@map("mentor_assignments")
 }
 
 /// Private mentor note about a student — never visible to the student or a
 /// guardian (ADR-0016).
 model MentorNote {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id        String   @id @default(uuid()) @db.Uuid
   studentId String   @map("student_id") @db.Uuid
   mentorId  String   @map("mentor_id") @db.Uuid
@@ -1408,11 +1506,14 @@ model MentorNote {
   mentor  User @relation("MentorNotesByMentor", fields: [mentorId], references: [id], onDelete: Cascade)
 
   @@index([studentId])
+  @@index([clientId])
   @@map("mentor_notes")
 }
 
 /// A task a mentor assigns to a student, with a due date (ADR-0016).
 model MentorTask {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId    String           @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id          String           @id @default(uuid()) @db.Uuid
   studentId   String           @map("student_id") @db.Uuid
   mentorId    String           @map("mentor_id") @db.Uuid
@@ -1429,6 +1530,7 @@ model MentorTask {
 
   @@index([studentId])
   @@index([mentorId, status])
+  @@index([clientId])
   @@map("mentor_tasks")
 }
 
@@ -1436,6 +1538,8 @@ model MentorTask {
 /// (private-forever) in that feedback is the thing a mentor explicitly
 /// shares (ADR-0016).
 model MentorFeedback {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id        String   @id @default(uuid()) @db.Uuid
   studentId String   @map("student_id") @db.Uuid
   mentorId  String   @map("mentor_id") @db.Uuid
@@ -1446,12 +1550,15 @@ model MentorFeedback {
   mentor  User @relation("MentorFeedbackByMentor", fields: [mentorId], references: [id], onDelete: Cascade)
 
   @@index([studentId])
+  @@index([clientId])
   @@map("mentor_feedback")
 }
 
 /// A logged 1:1 mentor-student meeting (manually recorded, no calendar
 /// integration — ADR-0016).
 model MentorMeeting {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId        String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id              String   @id @default(uuid()) @db.Uuid
   studentId       String   @map("student_id") @db.Uuid
   mentorId        String   @map("mentor_id") @db.Uuid
@@ -1464,6 +1571,7 @@ model MentorMeeting {
   mentor  User @relation("MentorMeetingsByMentor", fields: [mentorId], references: [id], onDelete: Cascade)
 
   @@index([studentId])
+  @@index([clientId])
   @@map("mentor_meetings")
 }
 
@@ -1479,6 +1587,8 @@ model MentorMeeting {
 /// MentorProfile's shape. reputationPoints is a denormalized running total
 /// backed by the append-only ReputationEvent ledger below.
 model CommunityProfile {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId         String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id               String   @id @default(uuid()) @db.Uuid
   userId           String   @unique @map("user_id") @db.Uuid
   reputationPoints Int      @default(0) @map("reputation_points")
@@ -1487,12 +1597,15 @@ model CommunityProfile {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([clientId])
   @@map("community_profiles")
 }
 
 /// Append-only reputation ledger — every point change is recorded here;
 /// CommunityProfile.reputationPoints is the denormalized sum.
 model ReputationEvent {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id        String   @id @default(uuid()) @db.Uuid
   userId    String   @map("user_id") @db.Uuid
   points    Int
@@ -1502,15 +1615,18 @@ model ReputationEvent {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([clientId])
   @@map("reputation_events")
 }
 
 /// Top-level forum grouping (e.g. "General Discussion", "Design Help"),
 /// admin-managed.
 model ForumCategory {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId    String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id          String    @id @default(uuid()) @db.Uuid
   title       String
-  slug        String    @unique
+  slug        String
   description String?
   position    Int       @default(0)
   isActive    Boolean   @default(true) @map("is_active")
@@ -1522,11 +1638,15 @@ model ForumCategory {
   createdBy User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
   boards    ForumBoard[]
 
+  @@unique([clientId, slug])
+  @@index([clientId])
   @@map("forum_categories")
 }
 
 /// A board within a category (e.g. "Fashion Design"), admin-managed.
 model ForumBoard {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId    String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id          String    @id @default(uuid()) @db.Uuid
   categoryId  String    @map("category_id") @db.Uuid
   title       String
@@ -1545,6 +1665,7 @@ model ForumBoard {
 
   @@unique([categoryId, slug])
   @@index([categoryId])
+  @@index([clientId])
   @@map("forum_boards")
 }
 
@@ -1554,6 +1675,8 @@ model ForumBoard {
 /// isPinned/isLocked/isHidden are independent toggles a thread can hold
 /// simultaneously (a pinned+locked+closed announcement is a normal state).
 model Thread {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId            String       @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id                  String       @id @default(uuid()) @db.Uuid
   boardId             String       @map("board_id") @db.Uuid
   authorId            String       @map("author_id") @db.Uuid
@@ -1591,12 +1714,15 @@ model Thread {
   @@index([boardId, status])
   @@index([authorId])
   @@index([type])
+  @@index([clientId])
   @@map("threads")
 }
 
 /// A reply to a thread — also serves as a Doubt Resolution "answer" when
 /// isAcceptedAnswer is set. Nested via parentReplyId (self-relation).
 model Reply {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId         String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id               String    @id @default(uuid()) @db.Uuid
   threadId         String    @map("thread_id") @db.Uuid
   authorId         String    @map("author_id") @db.Uuid
@@ -1620,6 +1746,7 @@ model Reply {
   @@index([threadId])
   @@index([parentReplyId])
   @@index([authorId])
+  @@index([clientId])
   @@map("replies")
 }
 
@@ -1627,6 +1754,8 @@ model Reply {
 /// pattern (no DB-level FK, since a single column can't reference two
 /// different tables); application code validates the target exists.
 model CommunityLike {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId   String              @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id         String              @id @default(uuid()) @db.Uuid
   userId     String              @map("user_id") @db.Uuid
   targetType CommunityTargetType @map("target_type")
@@ -1637,12 +1766,15 @@ model CommunityLike {
 
   @@unique([userId, targetType, targetId])
   @@index([targetType, targetId])
+  @@index([clientId])
   @@map("community_likes")
 }
 
 /// Bookmarking a thread for later — threads only (not replies), matching
 /// typical "save this discussion" UX.
 model CommunityBookmark {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id        String   @id @default(uuid()) @db.Uuid
   userId    String   @map("user_id") @db.Uuid
   threadId  String   @map("thread_id") @db.Uuid
@@ -1652,12 +1784,15 @@ model CommunityBookmark {
   thread Thread @relation(fields: [threadId], references: [id], onDelete: Cascade)
 
   @@unique([userId, threadId])
+  @@index([clientId])
   @@map("community_bookmarks")
 }
 
 /// Following a thread — a foundation for a future notification sprint; this
 /// sprint only records who follows what.
 model ThreadFollow {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id        String   @id @default(uuid()) @db.Uuid
   userId    String   @map("user_id") @db.Uuid
   threadId  String   @map("thread_id") @db.Uuid
@@ -1667,12 +1802,15 @@ model ThreadFollow {
   thread Thread @relation(fields: [threadId], references: [id], onDelete: Cascade)
 
   @@unique([userId, threadId])
+  @@index([clientId])
   @@map("thread_follows")
 }
 
 /// A report queued for moderator review — targetType/targetId mirror
 /// CommunityLike's polymorphic-lite pattern.
 model CommunityReport {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId     String                @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id           String                @id @default(uuid()) @db.Uuid
   reporterId   String                @map("reporter_id") @db.Uuid
   targetType   CommunityTargetType   @map("target_type")
@@ -1688,6 +1826,7 @@ model CommunityReport {
 
   @@index([status])
   @@index([targetType, targetId])
+  @@index([clientId])
   @@map("community_reports")
 }
 
@@ -1696,6 +1835,8 @@ model CommunityReport {
 /// second, dedicated BullMQ queue+processor since Sprint 5's processor is
 /// compile-time bound to AssignmentSubmission's SubmissionFile (ADR-0017).
 model CommunityAttachment {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId   String         @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id         String         @id @default(uuid()) @db.Uuid
   threadId   String?        @map("thread_id") @db.Uuid
   replyId    String?        @map("reply_id") @db.Uuid
@@ -1713,6 +1854,7 @@ model CommunityAttachment {
 
   @@index([threadId])
   @@index([replyId])
+  @@index([clientId])
   @@map("community_attachments")
 }
 
@@ -1727,6 +1869,8 @@ model CommunityAttachment {
 /// in place (new expiresAt, status back to ACTIVE), never re-inserted; Order
 /// is the historical purchase record.
 model Enrollment {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId   String           @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id         String           @id @default(uuid()) @db.Uuid
   userId     String           @map("user_id") @db.Uuid
   courseId   String           @map("course_id") @db.Uuid
@@ -1745,14 +1889,17 @@ model Enrollment {
 
   @@unique([userId, courseId])
   @@index([courseId])
+  @@index([clientId])
   @@map("enrollments")
 }
 
 /// Applies to a single order at checkout time (ADR-0018 — no cart/bundle
 /// model yet). redemptionCount only increments once the order reaches PAID.
 model Coupon {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId        String             @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id              String             @id @default(uuid()) @db.Uuid
-  code            String             @unique
+  code            String
   discountType    CouponDiscountType @map("discount_type")
   discountValue   Decimal            @map("discount_value") @db.Decimal(10, 2)
   maxRedemptions  Int?               @map("max_redemptions")
@@ -1767,6 +1914,8 @@ model Coupon {
   createdBy User?   @relation(fields: [createdById], references: [id], onDelete: SetNull)
   orders    Order[]
 
+  @@unique([clientId, code])
+  @@index([clientId])
   @@map("coupons")
 }
 
@@ -1774,6 +1923,8 @@ model Coupon {
 /// line-items model yet). The historical/audit trail Enrollment does not
 /// preserve on its own.
 model Order {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId       String      @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id             String      @id @default(uuid()) @db.Uuid
   userId         String      @map("user_id") @db.Uuid
   courseId       String      @map("course_id") @db.Uuid
@@ -1797,6 +1948,7 @@ model Order {
   @@index([userId])
   @@index([status])
   @@index([courseId])
+  @@index([clientId])
   @@map("orders")
 }
 
@@ -1804,6 +1956,8 @@ model Order {
 /// webhook (never a client callback) moves this to CAPTURED and the parent
 /// Order to PAID. Idempotent by gatewayPaymentId.
 model Payment {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId         String         @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id               String         @id @default(uuid()) @db.Uuid
   orderId          String         @map("order_id") @db.Uuid
   gateway          PaymentGateway @default(RAZORPAY)
@@ -1820,10 +1974,13 @@ model Payment {
 
   @@index([orderId])
   @@index([gatewayOrderId])
+  @@index([clientId])
   @@map("payments")
 }
 
 model Invoice {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId      String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id            String   @id @default(uuid()) @db.Uuid
   orderId       String   @unique @map("order_id") @db.Uuid
   invoiceNumber String   @unique @map("invoice_number")
@@ -1833,6 +1990,7 @@ model Invoice {
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
+  @@index([clientId])
   @@map("invoices")
 }
 
@@ -1840,6 +1998,8 @@ model Invoice {
 /// settlement is deferred (TD-037, ADR-0018). Approving revokes the
 /// associated Enrollment and marks the Order REFUNDED/PARTIALLY_REFUNDED.
 model Refund {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId      String       @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id            String       @id @default(uuid()) @db.Uuid
   orderId       String       @map("order_id") @db.Uuid
   requestedById String       @map("requested_by_id") @db.Uuid
@@ -1855,6 +2015,7 @@ model Refund {
   reviewedBy  User? @relation("RefundsByReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
 
   @@index([orderId])
+  @@index([clientId])
   @@map("refunds")
 }
 
@@ -1863,6 +2024,8 @@ model Refund {
 /// Mustache-style placeholders; channels that support rich content (Email)
 /// may additionally use `subject`.
 model NotificationTemplate {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId     String              @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id           String              @id @default(uuid()) @db.Uuid
   eventType    String              @map("event_type")
   channel      NotificationChannel
@@ -1872,7 +2035,8 @@ model NotificationTemplate {
   createdAt    DateTime            @default(now()) @map("created_at")
   updatedAt    DateTime            @updatedAt @map("updated_at")
 
-  @@unique([eventType, channel])
+  @@unique([clientId, eventType, channel])
+  @@index([clientId])
   @@map("notification_templates")
 }
 
@@ -1882,6 +2046,8 @@ model NotificationTemplate {
 /// Transactional notifications (password reset, email verification) bypass
 /// all suppression here — see ADR-0019 §5.
 model NotificationPreference {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId        String?                @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id              String                 @id @default(uuid()) @db.Uuid
   userId          String                 @unique @map("user_id") @db.Uuid
   emailEnabled    Boolean                @default(true) @map("email_enabled")
@@ -1900,6 +2066,7 @@ model NotificationPreference {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([clientId])
   @@map("notification_preferences")
 }
 
@@ -1908,6 +2075,8 @@ model NotificationPreference {
 /// tracks per-channel delivery state; a single Notification can fan out to
 /// several NotificationDelivery rows (e.g. Email + In-App + Web Push).
 model Notification {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId        String?   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id              String    @id @default(uuid()) @db.Uuid
   userId          String    @map("user_id") @db.Uuid
   eventType       String    @map("event_type")
@@ -1926,6 +2095,7 @@ model Notification {
   @@index([userId, createdAt])
   @@index([userId, isRead])
   @@index([createdAt])
+  @@index([clientId])
   @@map("notifications")
 }
 
@@ -1934,6 +2104,8 @@ model Notification {
 /// delivery (e.g. SMS) back to the original delivery it escalated from (e.g.
 /// WhatsApp) after exhausted retries (ADR-0019 §7).
 model NotificationDelivery {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId            String?                    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id                  String                     @id @default(uuid()) @db.Uuid
   notificationId      String                     @map("notification_id") @db.Uuid
   channel             NotificationChannel
@@ -1964,12 +2136,15 @@ model NotificationDelivery {
   @@index([status])
   @@index([providerMessageId])
   @@index([channel, status])
+  @@index([clientId])
   @@map("notification_deliveries")
 }
 
 /// A browser's Web Push subscription (standard Web Push API, VAPID —
 /// ADR-0019 §6). One user may have several (one per browser/device).
 model WebPushSubscription {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String?  @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id        String   @id @default(uuid()) @db.Uuid
   userId    String   @map("user_id") @db.Uuid
   endpoint  String   @unique
@@ -1980,6 +2155,7 @@ model WebPushSubscription {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([clientId])
   @@map("web_push_subscriptions")
 }
 
@@ -1989,6 +2165,8 @@ model WebPushSubscription {
 /// summary Notification to `createdBy` — it does not attach the CSV/PDF file
 /// (TD-042); an admin opens the live dashboard or on-demand export for that.
 model ScheduledReport {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId    String        @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id          String        @id @default(uuid()) @db.Uuid
   createdById String        @map("created_by_id") @db.Uuid
   name        String
@@ -2008,6 +2186,7 @@ model ScheduledReport {
 
   @@index([createdById])
   @@index([isActive, nextRunAt])
+  @@index([clientId])
   @@map("scheduled_reports")
 }
 
@@ -2015,8 +2194,10 @@ model ScheduledReport {
 /// admin disable a specific recommendation surface platform-wide without a
 /// deploy. Absence of a row for a type means enabled (fail-open default).
 model RecommendationFeatureFlag {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId    String             @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id          String             @id @default(uuid()) @db.Uuid
-  type        RecommendationType @unique
+  type        RecommendationType
   isEnabled   Boolean            @default(true) @map("is_enabled")
   updatedById String?            @map("updated_by_id") @db.Uuid
   createdAt   DateTime           @default(now()) @map("created_at")
@@ -2024,6 +2205,8 @@ model RecommendationFeatureFlag {
 
   updatedBy User? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
 
+  @@unique([clientId, type])
+  @@index([clientId])
   @@map("recommendation_feature_flags")
 }
 
@@ -2032,6 +2215,8 @@ model RecommendationFeatureFlag {
 /// to PENDING (quarantine-by-default) until the shared malware scanner
 /// primitive marks it CLEAN via CmsAssetScanQueueService.
 model CmsAsset {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId     String         @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id           String         @id @default(uuid()) @db.Uuid
   fileName     String         @map("file_name")
   mimeType     String         @map("mime_type")
@@ -2046,12 +2231,15 @@ model CmsAsset {
   usages     CmsAssetUsage[]
   banners    CmsBanner[]
 
+  @@index([clientId])
   @@map("cms_assets")
 }
 
 /// Tracks which content items reference a given asset — "Asset Reuse"
 /// (ADR-0022 §5) without scanning content bodies for asset references.
 model CmsAssetUsage {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId    String         @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id          String         @id @default(uuid()) @db.Uuid
   assetId     String         @map("asset_id") @db.Uuid
   contentType CmsContentType @map("content_type")
@@ -2062,15 +2250,18 @@ model CmsAssetUsage {
 
   @@unique([assetId, contentType, contentId])
   @@index([contentType, contentId])
+  @@index([clientId])
   @@map("cms_asset_usages")
 }
 
 /// Landing Pages and Static Pages (Sprint 12, ADR-0022 §2) — one model, a
 /// `pageType` discriminator, since both are identically shaped.
 model CmsPage {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId             String            @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id                   String            @id @default(uuid()) @db.Uuid
   pageType             CmsPageType       @map("page_type")
-  slug                 String            @unique
+  slug                 String
   title                String
   body                 String
   seoTitle             String?           @map("seo_title")
@@ -2088,11 +2279,15 @@ model CmsPage {
   createdBy User  @relation("CmsPageCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
   updatedBy User? @relation("CmsPageUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
+  @@unique([clientId, slug])
   @@index([pageType, status])
+  @@index([clientId])
   @@map("cms_pages")
 }
 
 model CmsFaqItem {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId             String            @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id                   String            @id @default(uuid()) @db.Uuid
   question             String
   answer               String
@@ -2112,10 +2307,13 @@ model CmsFaqItem {
   updatedBy User? @relation("CmsFaqItemUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@index([status, position])
+  @@index([clientId])
   @@map("cms_faq_items")
 }
 
 model CmsAnnouncement {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId             String            @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id                   String            @id @default(uuid()) @db.Uuid
   title                String
   body                 String
@@ -2133,10 +2331,13 @@ model CmsAnnouncement {
   updatedBy User? @relation("CmsAnnouncementUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@index([status])
+  @@index([clientId])
   @@map("cms_announcements")
 }
 
 model CmsBanner {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId             String            @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id                   String            @id @default(uuid()) @db.Uuid
   title                String
   imageAssetId         String?           @map("image_asset_id") @db.Uuid
@@ -2158,6 +2359,7 @@ model CmsBanner {
   updatedBy  User?     @relation("CmsBannerUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 
   @@index([placement, status, position])
+  @@index([clientId])
   @@map("cms_banners")
 }
 
@@ -2165,6 +2367,8 @@ model CmsBanner {
 /// §3) — one table backs Content Version History/Compare/Restore for
 /// Pages/FAQ/Announcements/Banners alike, keyed by (contentType, contentId).
 model CmsContentVersion {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId      String            @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id            String            @id @default(uuid()) @db.Uuid
   contentType   CmsContentType    @map("content_type")
   contentId     String            @map("content_id") @db.Uuid
@@ -2179,6 +2383,7 @@ model CmsContentVersion {
 
   @@unique([contentType, contentId, versionNumber])
   @@index([contentType, contentId])
+  @@index([clientId])
   @@map("cms_content_versions")
 }
 
@@ -2187,6 +2392,8 @@ model CmsContentVersion {
 /// unique so the same lesson/quiz/test can never pay out twice for the same
 /// reason; a perfect-score bonus is a separate reason on the same source.
 model XpEvent {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId   String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id         String   @id @default(uuid()) @db.Uuid
   userId     String   @map("user_id") @db.Uuid
   amount     Int
@@ -2201,11 +2408,14 @@ model XpEvent {
 
   @@unique([userId, reason, sourceType, sourceId])
   @@index([userId, createdAt])
+  @@index([clientId])
   @@map("xp_events")
 }
 
 /// "Rate your understanding of this topic so far" on the Learn topic page (1 = Poor … 5 = Excellent).
 model TopicRating {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id        String   @id @default(uuid()) @db.Uuid
   userId    String   @map("user_id") @db.Uuid
   topicId   String   @map("topic_id") @db.Uuid
@@ -2218,6 +2428,7 @@ model TopicRating {
 
   @@unique([userId, topicId])
   @@index([topicId])
+  @@index([clientId])
   @@map("topic_ratings")
 }
 
@@ -2225,6 +2436,8 @@ model TopicRating {
 /// past paper for a given year. examLabel distinguishes exams that share a
 /// course (e.g. "NID B.Des" and "UCEED" under NID UG | UCEED).
 model PastPaperStat {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId      String @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id            String @id @default(uuid()) @db.Uuid
   courseId      String @map("course_id") @db.Uuid
   examLabel     String @map("exam_label")
@@ -2237,11 +2450,14 @@ model PastPaperStat {
 
   @@unique([courseId, examLabel, subjectId, year])
   @@index([courseId])
+  @@index([clientId])
   @@map("past_paper_stats")
 }
 
 /// Practice page tabs (e.g. "Mock tests", "Past year papers") within a course.
 model PracticeCategory {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId    String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id          String   @id @default(uuid()) @db.Uuid
   courseId    String   @map("course_id") @db.Uuid
   title       String
@@ -2256,11 +2472,14 @@ model PracticeCategory {
 
   @@unique([courseId, slug])
   @@index([courseId])
+  @@index([clientId])
   @@map("practice_categories")
 }
 
 /// "Report question" from a student (wrong answer key, typo, unclear figure…).
 model QuestionReport {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId   String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id         String    @id @default(uuid()) @db.Uuid
   questionId String    @map("question_id") @db.Uuid
   userId     String    @map("user_id") @db.Uuid
@@ -2275,6 +2494,7 @@ model QuestionReport {
   user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([status, createdAt])
+  @@index([clientId])
   @@map("question_reports")
 }
 
@@ -2288,6 +2508,8 @@ enum DoubtKind {
 }
 
 model QuestionDoubt {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId     String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id           String    @id @default(uuid()) @db.Uuid
   questionId   String    @map("question_id") @db.Uuid
   userId       String    @map("user_id") @db.Uuid
@@ -2309,10 +2531,13 @@ model QuestionDoubt {
   claps    DoubtClap[]
 
   @@index([questionId, createdAt])
+  @@index([clientId])
   @@map("question_doubts")
 }
 
 model DoubtClap {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   doubtId   String   @map("doubt_id") @db.Uuid
   userId    String   @map("user_id") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at")
@@ -2321,12 +2546,15 @@ model DoubtClap {
   user  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([doubtId, userId])
+  @@index([clientId])
   @@map("doubt_claps")
 }
 
 /// Ratings of an uploaded sketch (an UPLOAD answer): the student's self-rating
 /// and an expert's rating per criterion (1–5 each), plus the expert's marks.
 model SketchReview {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId         String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id               String    @id @default(uuid()) @db.Uuid
   answerId         String    @unique @map("answer_id") @db.Uuid
   selfScores       Json?     @map("self_scores")
@@ -2339,11 +2567,14 @@ model SketchReview {
   answer QuizAttemptAnswer @relation(fields: [answerId], references: [id], onDelete: Cascade)
   expert User?             @relation("SketchExpert", fields: [expertId], references: [id], onDelete: SetNull)
 
+  @@index([clientId])
   @@map("sketch_reviews")
 }
 
 /// A fellow student's 1–5 rating of a sketch in the community gallery.
 model SketchPeerRating {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id        String   @id @default(uuid()) @db.Uuid
   answerId  String   @map("answer_id") @db.Uuid
   raterId   String   @map("rater_id") @db.Uuid
@@ -2354,11 +2585,14 @@ model SketchPeerRating {
   rater  User              @relation(fields: [raterId], references: [id], onDelete: Cascade)
 
   @@unique([answerId, raterId])
+  @@index([clientId])
   @@map("sketch_peer_ratings")
 }
 
 /// The day's 10 questions, picked once per date from the daily pool.
 model DailyQuiz {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId    String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id          String   @id @default(uuid()) @db.Uuid
   date        DateTime @db.Date
   /// "" = the platform-wide paper; otherwise the course id of a mentor-scheduled paper.
@@ -2368,13 +2602,16 @@ model DailyQuiz {
 
   attempts DailyQuizAttempt[]
 
-  @@unique([date, scope])
+  @@unique([clientId, date, scope])
+  @@index([clientId])
   @@map("daily_quizzes")
 }
 
 /// A mentor's daily quiz for a course on a date (the course's quiz calendar).
 /// One per course per day; a clash moves to the next free day.
 model DailyQuizSchedule {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId    String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id          String   @id @default(uuid()) @db.Uuid
   courseId    String   @map("course_id") @db.Uuid
   date        DateTime @db.Date
@@ -2389,10 +2626,13 @@ model DailyQuizSchedule {
   createdBy User   @relation("DailySchedulesBy", fields: [createdById], references: [id], onDelete: Cascade)
 
   @@unique([courseId, date])
+  @@index([clientId])
   @@map("daily_quiz_schedules")
 }
 
 model DailyQuizAttempt {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId     String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id           String    @id @default(uuid()) @db.Uuid
   dailyQuizId  String    @map("daily_quiz_id") @db.Uuid
   userId       String    @map("user_id") @db.Uuid
@@ -2410,14 +2650,17 @@ model DailyQuizAttempt {
 
   @@unique([dailyQuizId, userId])
   @@index([dailyQuizId, correctCount, totalMs])
+  @@index([clientId])
   @@map("daily_quiz_attempts")
 }
 
 /// A college students can explore, shortlist and enquire about.
 model College {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId       String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id             String   @id @default(uuid()) @db.Uuid
   name           String
-  slug           String   @unique
+  slug           String
   city           String
   /// ARCHITECTURE, DESIGN, FASHION, STUDY_ABROAD
   categories     String[] @default([])
@@ -2437,11 +2680,15 @@ model College {
   enquiries  CollegeEnquiry[]
   webinars   Webinar[]
 
+  @@unique([clientId, slug])
   @@index([published, position])
+  @@index([clientId])
   @@map("colleges")
 }
 
 model CollegeShortlist {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   userId    String   @map("user_id") @db.Uuid
   collegeId String   @map("college_id") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at")
@@ -2450,10 +2697,13 @@ model CollegeShortlist {
   college College @relation(fields: [collegeId], references: [id], onDelete: Cascade)
 
   @@id([userId, collegeId])
+  @@index([clientId])
   @@map("college_shortlists")
 }
 
 model CollegeEnquiry {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id        String   @id @default(uuid()) @db.Uuid
   userId    String   @map("user_id") @db.Uuid
   collegeId String   @map("college_id") @db.Uuid
@@ -2466,15 +2716,18 @@ model CollegeEnquiry {
   college College @relation(fields: [collegeId], references: [id], onDelete: Cascade)
 
   @@index([status, createdAt])
+  @@index([clientId])
   @@map("college_enquiries")
 }
 
 /// An online session (e.g. a college meet) students can register for.
 model Webinar {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId    String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id          String   @id @default(uuid()) @db.Uuid
   collegeId   String?  @map("college_id") @db.Uuid
   title       String
-  slug        String   @unique
+  slug        String
   description String?
   bannerUrl   String?  @map("banner_url")
   startsAt    DateTime @map("starts_at")
@@ -2488,11 +2741,15 @@ model Webinar {
   college       College?              @relation(fields: [collegeId], references: [id], onDelete: SetNull)
   registrations WebinarRegistration[]
 
+  @@unique([clientId, slug])
   @@index([published, startsAt])
+  @@index([clientId])
   @@map("webinars")
 }
 
 model WebinarRegistration {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   webinarId String   @map("webinar_id") @db.Uuid
   userId    String   @map("user_id") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at")
@@ -2501,11 +2758,14 @@ model WebinarRegistration {
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([webinarId, userId])
+  @@index([clientId])
   @@map("webinar_registrations")
 }
 
 /// The score a student is aiming for in a course's exam.
 model StudentGoal {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId      String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id            String   @id @default(uuid()) @db.Uuid
   userId        String   @map("user_id") @db.Uuid
   courseId      String   @map("course_id") @db.Uuid
@@ -2517,11 +2777,14 @@ model StudentGoal {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, courseId])
+  @@index([clientId])
   @@map("student_goals")
 }
 
 /// A milestone an admin sets for a course ("Finish Mental Ability by 15 Jan").
 model CourseCheckpoint {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id        String    @id @default(uuid()) @db.Uuid
   courseId  String    @map("course_id") @db.Uuid
   title     String
@@ -2533,10 +2796,13 @@ model CourseCheckpoint {
   completions CheckpointCompletion[]
 
   @@index([courseId])
+  @@index([clientId])
   @@map("course_checkpoints")
 }
 
 model CheckpointCompletion {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId     String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   checkpointId String   @map("checkpoint_id") @db.Uuid
   userId       String   @map("user_id") @db.Uuid
   completedAt  DateTime @default(now()) @map("completed_at")
@@ -2545,11 +2811,14 @@ model CheckpointCompletion {
   user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([checkpointId, userId])
+  @@index([clientId])
   @@map("checkpoint_completions")
 }
 
 /// "Mark as studied" on a weak topic surfaced by the Practice page.
 model TopicStudyMark {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   userId   String   @map("user_id") @db.Uuid
   topicId  String   @map("topic_id") @db.Uuid
   markedAt DateTime @default(now()) @map("marked_at")
@@ -2558,26 +2827,31 @@ model TopicStudyMark {
   topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
 
   @@id([userId, topicId])
+  @@index([clientId])
   @@map("topic_study_marks")
 }
 
 /// A batch / classroom of students (e.g. "2026 NID UCEED – Online"); licences can be assigned per cohort.
 /// A batch of students: course, mentors, members and weekly class timetable.
 model Cohort {
-  id         String    @id @default(uuid()) @db.Uuid
-  name       String
-  batch      String?
-  courseId   String?   @map("course_id") @db.Uuid
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId    String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  /// The institute (franchisee) that runs this batch.
+  instituteId String    @map("institute_id") @db.Uuid
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String
+  batch       String?
+  courseId    String?   @map("course_id") @db.Uuid
   /// OFFLINE, ONLINE or HYBRID
-  mode       String    @default("OFFLINE")
+  mode        String    @default("OFFLINE")
   /// [{ day: 0-6 (Sunday = 0), start: "HH:MM", end: "HH:MM" }], India time
-  schedule   Json      @default("[]")
-  startsOn   DateTime? @map("starts_on") @db.Date
-  endsOn     DateTime? @map("ends_on") @db.Date
-  location   String?
-  meetingUrl String?   @map("meeting_url")
-  isActive   Boolean   @default(true) @map("is_active")
-  createdAt  DateTime  @default(now()) @map("created_at")
+  schedule    Json      @default("[]")
+  startsOn    DateTime? @map("starts_on") @db.Date
+  endsOn      DateTime? @map("ends_on") @db.Date
+  location    String?
+  meetingUrl  String?   @map("meeting_url")
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at")
 
   course        Course?             @relation(fields: [courseId], references: [id], onDelete: SetNull)
   members       CohortMember[]
@@ -2586,12 +2860,17 @@ model Cohort {
   quizzes       QuizCohort[]
   reports       ProgressReport[]
   announcements BatchAnnouncement[]
+  institute     Institute           @relation(fields: [instituteId], references: [id], onDelete: Restrict)
 
   @@index([courseId])
+  @@index([instituteId])
+  @@index([clientId])
   @@map("cohorts")
 }
 
 model CohortMentor {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   cohortId String    @map("cohort_id") @db.Uuid
   mentorId String    @map("mentor_id") @db.Uuid
   /// PRIMARY (the batch's mentor, one per batch) or COVER (temporary)
@@ -2605,11 +2884,14 @@ model CohortMentor {
 
   @@id([cohortId, mentorId])
   @@index([mentorId])
+  @@index([clientId])
   @@map("cohort_mentors")
 }
 
 /// A mentor asking an administrator to delete a record (mentors can't delete directly).
 model DeletionRequest {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId      String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id            String    @id @default(uuid()) @db.Uuid
   targetType    String    @map("target_type")
   targetId      String    @map("target_id") @db.Uuid
@@ -2630,10 +2912,13 @@ model DeletionRequest {
 
   @@index([status, createdAt])
   @@index([targetType, targetId])
+  @@index([clientId])
   @@map("deletion_requests")
 }
 
 model CohortMember {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   cohortId String   @map("cohort_id") @db.Uuid
   userId   String   @map("user_id") @db.Uuid
   joinedAt DateTime @default(now()) @map("joined_at")
@@ -2642,6 +2927,7 @@ model CohortMember {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([cohortId, userId])
+  @@index([clientId])
   @@map("cohort_members")
 }
 
@@ -2651,6 +2937,8 @@ model CohortMember {
 // right after. Not part of any quiz score.
 // ---------------------------------------------------------------------------
 model LessonQuestion {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId   String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id         String   @id @default(uuid()) @db.Uuid
   lessonId   String   @map("lesson_id") @db.Uuid
   questionId String   @map("question_id") @db.Uuid
@@ -2663,10 +2951,13 @@ model LessonQuestion {
 
   @@unique([lessonId, questionId])
   @@index([lessonId])
+  @@index([clientId])
   @@map("lesson_questions")
 }
 
 model LessonQuestionAnswer {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId          String        @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id                String        @id @default(uuid()) @db.Uuid
   userId            String        @map("user_id") @db.Uuid
   lessonQuestionId  String        @map("lesson_question_id") @db.Uuid
@@ -2680,11 +2971,14 @@ model LessonQuestionAnswer {
   lessonQuestion LessonQuestion @relation(fields: [lessonQuestionId], references: [id], onDelete: Cascade)
 
   @@unique([userId, lessonQuestionId])
+  @@index([clientId])
   @@map("lesson_question_answers")
 }
 
 /// A comment pinned to a spot on a sketch (x, y are 0..1 of the image's width/height).
 model SketchComment {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id        String    @id @default(uuid()) @db.Uuid
   /// Pins on the test upload keep the attempt answer; pins on revisions use versionId.
   answerId  String?   @map("answer_id") @db.Uuid
@@ -2702,12 +2996,15 @@ model SketchComment {
 
   @@index([answerId])
   @@index([versionId])
+  @@index([clientId])
   @@map("sketch_comments")
 }
 
 /// A student's share link for a practice test. The sharer earns XP when other
 /// signed-in students open it (one reward per person, capped per share).
 model TestShare {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id        String   @id @default(uuid()) @db.Uuid
   sharerId  String   @map("sharer_id") @db.Uuid
   quizId    String   @map("quiz_id") @db.Uuid
@@ -2719,10 +3016,13 @@ model TestShare {
   visits TestShareVisit[]
 
   @@unique([sharerId, quizId])
+  @@index([clientId])
   @@map("test_shares")
 }
 
 model TestShareVisit {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id        String   @id @default(uuid()) @db.Uuid
   shareId   String   @map("share_id") @db.Uuid
   visitorId String   @map("visitor_id") @db.Uuid
@@ -2732,11 +3032,14 @@ model TestShareVisit {
   visitor User      @relation(fields: [visitorId], references: [id], onDelete: Cascade)
 
   @@unique([shareId, visitorId])
+  @@index([clientId])
   @@map("test_share_visits")
 }
 
 /// A named set of rating factors for sketch questions, e.g. "Observation drawing".
 model SketchRubric {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id        String   @id @default(uuid()) @db.Uuid
   title     String
   /// [{ title, description }] in order.
@@ -2746,11 +3049,14 @@ model SketchRubric {
 
   questions Question[]
 
+  @@index([clientId])
   @@map("sketch_rubrics")
 }
 
 /// A student's sketch for one question: the test upload plus revisions (max 4 uploads).
 model SketchWork {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId   String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id         String   @id @default(uuid()) @db.Uuid
   userId     String   @map("user_id") @db.Uuid
   questionId String   @map("question_id") @db.Uuid
@@ -2767,6 +3073,7 @@ model SketchWork {
 
   @@unique([userId, questionId])
   @@index([questionId])
+  @@index([clientId])
   @@map("sketch_works")
 }
 
@@ -2778,6 +3085,8 @@ enum SketchVersionKind {
 }
 
 model SketchVersion {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId    String            @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id          String            @id @default(uuid()) @db.Uuid
   workId      String            @map("work_id") @db.Uuid
   kind        SketchVersionKind
@@ -2795,10 +3104,13 @@ model SketchVersion {
   peerFeedback SketchPeerFeedback[]
 
   @@index([workId])
+  @@index([clientId])
   @@map("sketch_versions")
 }
 
 model SketchWorkView {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   workId    String   @map("work_id") @db.Uuid
   viewerId  String   @map("viewer_id") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at")
@@ -2807,10 +3119,13 @@ model SketchWorkView {
   viewer User       @relation(fields: [viewerId], references: [id], onDelete: Cascade)
 
   @@id([workId, viewerId])
+  @@index([clientId])
   @@map("sketch_work_views")
 }
 
 model SketchClap {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   workId    String   @map("work_id") @db.Uuid
   userId    String   @map("user_id") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at")
@@ -2819,11 +3134,14 @@ model SketchClap {
   user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([workId, userId])
+  @@index([clientId])
   @@map("sketch_claps")
 }
 
 /// General comments on a sketch (pins on the image are SketchComment).
 model SketchWorkComment {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id        String    @id @default(uuid()) @db.Uuid
   workId    String    @map("work_id") @db.Uuid
   authorId  String    @map("author_id") @db.Uuid
@@ -2835,10 +3153,13 @@ model SketchWorkComment {
   author User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
   @@index([workId])
+  @@index([clientId])
   @@map("sketch_work_comments")
 }
 
 model SketchReport {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId   String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id         String   @id @default(uuid()) @db.Uuid
   workId     String   @map("work_id") @db.Uuid
   reporterId String   @map("reporter_id") @db.Uuid
@@ -2850,6 +3171,7 @@ model SketchReport {
   reporter User       @relation(fields: [reporterId], references: [id], onDelete: Cascade)
 
   @@unique([workId, reporterId])
+  @@index([clientId])
   @@map("sketch_reports")
 }
 
@@ -2862,6 +3184,8 @@ enum SketchRatingKind {
 
 /// 1–5 per factor on one version, by the owner (SELF, once, locked) or a reviewer (EXPERT).
 model SketchVersionRating {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String           @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id        String           @id @default(uuid()) @db.Uuid
   versionId String           @map("version_id") @db.Uuid
   raterId   String           @map("rater_id") @db.Uuid
@@ -2876,11 +3200,14 @@ model SketchVersionRating {
 
   @@unique([versionId, raterId])
   @@index([versionId])
+  @@index([clientId])
   @@map("sketch_version_ratings")
 }
 
 /// A classmate's feedback on one version: the factors they liked plus a comment.
 model SketchPeerFeedback {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId     String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id           String   @id @default(uuid()) @db.Uuid
   versionId    String   @map("version_id") @db.Uuid
   raterId      String   @map("rater_id") @db.Uuid
@@ -2895,24 +3222,30 @@ model SketchPeerFeedback {
 
   @@unique([versionId, raterId])
   @@index([raterId, createdAt])
+  @@index([clientId])
   @@map("sketch_peer_feedback")
 }
 
 /// When a student last looked at a tab ("assignments", …), so dashboards can
 /// flag what is new since then.
 model UserSeen {
-  userId String   @map("user_id") @db.Uuid
-  key    String
-  seenAt DateTime @map("seen_at")
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  userId   String   @map("user_id") @db.Uuid
+  key      String
+  seenAt   DateTime @map("seen_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, key])
+  @@index([clientId])
   @@map("user_seen")
 }
 
 /// A student's own labels on a topic on the Learn page: favourite (important) and on hold.
 model TopicMark {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   userId    String   @map("user_id") @db.Uuid
   topicId   String   @map("topic_id") @db.Uuid
   favourite Boolean  @default(false)
@@ -2924,6 +3257,7 @@ model TopicMark {
 
   @@id([userId, topicId])
   @@index([topicId])
+  @@index([clientId])
   @@map("topic_marks")
 }
 
@@ -2932,6 +3266,8 @@ model TopicMark {
 /// the patch is applied on approval), NEW_STUDENT (create an account and add
 /// it to a batch).
 model StaffRequest {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId      String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id            String    @id @default(uuid()) @db.Uuid
   kind          String
   targetType    String    @map("target_type")
@@ -2952,11 +3288,14 @@ model StaffRequest {
 
   @@index([status, kind, createdAt])
   @@index([targetType, targetId])
+  @@index([clientId])
   @@map("staff_requests")
 }
 
 /// One class of a batch on a date (from the timetable or added by hand).
 model ClassSession {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id        String    @id @default(uuid()) @db.Uuid
   cohortId  String    @map("cohort_id") @db.Uuid
   date      DateTime  @db.Date
@@ -2978,10 +3317,13 @@ model ClassSession {
 
   @@unique([cohortId, date, start])
   @@index([date])
+  @@index([clientId])
   @@map("class_sessions")
 }
 
 model AttendanceRecord {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   sessionId String   @map("session_id") @db.Uuid
   userId    String   @map("user_id") @db.Uuid
   /// PRESENT, ABSENT, LATE or EXCUSED
@@ -2994,12 +3336,15 @@ model AttendanceRecord {
 
   @@id([sessionId, userId])
   @@index([userId])
+  @@index([clientId])
   @@map("attendance_records")
 }
 
 /// A quiz published to specific batches (class quizzes, mentor mock tests).
 /// A quiz with no rows here is visible to the whole course as before.
 model QuizCohort {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   quizId   String   @map("quiz_id") @db.Uuid
   cohortId String   @map("cohort_id") @db.Uuid
   addedAt  DateTime @default(now()) @map("added_at")
@@ -3009,12 +3354,15 @@ model QuizCohort {
 
   @@id([quizId, cohortId])
   @@index([cohortId])
+  @@index([clientId])
   @@map("quiz_cohorts")
 }
 
 /// A mentor's report about a student; reaches the admin dashboard and needs
 /// admin approval. MONTHLY report card, ALERT (e.g. absences) or PTM notes.
 model ProgressReport {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId    String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id          String    @id @default(uuid()) @db.Uuid
   studentId   String    @map("student_id") @db.Uuid
   cohortId    String?   @map("cohort_id") @db.Uuid
@@ -3041,11 +3389,14 @@ model ProgressReport {
   @@index([status, submittedAt])
   @@index([studentId])
   @@index([mentorId])
+  @@index([clientId])
   @@map("progress_reports")
 }
 
 /// A mentor's badge for a student ("Best sketch this week"), shown in Rewards.
 model MentorShoutout {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id        String   @id @default(uuid()) @db.Uuid
   studentId String   @map("student_id") @db.Uuid
   mentorId  String   @map("mentor_id") @db.Uuid
@@ -3058,11 +3409,14 @@ model MentorShoutout {
 
   @@index([studentId, createdAt])
   @@index([mentorId, createdAt])
+  @@index([clientId])
   @@map("mentor_shoutouts")
 }
 
 /// A mentor's message to a batch (class change, mock reminder, resources).
 model BatchAnnouncement {
+  /// Owning client (tenant). Set automatically from the request; never edit.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
   id        String   @id @default(uuid()) @db.Uuid
   cohortId  String   @map("cohort_id") @db.Uuid
   authorId  String   @map("author_id") @db.Uuid
@@ -3076,5 +3430,100 @@ model BatchAnnouncement {
   author User   @relation("AnnouncementsBy", fields: [authorId], references: [id], onDelete: Cascade)
 
   @@index([cohortId, createdAt])
+  @@index([clientId])
   @@map("batch_announcements")
+}
+
+// ---------------------------------------------------------------------------
+// Tenancy (licensing phase 1): Examora -> Client (licence holder) -> Institute
+// (franchisee / branch) -> batches. Every other table carries client_id; the
+// API's Prisma extension filters and tags it per request (@examora/tenancy).
+
+enum ClientStatus {
+  ACTIVE
+  SUSPENDED
+
+  @@map("client_status")
+}
+
+/// A company / firm that holds an Examora licence.
+model Client {
+  id        String       @id @default(uuid()) @db.Uuid
+  name      String
+  /// Short code used in links and the X-Examora-Client header, e.g. "acme".
+  slug      String       @unique
+  status    ClientStatus @default(ACTIVE)
+  /// Why the owner suspended the client (shown to the owner only).
+  statusReason String? @map("status_reason")
+
+  /// Licence (phase 2, ADR-0025). Limits and modules come from the plan; the
+  /// client's own values below override it (null = take the plan's).
+  planId                  String?   @map("plan_id") @db.Uuid
+  licenceStartsAt         DateTime? @map("licence_starts_at")
+  licenceEndsAt           DateTime? @map("licence_ends_at")
+  maxInstitutes           Int?      @map("max_institutes")
+  maxStaffPerInstitute    Int?      @map("max_staff_per_institute")
+  maxStudentsPerInstitute Int?      @map("max_students_per_institute")
+  /// Add-on module keys on top of the plan's (LICENCE_MODULES in @examora/types).
+  extraModules            String[]  @default([]) @map("extra_modules")
+
+  contactName  String? @map("contact_name")
+  contactEmail String? @map("contact_email")
+  contactPhone String? @map("contact_phone")
+  notes        String?
+
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  plan       Plan?       @relation(fields: [planId], references: [id], onDelete: Restrict)
+  institutes Institute[]
+
+  @@map("clients")
+}
+
+/// A licence plan the Examora owner sells. Limits: null = no limit.
+model Plan {
+  id                      String   @id @default(uuid()) @db.Uuid
+  /// Short code, e.g. "growth".
+  code                    String   @unique
+  name                    String
+  description             String?
+  /// Indicative price per month, in rupees (reference only; billing is offline).
+  priceMonthly            Int?     @map("price_monthly")
+  maxInstitutes           Int?     @map("max_institutes")
+  maxStaffPerInstitute    Int?     @map("max_staff_per_institute")
+  maxStudentsPerInstitute Int?     @map("max_students_per_institute")
+  /// Module keys included (LICENCE_MODULES in @examora/types).
+  modules                 String[] @default([])
+  /// Retired plans stay on existing clients but can't be chosen for new ones.
+  isActive                Boolean  @default(true) @map("is_active")
+  createdAt               DateTime @default(now()) @map("created_at")
+  updatedAt               DateTime @updatedAt @map("updated_at")
+
+  clients Client[]
+
+  @@map("plans")
+}
+
+/// One franchisee / branch of a client. A client always has at least one (its head office).
+model Institute {
+  id        String   @id @default(uuid()) @db.Uuid
+  clientId  String   @map("client_id") @db.Uuid
+  name      String
+  /// Short code unique within the client, e.g. "pune-fc".
+  code      String
+  city      String?
+  /// The client's head office (exactly one per client).
+  isMain    Boolean  @default(false) @map("is_main")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  client  Client   @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  users   User[]
+  cohorts Cohort[]
+
+  @@unique([clientId, code])
+  @@index([clientId])
+  @@map("institutes")
 }

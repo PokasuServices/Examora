@@ -47,10 +47,18 @@ export function useAssessmentApi() {
 
   return {
     // Questions
-    listQuestions: (params?: { status?: ContentStatus; type?: QuestionType }) => {
-      const qs = new URLSearchParams({ pageSize: "100" });
+    listQuestions: (params?: {
+      status?: ContentStatus;
+      type?: QuestionType;
+      search?: string;
+      subjectId?: string;
+      pageSize?: number;
+    }) => {
+      const qs = new URLSearchParams({ pageSize: String(params?.pageSize ?? 100) });
       if (params?.status) qs.set("status", params.status);
       if (params?.type) qs.set("type", params.type);
+      if (params?.search?.trim()) qs.set("search", params.search.trim());
+      if (params?.subjectId) qs.set("subjectId", params.subjectId);
       return request<PaginatedData<Question>>(`${BASE}/questions?${qs.toString()}`, {
         method: "GET",
       });

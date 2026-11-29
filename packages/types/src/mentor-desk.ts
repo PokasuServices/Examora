@@ -167,6 +167,73 @@ export interface MentorTodayView {
     coverEndsOn: string | null;
   }[];
   shoutoutsLeft: number;
+  /** Last 6 weeks across my students, oldest first */
+  trend: DashboardTrendPoint[];
+  /** What I've made, by state */
+  content: { drafts: number; live: number; inReview: number; returned: number };
+  /** My students' average quiz score over the last 30 days */
+  avgScore: number | null;
+}
+
+export interface DashboardTrendPoint {
+  /** Monday of the week (YYYY-MM-DD) */
+  week: string;
+  /** Attendance % that week */
+  attendance: number | null;
+  /** Average quiz score % that week */
+  score: number | null;
+}
+
+// ---------------------------------------------------------------- my content
+
+export const MY_CONTENT_KINDS = ["question", "quiz", "assignment"] as const;
+export type MyContentKind = (typeof MY_CONTENT_KINDS)[number];
+
+/** DRAFT, LIVE, IN_REVIEW (waiting for the admin), RETURNED (admin declined), ARCHIVED */
+export type MyContentState = "DRAFT" | "LIVE" | "IN_REVIEW" | "RETURNED" | "ARCHIVED";
+
+export interface MyContentItem {
+  kind: MyContentKind;
+  id: string;
+  title: string;
+  /** e.g. "Single choice · Medium", "Mock test · 25 questions", "Due 4 Dec" */
+  detail: string;
+  courseTitle: string | null;
+  state: MyContentState;
+  /** Batches it is published to (quizzes) */
+  batches: string[];
+  /** Questions only: has an explanation */
+  hasExplanation?: boolean;
+  /** Admin's note when a request was declined */
+  note?: string | null;
+  updatedAt: string;
+  /** Staff-workspace page to open it */
+  href: string;
+}
+
+export interface MyContentPage {
+  items: MyContentItem[];
+  total: number;
+  counts: Record<MyContentKind, number> & { inReview: number; drafts: number };
+}
+
+// ---------------------------------------------------------------- guided quiz creation
+
+export const MENTOR_QUIZ_KINDS = ["CLASS", "MOCK"] as const;
+export type MentorQuizKind = (typeof MENTOR_QUIZ_KINDS)[number];
+
+export interface MentorQuizInput {
+  kind: MentorQuizKind;
+  courseId: string;
+  subjectId?: string | null;
+  title: string;
+  description?: string;
+  timeLimitMinutes?: number | null;
+  negativeMarksPerWrong?: number | null;
+  /** Section titles, e.g. ["Part A", "Part B"] */
+  sections?: string[];
+  /** Batches that see it; empty = everyone on the course (mock tests only) */
+  cohortIds: string[];
 }
 
 // ---------------------------------------------------------------- review inbox

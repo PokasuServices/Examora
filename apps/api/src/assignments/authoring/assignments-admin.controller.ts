@@ -32,8 +32,10 @@ import { ProtectedDelete } from "../../common/decorators/protected-delete.decora
 import { Scoped } from "../../staff/scoped.decorator";
 import { ActorScope, scopeWhere } from "../../staff/scope-where";
 import type { StaffScope } from "../../staff/staff-scope.service";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 @ApiTags("assignments: admin")
+@LicensedModule("assignments")
 @Controller("admin/assignments")
 @Scoped(["assignment", "params:id"], ["subject", "body:subjectId"], ["subject", "query:subjectId"])
 @RequirePermissions("assignment:manage")

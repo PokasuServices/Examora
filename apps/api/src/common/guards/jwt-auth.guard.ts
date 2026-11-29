@@ -23,9 +23,26 @@ export class JwtAuthGuard extends AuthGuard("jwt") {
     ]);
 
     if (isPublic) {
-      return true;
+      return this.softAuthenticate(context);
     }
 
     return super.canActivate(context);
+  }
+
+  /**
+   * Public routes still honour a valid token when one is sent, so a signed-in
+   * person sees their own client's public pages rather than the default
+   * client's. A missing or bad token is simply ignored here.
+   */
+  private async softAuthenticate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<{ headers: Record<string, unknown> }>();
+    const header = request.headers.authorization;
+    if (typeof header !== "string" || !header.startsWith("Bearer ")) return true;
+    try {
+      await super.canActivate(context);
+    } catch {
+      // Signed-out view.
+    }
+    return true;
   }
 }

@@ -19,6 +19,25 @@ export interface AuthenticatedUser {
   emailVerified: boolean;
   roles: import("./role").RoleName[];
   permissions: import("./permission").PermissionCode[];
+  /** The client (licence holder) this person belongs to; null for the platform owner. */
+  client?: TenantClientSummary | null;
+  /** Their institute (franchisee); null for client-wide staff. */
+  institute?: TenantInstituteSummary | null;
+}
+
+export interface TenantClientSummary {
+  id: string;
+  name: string;
+  slug: string;
+  /** Licensed add-on modules (core features are always on); menus hide the rest. */
+  modules: import("./licence").LicenceModuleKey[];
+}
+
+export interface TenantInstituteSummary {
+  id: string;
+  name: string;
+  code: string;
+  isMain: boolean;
 }
 
 /** Fuller profile shape for GET/PUT /users/me (FR-PROFILE-01) — identity fields only. */

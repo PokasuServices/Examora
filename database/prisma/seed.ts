@@ -3,16 +3,31 @@ import {
   BASELINE_PERMISSION_CODES,
   MENTOR_PERMISSION_CODES,
   PERMISSION_CODES,
+  CLIENT_ADMIN_PERMISSION_CODES,
+  COORDINATOR_PERMISSION_CODES,
+  PLATFORM_OWNER_PERMISSION_CODES,
   REVIEWER_PERMISSION_CODES,
   type PermissionCode,
   type RoleName,
 } from "@examora/types";
 import * as argon2 from "argon2";
-import { PrismaClient } from "../generated/client/index.js";
+import { Prisma, PrismaClient } from "../generated/client/index.js";
 import { deterministicUuid } from "./seed-id.js";
 import { seedStudentModule } from "./seed-student-module.js";
+import {
+  DEMO_CLIENT_ID,
+  DEMO_INSTITUTE_ID,
+  GLOBAL_MODELS,
+  runWithTenant,
+  withTenancy,
+} from "@examora/tenancy";
+import { ensureDemoClient, seedPlatformOwner, seedSecondClient } from "./seed-tenants.js";
+import { seedPeople } from "./seed-people.js";
 
-const prisma = new PrismaClient();
+// Same tenancy guard as the API: every demo row is tagged with the demo client.
+const prisma = withTenancy(new PrismaClient(), Prisma.dmmf.datamodel.models, {
+  exclude: GLOBAL_MODELS,
+});
 
 /**
  * Deterministic UUID for a stable label — lets every demo row be upserted by
@@ -54,7 +69,15 @@ const DEMO_USERS: DemoUserSeed[] = [
   { email: "student@examora.test", firstName: "Demo", lastName: "Student", roles: ["STUDENT"] },
 ];
 
-const ROLES: RoleName[] = ["STUDENT", "MENTOR", "REVIEWER", "ADMINISTRATOR", "GUARDIAN"];
+const ROLES: RoleName[] = [
+  "STUDENT",
+  "MENTOR",
+  "REVIEWER",
+  "ADMINISTRATOR",
+  "GUARDIAN",
+  "PLATFORM_OWNER",
+  "COORDINATOR",
+];
 
 /**
  * Role→permission matrix (DESIGN-03 §3). Every role gets BASELINE_PERMISSION_CODES
@@ -74,7 +97,10 @@ const ROLE_PERMISSIONS: Record<RoleName, PermissionCode[]> = {
   MENTOR: MENTOR_PERMISSION_CODES,
   REVIEWER: REVIEWER_PERMISSION_CODES,
   GUARDIAN: BASELINE_PERMISSION_CODES,
-  ADMINISTRATOR: [...PERMISSION_CODES],
+  ADMINISTRATOR: CLIENT_ADMIN_PERMISSION_CODES,
+  // The platform owner manages clients (phase 2), not any client's content.
+  PLATFORM_OWNER: PLATFORM_OWNER_PERMISSION_CODES,
+  COORDINATOR: COORDINATOR_PERMISSION_CODES,
 };
 
 interface DemoUserIds {
@@ -2643,7 +2669,7 @@ async function seedCms(ids: DemoUserIds): Promise<void> {
   const { adminId } = ids;
 
   await prisma.cmsPage.upsert({
-    where: { slug: "demo-about-examora" },
+    where: { clientId_slug: { clientId: DEMO_CLIENT_ID, slug: "demo-about-examora" } },
     update: {},
     create: {
       id: seedId("cms-page-about"),
@@ -2760,7 +2786,7 @@ async function seedCommerce(ids: DemoUserIds): Promise<void> {
   ];
 
   await prisma.coupon.upsert({
-    where: { code: "DEMOWELCOME10" },
+    where: { clientId_code: { clientId: DEMO_CLIENT_ID, code: "DEMOWELCOME10" } },
     update: {},
     create: {
       id: seedId("coupon-welcome10"),
@@ -2901,10 +2927,13 @@ async function main(): Promise<void> {
 
     const userIdByEmail = new Map<string, string>();
     for (const demo of DEMO_USERS) {
+      // Students and mentors belong to the head office; admins are client-wide.
+      const instituteId = demo.roles.includes("ADMINISTRATOR") ? null : DEMO_INSTITUTE_ID;
       const user = await prisma.user.upsert({
         where: { email: demo.email },
-        update: { passwordHash, firstName: demo.firstName, lastName: demo.lastName },
+        update: { passwordHash, firstName: demo.firstName, lastName: demo.lastName, instituteId },
         create: {
+          instituteId,
           email: demo.email,
           passwordHash,
           firstName: demo.firstName,
@@ -2961,6 +2990,16 @@ async function main(): Promise<void> {
       adminId: demoIds.adminId,
       mentorId: demoIds.mentorId,
     });
+
+    // The Examora platform owner (no client) and a second demo client with two
+    // franchisees, so client and institute separation can be tried out.
+    await seedPlatformOwner(prisma, roleIdByName.get("PLATFORM_OWNER")!, passwordHash);
+    await seedSecondClient(prisma, roleIdByName, passwordHash);
+
+    // Real-looking people for trying the product: Rangrekha Institute of Design
+    // (1 admin, 2 coordinators, 4 mentors, 20 students, each with their own data).
+    // eslint-disable-next-line no-console -- seed script CLI output
+    console.log(await seedPeople(prisma, roleIdByName, passwordHash));
   }
 
   // eslint-disable-next-line no-console -- seed script CLI output, not application logging
@@ -2973,7 +3012,8 @@ async function main(): Promise<void> {
   );
 }
 
-main()
+ensureDemoClient(prisma)
+  .then(() => runWithTenant(DEMO_CLIENT_ID, null, main))
   .catch((error: unknown) => {
     console.error("Seed failed:", error);
     process.exitCode = 1;

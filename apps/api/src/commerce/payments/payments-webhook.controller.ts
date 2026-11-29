@@ -4,6 +4,7 @@ import { ApiExcludeController } from "@nestjs/swagger";
 import type { Request } from "express";
 import { Public } from "../../common/decorators/public.decorator";
 import { PaymentsService } from "./payments.service";
+import { SkipLicence } from "../../common/decorators/licensed-module.decorator";
 
 /**
  * The gateway calls this directly — no user session exists (ADR-0018).
@@ -13,6 +14,7 @@ import { PaymentsService } from "./payments.service";
  * check inside PaymentsService.handleWebhook (SRS-02 Table 6).
  */
 @ApiExcludeController()
+@SkipLicence()
 @Controller("commerce/payments")
 export class PaymentsWebhookController {
   constructor(private readonly paymentsService: PaymentsService) {}

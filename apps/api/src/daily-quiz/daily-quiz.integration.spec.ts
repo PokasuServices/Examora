@@ -1,3 +1,4 @@
+import { DEMO_CLIENT_ID } from "@examora/tenancy";
 import { BadRequestException, ConflictException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { XpService } from "../gamification/xp.service";
@@ -66,7 +67,7 @@ describe("DailyQuizService catch-up (integration)", () => {
     }
     // Use our own quiz for the missed day unless the shared dev database already has one.
     const existing = await prisma.dailyQuiz.findUnique({
-      where: { date_scope: { date: missed, scope: "" } },
+      where: { clientId_date_scope: { clientId: DEMO_CLIENT_ID, date: missed, scope: "" } },
     });
     if (!existing) {
       createdQuizId = (await prisma.dailyQuiz.create({ data: { date: missed, questionIds } })).id;

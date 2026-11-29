@@ -1,4 +1,8 @@
+"use client";
+
 import Link from "next/link";
+import { useAuth } from "@examora/auth-client";
+import type { LicenceModuleKey } from "@examora/types";
 import {
   BarChart3,
   BookOpen,
@@ -14,16 +18,19 @@ import {
 // the original spec aren't real product capabilities (no mentor-scheduling
 // or certificates feature exists anywhere in the platform), swapped for
 // real destinations.
-const ACTIONS: { href: string; label: string; icon: LucideIcon }[] = [
+const ACTIONS: { href: string; label: string; icon: LucideIcon; module?: LicenceModuleKey }[] = [
   { href: "/courses", label: "Browse courses", icon: BookOpen },
   { href: "/quizzes", label: "Take a quiz", icon: ListChecks },
-  { href: "/community", label: "Ask the community", icon: MessageSquarePlus },
+  { href: "/community", label: "Ask the community", icon: MessageSquarePlus, module: "community" },
   { href: "/recommendations", label: "See recommendations", icon: Sparkles },
   { href: "/analytics", label: "View analytics", icon: BarChart3 },
-  { href: "/orders", label: "My purchases", icon: ShoppingBag },
+  { href: "/orders", label: "My purchases", icon: ShoppingBag, module: "commerce" },
 ];
 
 export function QuickActions() {
+  const { user } = useAuth();
+  const licensed = user?.client?.modules;
+  const actions = ACTIONS.filter((a) => !a.module || !licensed || licensed.includes(a.module));
   return (
     <section aria-labelledby="quick-actions-heading">
       <h2
@@ -33,7 +40,7 @@ export function QuickActions() {
         Quick actions
       </h2>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        {ACTIONS.map((action) => {
+        {actions.map((action) => {
           const Icon = action.icon;
           return (
             <Link

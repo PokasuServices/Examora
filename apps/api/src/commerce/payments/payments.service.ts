@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger, UnauthorizedException } from "@nestjs/common";
+import { runAsSystem, runWithTenant } from "@examora/tenancy";
 import type { Prisma } from "@examora/database";
 import { AuditService } from "../../audit/audit.service";
 import { EnrollmentService } from "../../enrollment/enrollment.service";
@@ -38,15 +39,25 @@ export class PaymentsService {
     }
 
     const event = this.gateway.parseWebhookEvent(rawBody);
-    const payment = await this.prisma.payment.findFirst({
-      where: { gatewayOrderId: event.gatewayOrderId },
-      include: { order: { include: { coupon: true } } },
-    });
+    // The gateway doesn't say which client the order is for: find it across
+    // clients, then handle the rest of the webhook as that client.
+    const payment = await runAsSystem(() =>
+      this.prisma.payment.findFirst({
+        where: { gatewayOrderId: event.gatewayOrderId },
+        include: { order: { include: { coupon: true } } },
+      }),
+    );
     if (!payment) {
       this.logger.warn(`Webhook for unknown gateway order ${event.gatewayOrderId}`);
       return;
     }
+    await runWithTenant(payment.clientId, null, () => this.applyWebhook(event, payment));
+  }
 
+  private async applyWebhook(
+    event: ReturnType<PaymentGatewayPort["parseWebhookEvent"]>,
+    payment: Prisma.PaymentGetPayload<{ include: { order: { include: { coupon: true } } } }>,
+  ): Promise<void> {
     // Idempotent: this exact payment has already been finalized.
     if (payment.gatewayPaymentId === event.gatewayPaymentId && payment.status !== "CREATED") {
       return;
@@ -130,7 +141,8 @@ export class PaymentsService {
   }
 
   private async issueInvoice(orderId: string, amount: number, currency: string): Promise<void> {
-    const count = await this.prisma.invoice.count();
+    // Invoice numbers are unique across the platform, so count every client's.
+    const count = await runAsSystem(() => this.prisma.invoice.count());
     const invoiceNumber = `INV-${String(count + 1).padStart(6, "0")}`;
     await this.prisma.invoice.create({
       data: { orderId, invoiceNumber, amount, currency },

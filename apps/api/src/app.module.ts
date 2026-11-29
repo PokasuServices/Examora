@@ -18,6 +18,9 @@ import { RolesGuard } from "./common/guards/roles.guard";
 import { PermissionsGuard } from "./common/guards/permissions.guard";
 import { THROTTLER_OPTIONS } from "./common/rate-limit.config";
 import { PrismaModule } from "./prisma/prisma.module";
+import { TenancyModule } from "./tenancy/tenancy.module";
+import { LicenceGuard } from "./tenancy/licence.guard";
+import { TenantContextMiddleware } from "./tenancy/tenant-context.middleware";
 import { RedisModule } from "./redis/redis.module";
 import { BULLMQ_REDIS_CLIENT } from "./redis/redis.constants";
 import { StorageModule } from "./storage/storage.module";
@@ -98,6 +101,7 @@ import { StaffScopeGuard } from "./staff/staff-scope.guard";
     }),
     ThrottlerModule.forRoot(THROTTLER_OPTIONS),
     PrismaModule,
+    TenancyModule,
     RedisModule,
     StorageModule,
     MalwareScanModule,
@@ -141,6 +145,9 @@ import { StaffScopeGuard } from "./staff/staff-scope.guard";
     // regardless of whether the target endpoint is @Public() or gated.
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
+    // Suspended/expired clients and unlicensed modules (ADR-0025). After auth,
+    // so the request is bound to the caller's client.
+    { provide: APP_GUARD, useClass: LicenceGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
     // Mentors only see their own batches, courses and students (@Scoped).
@@ -149,6 +156,6 @@ import { StaffScopeGuard } from "./staff/staff-scope.guard";
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(CorrelationIdMiddleware).forRoutes("*");
+    consumer.apply(CorrelationIdMiddleware, TenantContextMiddleware).forRoutes("*");
   }
 }

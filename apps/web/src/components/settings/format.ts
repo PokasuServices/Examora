@@ -6,6 +6,8 @@ const ROLE_LABELS: Record<RoleName, string> = {
   REVIEWER: "Reviewer",
   ADMINISTRATOR: "Administrator",
   GUARDIAN: "Guardian",
+  PLATFORM_OWNER: "Platform owner",
+  COORDINATOR: "Coordinator",
 };
 
 export function roleLabel(role: RoleName): string {

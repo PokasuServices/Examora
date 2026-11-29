@@ -12,8 +12,10 @@ import { ListQueueQueryDto } from "./dto/list-queue-query.dto";
 import { PublishReviewDto } from "./dto/publish-review.dto";
 import { SaveReviewDto } from "./dto/save-review.dto";
 import { ReviewerService } from "./reviewer.service";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 @ApiTags("assignments: reviewer")
+@LicensedModule("assignments")
 @Controller("reviewer")
 @RequirePermissions("assignment:review")
 export class ReviewerController {

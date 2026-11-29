@@ -6,6 +6,7 @@
  * Idempotent: existing quizzes and attempts are never changed.
  */
 import type { PrismaClient } from "../generated/client/index.js";
+import { DEMO_CLIENT_ID } from "@examora/tenancy";
 
 const DAY_MS = 86_400_000;
 const IST_OFFSET_MS = 330 * 60_000;
@@ -90,7 +91,9 @@ export async function seedDailyHistory(prisma: PrismaClient, studentId: string):
   let attempts = 0;
   for (let back = DAYS_BACK; back >= 0; back--) {
     const date = new Date(today.getTime() - back * DAY_MS);
-    let quiz = await prisma.dailyQuiz.findUnique({ where: { date_scope: { date, scope: "" } } });
+    let quiz = await prisma.dailyQuiz.findUnique({
+      where: { clientId_date_scope: { clientId: DEMO_CLIENT_ID, date, scope: "" } },
+    });
     if (!quiz) {
       const ids = shuffle(
         pool.map((q) => q.id),

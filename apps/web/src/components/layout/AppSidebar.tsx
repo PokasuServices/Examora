@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@examora/auth-client";
-import type { PermissionCode, RoleName } from "@examora/types";
+import type { LicenceModuleKey, PermissionCode, RoleName } from "@examora/types";
 import { ChevronDown, ExternalLink, MoreHorizontal } from "lucide-react";
 import { cn } from "@examora/ui";
 import { AppLogo } from "@/components/common/AppLogo";
@@ -24,6 +24,8 @@ const ROLE_LABELS: Record<RoleName, string> = {
   REVIEWER: "Reviewer",
   GUARDIAN: "Guardian",
   STUDENT: "Student",
+  PLATFORM_OWNER: "Platform owner",
+  COORDINATOR: "Coordinator",
 };
 
 /** Highest-privilege role first, so the footer strip reads e.g. "Admin Dashboard". */
@@ -51,12 +53,18 @@ export function AppSidebar() {
   const permissions = user?.permissions ?? [];
   const hasAccess = (permission?: PermissionCode) =>
     !permission || permissions.includes(permission);
+  // Add-on modules the client's licence includes (no client = the owner).
+  const licensed = user?.client?.modules;
+  const hasModule = (key?: LicenceModuleKey) => !key || !licensed || licensed.includes(key);
+  const lacksModule = (key?: LicenceModuleKey) => !key || (!!licensed && !licensed.includes(key));
 
   const role = ROLE_PRIORITY.find((r) => user?.roles.includes(r));
   const roleLabel = role ? ROLE_LABELS[role] : null;
 
   function visibleSubItems(item: MenuItem): MenuSubItem[] {
-    return (item.subItems ?? []).filter((sub) => hasAccess(sub.permission));
+    return (item.subItems ?? []).filter(
+      (sub) => hasAccess(sub.permission) && hasModule(sub.module),
+    );
   }
 
   /** The single active child: the longest matching path wins, so a section root doesn't light up alongside its own children. */
@@ -90,7 +98,10 @@ export function AppSidebar() {
       ...group,
       items: group.items.filter(
         (item) =>
-          hasAccess(item.permission) && (!item.subItems || visibleSubItems(item).length > 0),
+          hasAccess(item.permission) &&
+          hasModule(item.module) &&
+          lacksModule(item.withoutModule) &&
+          (!item.subItems || visibleSubItems(item).length > 0),
       ),
     }))
     .filter((group) => group.items.length > 0);

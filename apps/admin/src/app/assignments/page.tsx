@@ -16,6 +16,8 @@ import { SelectField } from "@/components/ui/select-field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { statusLabel } from "@/lib/format";
 import { useAssignmentAdminApi } from "@/lib/assignment-api";
+import { useAuth } from "@examora/auth-client";
+import { usesMentorDesk } from "@/lib/staff-home";
 
 const STATUS_FILTERS: (ContentStatus | "ALL")[] = ["ALL", "DRAFT", "PUBLISHED", "ARCHIVED"];
 
@@ -27,6 +29,8 @@ const STATUS_TONE: Record<ContentStatus, ChipTone> = {
 
 function AssignmentsContent() {
   const api = useAssignmentAdminApi();
+  const { user } = useAuth();
+  const mentorDesk = usesMentorDesk(user?.permissions);
   const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
   const [assignments, setAssignments] = React.useState<Assignment[]>([]);
   const [templates, setTemplates] = React.useState<AssignmentTemplate[]>([]);
@@ -101,6 +105,11 @@ function AssignmentsContent() {
         subtitle="Manage assignment briefs, rubrics, and publishing status."
         actions={
           <>
+            {mentorDesk ? (
+              <Link href="/create/assignment">
+                <Button>New assignment</Button>
+              </Link>
+            ) : null}
             <Link href="/assignments/templates">
               <Button variant="secondary">Templates</Button>
             </Link>
@@ -116,7 +125,10 @@ function AssignmentsContent() {
 
       <form
         onSubmit={(e) => void create(e)}
-        className="flex flex-col gap-4 rounded-md border border-neutral-100 dark:border-neutral-800 bg-neutral-50/50 p-4"
+        className={
+          (mentorDesk ? "hidden " : "") +
+          "flex flex-col gap-4 rounded-md border border-neutral-100 dark:border-neutral-800 bg-neutral-50/50 p-4"
+        }
       >
         <h3 className="font-heading text-sm font-semibold text-neutral-900 dark:text-white/90">
           New assignment

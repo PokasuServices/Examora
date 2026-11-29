@@ -1,3 +1,4 @@
+import { currentClientId } from "@examora/tenancy";
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import type { NotificationChannel } from "@examora/types";
 import { PrismaService } from "../prisma/prisma.service";
@@ -23,7 +24,13 @@ export class NotificationTemplatesService {
 
   async create(input: UpsertTemplateInput) {
     const clash = await this.prisma.notificationTemplate.findUnique({
-      where: { eventType_channel: { eventType: input.eventType, channel: input.channel } },
+      where: {
+        clientId_eventType_channel: {
+          clientId: currentClientId(),
+          eventType: input.eventType,
+          channel: input.channel,
+        },
+      },
     });
     if (clash) {
       throw new ConflictException(

@@ -3,13 +3,42 @@ import type { ConsentType, RoleName, UserStatus } from "@examora/types";
 import type { Prisma } from "@examora/database";
 // NOTE: PrismaService is constructor-injected — must stay a VALUE import, see TD-011.
 import { PrismaService } from "../prisma/prisma.service";
+import { currentClientId } from "@examora/tenancy";
+import { TenancyService } from "../tenancy/tenancy.service";
+import { LicenceService } from "../tenancy/licence.service";
+import { STAFF_ROLES, type SeatKind } from "../tenancy/licence";
+
+function seatKind(role: RoleName): SeatKind | null {
+  if (role === "STUDENT") return "student";
+  return (STAFF_ROLES as readonly string[]).includes(role) ? "staff" : null;
+}
 
 const USER_WITH_ROLES_INCLUDE = { roles: { include: { role: true } } } as const;
 
 /** Identity-layer user access: auth, profile (FR-PROFILE-01), admin user management. */
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly tenancy: TenancyService,
+    private readonly licences: LicenceService,
+  ) {}
+
+  /** New people join the current client's head office until someone moves them. */
+  private async defaultInstituteId(): Promise<string | null> {
+    return this.tenancy.mainInstituteId(currentClientId());
+  }
+
+  /**
+   * The institute a new person joins (the one given, else the head office),
+   * after checking it has a free seat for their role (ADR-0025).
+   */
+  private async seatFor(role: RoleName, instituteId?: string | null): Promise<string | null> {
+    const target = instituteId ?? (await this.defaultInstituteId());
+    const kind = seatKind(role);
+    if (kind) await this.licences.assertSeat(currentClientId(), target, kind);
+    return target;
+  }
 
   findByEmail(email: string) {
     return this.prisma.user.findUnique({
@@ -40,6 +69,8 @@ export class UsersService {
     defaultRole: RoleName;
     consentVersion?: string;
     consentChannel?: string;
+    /** The franchisee they join; defaults to the head office. */
+    instituteId?: string | null;
   }) {
     const role = await this.prisma.role.findUniqueOrThrow({
       where: { name: params.defaultRole },
@@ -56,6 +87,7 @@ export class UsersService {
         consentVersion: params.consentVersion,
         consentChannel: params.consentChannel,
         consentedAt: params.consentVersion ? new Date() : undefined,
+        instituteId: await this.seatFor(params.defaultRole, params.instituteId),
         roles: { create: { roleId: role.id } },
       },
       include: USER_WITH_ROLES_INCLUDE,
@@ -72,6 +104,7 @@ export class UsersService {
     lastName?: string;
     provider: string;
     providerUserId: string;
+    instituteId?: string | null;
     defaultRole: RoleName;
   }) {
     const role = await this.prisma.role.findUniqueOrThrow({
@@ -85,6 +118,7 @@ export class UsersService {
         lastName: params.lastName,
         status: "ACTIVE",
         emailVerifiedAt: new Date(),
+        instituteId: await this.seatFor(params.defaultRole, params.instituteId),
         roles: { create: { roleId: role.id } },
         oauthAccounts: {
           create: { provider: params.provider, providerUserId: params.providerUserId },
@@ -183,6 +217,23 @@ export class UsersService {
 
   async setRoles(userId: string, roles: RoleName[]) {
     const roleRows = await this.prisma.role.findMany({ where: { name: { in: roles } } });
+
+    // Someone who starts taking a staff or student seat needs a free one.
+    const before = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        clientId: true,
+        instituteId: true,
+        roles: { select: { role: { select: { name: true } } } },
+      },
+    });
+    if (before?.clientId) {
+      const had = new Set(before.roles.map((r) => seatKind(r.role.name)));
+      const gains = new Set(roles.map(seatKind).filter((k) => k && !had.has(k)));
+      for (const kind of gains) {
+        if (kind) await this.licences.assertSeat(before.clientId, before.instituteId, kind);
+      }
+    }
 
     await this.prisma.$transaction([
       this.prisma.userRole.deleteMany({ where: { userId } }),

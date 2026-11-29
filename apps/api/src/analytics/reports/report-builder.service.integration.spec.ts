@@ -1,3 +1,5 @@
+import { TenancyService } from "../../tenancy/tenancy.service";
+import { LicenceService } from "../../tenancy/licence.service";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { PrismaService } from "../../prisma/prisma.service";
 import { ProgressService } from "../../learning/progress.service";
@@ -29,6 +31,8 @@ describe("ReportBuilderService (integration)", () => {
   beforeAll(async () => {
     moduleRef = await Test.createTestingModule({
       providers: [
+        TenancyService,
+        LicenceService,
         ReportBuilderService,
         AdminAcademicAnalyticsService,
         AdminEngagementAnalyticsService,

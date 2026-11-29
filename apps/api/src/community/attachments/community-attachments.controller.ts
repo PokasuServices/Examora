@@ -23,8 +23,10 @@ import { toCommunityAttachment } from "../community.mappers";
 import { CommunityAttachmentsService } from "./community-attachments.service";
 import { ConfirmAttachmentDto } from "./dto/confirm-attachment.dto";
 import { PresignAttachmentDto } from "./dto/presign-attachment.dto";
+import { LicensedModule } from "../../common/decorators/licensed-module.decorator";
 
 @ApiTags("community: attachments")
+@LicensedModule("community")
 @Controller("community/attachments")
 @RequirePermissions("community:read")
 export class CommunityAttachmentsController {
