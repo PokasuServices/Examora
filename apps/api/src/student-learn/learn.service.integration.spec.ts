@@ -138,8 +138,12 @@ describe("LearnService + XP + licences (integration)", () => {
 
   afterAll(async () => {
     await prisma.user.deleteMany({ where: { id: studentId } });
-    await prisma.course.deleteMany({ where: { id: courseId } });
+    // Deleting the course only unhooks a quiz from its subject, leaving it
+    // published in the demo catalog; delete the quiz itself.
+    if (quizId) await prisma.quiz.deleteMany({ where: { id: quizId } });
+    // Before the course: deleting it would clear the questions' subject.
     await prisma.question.deleteMany({ where: { subjectId } });
+    await prisma.course.deleteMany({ where: { id: courseId } });
     await moduleRef.close();
   });
 

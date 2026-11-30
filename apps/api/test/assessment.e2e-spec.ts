@@ -202,11 +202,18 @@ describe("Assessment & Quiz Engine (e2e)", () => {
 
   describe("Student catalog (published-only)", () => {
     it("lists the published quiz for a student", async () => {
-      const res = await request(app.getHttpServer())
-        .get("/api/v1/quiz-catalog/quizzes?pageSize=100")
-        .set(auth(studentToken))
-        .expect(200);
-      const ids = res.body.data.items.map((q: { id: string }) => q.id);
+      // The demo client's catalog is shared with the seed, so walk every page
+      // rather than assume the new quiz lands on the first.
+      const ids: string[] = [];
+      for (let page = 1; ; page++) {
+        const res = await request(app.getHttpServer())
+          .get(`/api/v1/quiz-catalog/quizzes?page=${page}&pageSize=100`)
+          .set(auth(studentToken))
+          .expect(200);
+        const { items, total } = res.body.data as { items: { id: string }[]; total: number };
+        ids.push(...items.map((q) => q.id));
+        if (items.length === 0 || ids.length >= total) break;
+      }
       expect(ids).toContain(quizId);
     });
 

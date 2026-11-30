@@ -122,6 +122,11 @@ describe("Practice, attempt rules and daily quiz (integration)", () => {
   afterAll(async () => {
     await prisma.user.deleteMany({ where: { id: userId } });
     await prisma.cohort.deleteMany({ where: { id: cohortId } });
+    // Deleting the course only unhooks a quiz from its subject, leaving it
+    // published in the demo catalog; delete the quizzes themselves.
+    await prisma.quiz.deleteMany({
+      where: { id: { in: [firstQuiz, secondQuiz].filter(Boolean) } },
+    });
     await prisma.course.deleteMany({ where: { id: courseId } });
     // Don't leave today's shared daily quiz pointing at deleted questions.
     if (createdDailyId) await prisma.dailyQuiz.deleteMany({ where: { id: createdDailyId } });

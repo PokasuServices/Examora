@@ -94,7 +94,8 @@ describe("ReactionsService (integration)", () => {
     await prisma.communityBookmark.deleteMany({ where: { userId: studentId } });
     await prisma.threadFollow.deleteMany({ where: { userId: studentId } });
     await prisma.thread.deleteMany({ where: { boardId } });
-    await prisma.forumBoard.deleteMany({ where: { id: boardId } });
+    // The category this spec made; deleting it takes the board with it.
+    await prisma.forumCategory.deleteMany({ where: { boards: { some: { id: boardId } } } });
     await prisma.user.deleteMany({ where: { id: { in: [studentId, authorId] } } });
     await moduleRef.close();
   });

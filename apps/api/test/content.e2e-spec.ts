@@ -43,7 +43,9 @@ describe("Content management (e2e)", () => {
   });
 
   afterAll(async () => {
-    // Cascade removes the whole subtree under each category's courses.
+    // A course is only unhooked from a deleted category, so delete the courses
+    // first; that cascades through subjects, topics, modules and lessons.
+    await prisma.course.deleteMany({ where: { categoryId: { in: createdCategoryIds } } });
     await prisma.category.deleteMany({ where: { id: { in: createdCategoryIds } } });
     await prisma.user.deleteMany({ where: { email: { contains: `s2-` } } });
     await app.close();

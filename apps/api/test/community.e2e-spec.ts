@@ -94,6 +94,10 @@ describe("Community & Discussion Module (e2e)", () => {
   });
 
   afterAll(async () => {
+    // The category made through the API; deleting it takes its board and threads.
+    if (boardId) {
+      await prisma.forumCategory.deleteMany({ where: { boards: { some: { id: boardId } } } });
+    }
     await prisma.user.deleteMany({ where: { email: { contains: "s7-" } } });
     await app.close();
   });

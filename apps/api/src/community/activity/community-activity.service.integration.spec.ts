@@ -50,7 +50,8 @@ describe("CommunityActivityService (integration)", () => {
     await prisma.communityLike.deleteMany({ where: { userId } });
     await prisma.reply.deleteMany({ where: { authorId: userId } });
     await prisma.thread.deleteMany({ where: { boardId } });
-    await prisma.forumBoard.deleteMany({ where: { id: boardId } });
+    // The category this spec made; deleting it takes the board with it.
+    await prisma.forumCategory.deleteMany({ where: { boards: { some: { id: boardId } } } });
     await prisma.user.deleteMany({ where: { id: userId } });
     await moduleRef.close();
   });
