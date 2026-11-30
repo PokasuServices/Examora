@@ -17,7 +17,14 @@ import { CentreContext, nameOf } from "../centre/centre-context";
 import { PrismaService } from "../prisma/prisma.service";
 import { FeeConfigService } from "./fee-config.service";
 import { ACCOUNT_INCLUDE, accountView, customOf, SUMMARY_INCLUDE, summaryView } from "./fee-views";
-import { checkItems, checkSchedule, cleanCustomValues, dateOnly, sumOf } from "./fees.util";
+import {
+  checkItems,
+  checkSchedule,
+  cleanCustomValues,
+  dateOnly,
+  sumOf,
+  cleanItem,
+} from "./fees.util";
 
 export interface AccountFilter {
   standing?: FeeStanding | "ALL";
@@ -139,7 +146,8 @@ export class FeeAccountsService {
       }),
       this.config.fields(false),
     ]);
-    return { plans, batches, centres, fields };
+    const gst = await this.prisma.feeSettings.findFirst({ select: { gstEnabled: true } });
+    return { plans, batches, centres, fields, gstEnabled: gst?.gstEnabled ?? false };
   }
 
   private cleanSchedule(rows: FeeScheduleRow[]): FeeScheduleRow[] {
@@ -199,7 +207,7 @@ export class FeeAccountsService {
           planId: input.planId ?? null,
           cohortId: input.cohortId ?? null,
           title: input.title.trim(),
-          items: input.items.map((i) => ({ label: i.label.trim(), amount: i.amount })),
+          items: input.items.map((i) => cleanItem(i)),
           gross,
           discount,
           discountReason: discount ? input.discountReason?.trim() || null : null,
@@ -269,9 +277,7 @@ export class FeeAccountsService {
         data: {
           title: input.title?.trim() || undefined,
           cohortId: input.cohortId === undefined ? undefined : input.cohortId,
-          items: input.items
-            ? items.map((i) => ({ label: i.label.trim(), amount: i.amount }))
-            : undefined,
+          items: input.items ? items.map((i) => cleanItem(i)) : undefined,
           gross,
           discount,
           discountReason:

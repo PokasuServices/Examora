@@ -14,6 +14,7 @@ import {
 } from "./fee-reminders.processor";
 import { SecretBoxService } from "../common/crypto/secret-box";
 import { FeeGatewayService } from "./fee-gateway.service";
+import { FeeGstService } from "./fee-gst.service";
 import { FeeOnlineService } from "./fee-online.service";
 import {
   FeeConfigController,
@@ -38,6 +39,7 @@ import {
     FeePaymentsService,
     FeeOnlineService,
     FeeGatewayService,
+    FeeGstService,
     SecretBoxService,
     FeeRemindersProcessor,
     FeeRemindersScheduler,

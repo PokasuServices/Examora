@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
   Wallet,
   CreditCard,
+  Landmark,
   ClipboardCheck,
   Megaphone,
   PlaneTakeoff,
@@ -256,6 +257,7 @@ export const MENU_GROUPS: MenuGroup[] = [
         module: "fees",
       },
       { name: "Online payments", icon: CreditCard, path: "/fees/online", module: "fees" },
+      { name: "GST report", icon: Landmark, path: "/fees/gst", module: "fees" },
       {
         name: "Fee plans",
         icon: HandCoins,

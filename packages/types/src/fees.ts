@@ -35,6 +35,8 @@ export type FeeCustomValues = Record<string, FeeCustomValue>;
 export interface FeeItem {
   label: string;
   amount: number;
+  /** No GST on this head, e.g. an exam form fee collected for the exam body (phase 10). */
+  exempt?: boolean;
 }
 
 export interface FeePlanInstalment {
@@ -218,6 +220,22 @@ export interface FeeReceiptView {
   fields: { label: string; value: string }[];
   amountInWords: string;
   note: string | null;
+  /** Set when the receipt is a GST tax invoice (phase 10). */
+  gst: FeeReceiptGst | null;
+}
+
+/** GST on one receipt; amounts in paise (phase 10, ADR-0033). */
+export interface FeeReceiptGst {
+  rate: number;
+  sac: string;
+  gstin: string;
+  legalName: string;
+  /** Taxable value, before GST. */
+  taxable: number;
+  cgst: number;
+  sgst: number;
+  /** Part of the amount on fee heads without GST. */
+  exempt: number;
 }
 
 export interface FeeDueRow {
@@ -287,12 +305,84 @@ export interface FeeOptions {
   batches: { id: string; name: string; instituteId: string }[];
   centres: { id: string; name: string }[];
   fields: FeeCustomFieldView[];
+  /** GST is on: fee heads can be marked as having none. */
+  gstEnabled: boolean;
 }
 
 export interface MyFeesView {
   accounts: FeeAccountView[];
   /** Online payment, when the client has turned it on (phase 8). */
   online: FeeOnlineAvailability | null;
+}
+
+// ------------------------------------------------------- GST (phase 10)
+
+/** GST rates a client can choose; coaching is 18%. */
+export const GST_RATES = [5, 12, 18, 28] as const;
+
+export interface FeeGstSettingsView {
+  enabled: boolean;
+  rate: number;
+  sac: string;
+  legalName: string | null;
+  /** The organisation's name, used when no legal name is set. */
+  organisationName: string;
+  centres: { id: string; name: string; gstin: string | null; receiptPrefix: string | null }[];
+}
+
+export interface FeeGstSettingsInput {
+  enabled?: boolean;
+  rate?: number;
+  sac?: string;
+  legalName?: string | null;
+}
+
+export interface FeeGstCentreInput {
+  gstin?: string | null;
+  receiptPrefix?: string | null;
+}
+
+export interface FeeGstCentreSummary {
+  id: string;
+  name: string;
+  gstin: string | null;
+  invoices: number;
+  /** Received, in paise. */
+  gross: number;
+  taxable: number;
+  cgst: number;
+  sgst: number;
+  exempt: number;
+  /** Cancelled invoices in the month (not counted above). */
+  cancelled: number;
+}
+
+export interface FeeGstRow {
+  paymentId: string;
+  receiptNo: string;
+  paidOn: string;
+  student: string;
+  centre: string;
+  gstin: string;
+  status: FeePaymentStatus;
+  /** Paise. */
+  amount: number;
+  taxable: number;
+  cgst: number;
+  sgst: number;
+  exempt: number;
+}
+
+export interface FeeGstReport {
+  /** "2026-11" */
+  month: string;
+  centres: FeeGstCentreSummary[];
+  rows: FeeGstRow[];
+}
+
+/** ₹1,234.50 from paise. */
+export function formatPaise(paise: number): string {
+  return `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 // ------------------------------------------------- online payment (phase 8)

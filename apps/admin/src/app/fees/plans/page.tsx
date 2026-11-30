@@ -29,12 +29,14 @@ const whenLabel = (days: number) =>
 function PlanEditor({
   plan,
   centres,
+  gstEnabled,
   headOffice,
   onSaved,
   onCancel,
 }: {
   plan: FeePlanView | null;
   centres: { id: string; name: string }[];
+  gstEnabled: boolean;
   headOffice: boolean;
   onSaved: () => void;
   onCancel: () => void;
@@ -120,7 +122,7 @@ function PlanEditor({
       </div>
       <div>
         <p className="mb-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">Fee heads</p>
-        <ItemsEditor items={items} onChange={setItems} />
+        <ItemsEditor items={items} onChange={setItems} showGst={gstEnabled} />
       </div>
       <div>
         <p className="mb-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
@@ -265,6 +267,7 @@ function PlansContent() {
         <PlanEditor
           plan={editing === "new" ? null : editing}
           centres={options.data?.centres ?? []}
+          gstEnabled={options.data?.gstEnabled ?? false}
           headOffice={headOffice}
           onCancel={() => setEditing(null)}
           onSaved={() => {

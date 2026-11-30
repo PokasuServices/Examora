@@ -3553,17 +3553,21 @@ model Plan {
 
 /// One franchisee / branch of a client. A client always has at least one (its head office).
 model Institute {
-  id        String   @id @default(uuid()) @db.Uuid
-  clientId  String   @map("client_id") @db.Uuid
-  name      String
+  id            String   @id @default(uuid()) @db.Uuid
+  clientId      String   @map("client_id") @db.Uuid
+  name          String
   /// Short code unique within the client, e.g. "pune-fc".
-  code      String
-  city      String?
+  code          String
+  city          String?
+  /// GST registration of this centre (phase 10, ADR-0033); franchisees often have their own.
+  gstin         String?  @map("gstin")
+  /// Up to 5 letters for GST invoice numbers, which may be at most 16 characters.
+  receiptPrefix String?  @map("receipt_prefix")
   /// The client's head office (exactly one per client).
-  isMain    Boolean  @default(false) @map("is_main")
-  isActive  Boolean  @default(true) @map("is_active")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  isMain        Boolean  @default(false) @map("is_main")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
 
   client      Client              @relation(fields: [clientId], references: [id], onDelete: Restrict)
   users       User[]
@@ -3790,6 +3794,9 @@ model FeePayment {
   notes        String?
   /// The client's own fields (FeeCustomField, appliesTo PAYMENT): { key: value }.
   customFields Json      @default("{}") @map("custom_fields")
+  /// GST on this receipt, as worked out when it was issued (phase 10, ADR-0033); null = no GST.
+  /// { rate, sac, gstin, legalName, taxable, cgst, sgst, exempt } with amounts in paise.
+  gst          Json?
   /// PAID | VOID (a mistake, or a bounced cheque). Voided receipts keep their number.
   status       String    @default("PAID")
   recordedById String?   @map("recorded_by_id") @db.Uuid
@@ -3874,6 +3881,14 @@ model FeeSettings {
   razorpayKeySecret     String?  @map("razorpay_key_secret")
   /// Encrypted with SECRETS_KEY (AES-256-GCM).
   razorpayWebhookSecret String?  @map("razorpay_webhook_secret")
+  /// GST (phase 10, ADR-0033): fees are quoted including GST, carved out on each receipt.
+  gstEnabled            Boolean  @default(false) @map("gst_enabled")
+  /// Percent, e.g. 18 for coaching.
+  gstRate               Int      @default(18) @map("gst_rate")
+  /// SAC for commercial training and coaching.
+  gstSac                String   @default("999293") @map("gst_sac")
+  /// Legal name as on the GST registration (default: the organisation's name).
+  gstLegalName          String?  @map("gst_legal_name")
   updatedAt             DateTime @updatedAt @map("updated_at")
 
   @@map("fee_settings")

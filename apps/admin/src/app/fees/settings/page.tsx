@@ -11,6 +11,7 @@ import {
   type FeeSettingsView,
 } from "@examora/types";
 import { Button, FieldError, Input, Label } from "@examora/ui";
+import { FeeGstSettings } from "@/components/fee-gst-settings";
 import { FeeOnlineSettings } from "@/components/fee-online-settings";
 import { useAsync } from "@/components/fees-ui";
 import { RequirePermission } from "@/components/require-permission";
@@ -324,6 +325,7 @@ function SettingsContent() {
   const fields = useAsync(() => api.fields(), []);
   const settings = useAsync(() => api.settings(), []);
   const online = useAsync(() => api.onlineSettings(), []);
+  const gst = useAsync(() => api.gstSettings(), []);
 
   return (
     <main className="flex flex-col gap-6">
@@ -337,20 +339,24 @@ function SettingsContent() {
       />
       {fields.status === "loading" ||
       settings.status === "loading" ||
-      online.status === "loading" ? (
+      online.status === "loading" ||
+      gst.status === "loading" ? (
         <Skeleton className="h-48 w-full" />
       ) : fields.status === "error" ||
         settings.status === "error" ||
         online.status === "error" ||
+        gst.status === "error" ||
         !fields.data ||
         !settings.data ||
-        !online.data ? (
+        !online.data ||
+        !gst.data ? (
         <RetryInline
           message="Couldn't load fee settings"
           onRetry={() => {
             fields.reload();
             settings.reload();
             online.reload();
+            gst.reload();
           }}
         />
       ) : (
@@ -374,6 +380,7 @@ function SettingsContent() {
             />
           </div>
           <FeeOnlineSettings initial={online.data} canEdit={canEdit} />
+          <FeeGstSettings initial={gst.data} canEdit={canEdit} />
           <ReminderSettings initial={settings.data} canEdit={canEdit} />
         </>
       )}

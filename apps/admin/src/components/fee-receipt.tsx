@@ -1,4 +1,4 @@
-import { formatRupees, PAYMENT_MODES, type FeeReceiptView } from "@examora/types";
+import { formatPaise, formatRupees, PAYMENT_MODES, type FeeReceiptView } from "@examora/types";
 
 const date = (iso: string) =>
   new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-IN", {
@@ -20,16 +20,18 @@ export const RECEIPT_PRINT_CSS = `
   #fee-receipt { position: absolute; inset: 0; margin: 0; border: none !important; box-shadow: none !important; }
 }`;
 
-/** A fee receipt (ADR-0028); the same layout on the student site. */
+/** A fee receipt (ADR-0028), or a GST tax invoice (ADR-0033); the same layout on both sites. */
 export function FeeReceipt({ r }: { r: FeeReceiptView }) {
   const p = r.payment;
   const mode = PAYMENT_MODES.find((m) => m.key === p.mode)?.label ?? p.mode;
   const voided = p.status === "VOID";
+  const gst = r.gst;
+  const half = gst ? gst.rate / 2 : 0;
   return (
     <article
       id="fee-receipt"
       className="relative mx-auto w-full max-w-3xl overflow-hidden rounded-card border border-neutral-200 bg-white p-6 text-neutral-900 shadow-soft sm:p-8 print:text-black"
-      aria-label={`Fee receipt ${p.receiptNo}`}
+      aria-label={`${gst ? "Tax invoice" : "Fee receipt"} ${p.receiptNo}`}
     >
       {voided ? (
         <p
@@ -50,11 +52,19 @@ export function FeeReceipt({ r }: { r: FeeReceiptView }) {
               {r.centre.name}
               {r.centre.city && !r.centre.name.includes(r.centre.city) ? `, ${r.centre.city}` : ""}
             </p>
+            {gst ? (
+              <p className="text-xs text-neutral-600">
+                {gst.legalName && gst.legalName !== r.organisation.name
+                  ? `${gst.legalName} · `
+                  : ""}
+                GSTIN <span className="font-mono">{gst.gstin}</span>
+              </p>
+            ) : null}
           </div>
         </div>
         <div className="text-right">
           <p className="text-xs font-semibold uppercase tracking-widest text-neutral-500">
-            Fee receipt
+            {gst ? "Tax invoice" : "Fee receipt"}
           </p>
           <p className="font-mono text-base font-semibold">{p.receiptNo}</p>
           <p className="text-sm text-neutral-600">{date(p.paidOn)}</p>
@@ -88,6 +98,46 @@ export function FeeReceipt({ r }: { r: FeeReceiptView }) {
         <p className="mt-1 text-sm italic text-neutral-700">{r.amountInWords}</p>
       </section>
 
+      {gst ? (
+        <table className="mt-3 w-full text-sm">
+          <caption className="sr-only">GST on this payment</caption>
+          <tbody className="tabular-nums">
+            <tr>
+              <th scope="row" className="py-0.5 text-left font-normal text-neutral-600">
+                Taxable value <span className="text-xs">(SAC {gst.sac})</span>
+              </th>
+              <td className="py-0.5 text-right">{formatPaise(gst.taxable)}</td>
+            </tr>
+            <tr>
+              <th scope="row" className="py-0.5 text-left font-normal text-neutral-600">
+                CGST {half}%
+              </th>
+              <td className="py-0.5 text-right">{formatPaise(gst.cgst)}</td>
+            </tr>
+            <tr>
+              <th scope="row" className="py-0.5 text-left font-normal text-neutral-600">
+                SGST {half}%
+              </th>
+              <td className="py-0.5 text-right">{formatPaise(gst.sgst)}</td>
+            </tr>
+            {gst.exempt ? (
+              <tr>
+                <th scope="row" className="py-0.5 text-left font-normal text-neutral-600">
+                  Fee heads without GST
+                </th>
+                <td className="py-0.5 text-right">{formatPaise(gst.exempt)}</td>
+              </tr>
+            ) : null}
+            <tr className="border-t border-neutral-200 font-medium">
+              <th scope="row" className="pt-1 text-left">
+                Total
+              </th>
+              <td className="pt-1 text-right">{formatPaise(p.amount * 100)}</td>
+            </tr>
+          </tbody>
+        </table>
+      ) : null}
+
       <section className="grid gap-x-6 gap-y-2 py-4 text-sm sm:grid-cols-3">
         <div>
           <p className="text-xs text-neutral-500">Total fee</p>
@@ -119,7 +169,9 @@ export function FeeReceipt({ r }: { r: FeeReceiptView }) {
       <footer className="flex flex-wrap items-end justify-between gap-4 border-t border-neutral-200 pt-4 text-xs text-neutral-500">
         <p className="max-w-md">
           {r.note ? <span className="block text-neutral-700">{r.note}</span> : null}
-          This is a computer-generated receipt and needs no signature.
+          {gst
+            ? "Fees include GST. This is a computer-generated tax invoice and needs no signature."
+            : "This is a computer-generated receipt and needs no signature."}
         </p>
         {p.recordedBy ? <p>Received by {p.recordedBy.name}</p> : null}
       </footer>

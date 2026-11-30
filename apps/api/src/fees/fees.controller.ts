@@ -37,6 +37,7 @@ import {
 } from "class-validator";
 import {
   FEE_FIELD_TYPES,
+  GST_RATES,
   PAYMENT_MODES,
   type FeeCustomValues,
   type FeeFieldTarget,
@@ -53,6 +54,7 @@ import { RequirePermissions } from "../common/decorators/require-permissions.dec
 // NOTE: injected services must stay VALUE imports, see TD-011.
 import { FeeAccountsService } from "./fee-accounts.service";
 import { FeeConfigService } from "./fee-config.service";
+import { FeeGstService } from "./fee-gst.service";
 import { FeeOnlineService } from "./fee-online.service";
 import { FeePaymentsService } from "./fee-payments.service";
 import { todayIndia } from "./fees.util";
@@ -64,6 +66,7 @@ const STANDINGS = ["ALL", "PAID_UP", "OVERDUE", "ON_TRACK", "CANCELLED"];
 class ItemDto {
   @IsString() @Length(1, 80) label!: string;
   @IsInt() @Min(0) @Max(10_000_000) amount!: number;
+  @IsOptional() @IsBoolean() exempt?: boolean;
 }
 
 class PlanInstalmentDto {
@@ -190,6 +193,25 @@ class SettingsDto {
   @IsOptional() @IsString() @MaxLength(500) receiptNote?: string | null;
 }
 
+class GstSettingsDto {
+  @IsOptional() @IsBoolean() enabled?: boolean;
+  @IsOptional() @IsIn([...GST_RATES]) rate?: number;
+  @IsOptional() @IsString() @MaxLength(8) sac?: string;
+  @IsOptional() @ValidateIf((_o, v) => v !== null) @IsString() @MaxLength(160) legalName?:
+    string | null;
+}
+
+class GstCentreDto {
+  @IsOptional() @ValidateIf((_o, v) => v !== null) @IsString() @MaxLength(15) gstin?: string | null;
+  @IsOptional() @ValidateIf((_o, v) => v !== null) @IsString() @MaxLength(5) receiptPrefix?:
+    string | null;
+}
+
+class GstQueryDto {
+  @IsString() @Length(7, 7) month!: string;
+  @IsOptional() @IsUUID("4") instituteId?: string;
+}
+
 class OnlineSettingsDto {
   @IsOptional() @IsIn(["OFF", "RAZORPAY", "TEST"]) provider?: FeeOnlineProvider;
   @IsOptional() @IsBoolean() anyAmount?: boolean;
@@ -237,7 +259,13 @@ export class FeesController {
     private readonly accounts: FeeAccountsService,
     private readonly payments: FeePaymentsService,
     private readonly online: FeeOnlineService,
+    private readonly gst: FeeGstService,
   ) {}
+
+  @Get("gst")
+  gstReport(@Query() q: GstQueryDto) {
+    return this.gst.report(q.month, q.instituteId);
+  }
 
   @Get("online")
   onlineList(@Query() q: OnlineQueryDto) {
@@ -334,7 +362,27 @@ export class FeeConfigController {
     private readonly config: FeeConfigService,
     private readonly payments: FeePaymentsService,
     private readonly online: FeeOnlineService,
+    private readonly gst: FeeGstService,
   ) {}
+
+  @Get("settings/gst")
+  gstSettings() {
+    return this.gst.settings();
+  }
+
+  @Patch("settings/gst")
+  updateGstSettings(@CurrentUser() user: RequestUser, @Body() dto: GstSettingsDto) {
+    return this.gst.updateSettings(user.id, dto);
+  }
+
+  @Patch("settings/gst/centres/:id")
+  updateGstCentre(
+    @CurrentUser() user: RequestUser,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: GstCentreDto,
+  ) {
+    return this.gst.updateCentre(user.id, id, dto);
+  }
 
   @Get("settings/online")
   onlineSettings() {

@@ -10,6 +10,10 @@ import type {
   FeeCustomFieldInput,
   FeeCustomFieldView,
   FeeDuesView,
+  FeeGstCentreInput,
+  FeeGstReport,
+  FeeGstSettingsInput,
+  FeeGstSettingsView,
   FeeOnlineList,
   FeeOnlineRow,
   FeeOnlineSettingsInput,
@@ -75,6 +79,13 @@ export function useFeesApi() {
       get<FeeOnlineList>(`/fees/online${qs(f)}`),
     checkOnline: (id: string) =>
       request<FeeOnlineRow>(`/fees/online/${id}/check`, { method: "POST" }),
+    gstSettings: () => get<FeeGstSettingsView>("/fees/settings/gst"),
+    updateGstSettings: (body: FeeGstSettingsInput) =>
+      request<FeeGstSettingsView>("/fees/settings/gst", { method: "PATCH", body }),
+    updateGstCentre: (id: string, body: FeeGstCentreInput) =>
+      request<FeeGstSettingsView>(`/fees/settings/gst/centres/${id}`, { method: "PATCH", body }),
+    gstReport: (month: string, instituteId?: string) =>
+      get<FeeGstReport>(`/fees/gst${qs({ month, instituteId })}`),
     onlineSettings: () => get<FeeOnlineSettingsView>("/fees/settings/online"),
     updateOnlineSettings: (body: FeeOnlineSettingsInput) =>
       request<FeeOnlineSettingsView>("/fees/settings/online", { method: "PATCH", body }),

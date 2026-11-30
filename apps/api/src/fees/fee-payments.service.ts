@@ -13,6 +13,7 @@ import {
   type FeeOverview,
   type FeePaymentInput,
   type FeePaymentView,
+  type FeeReceiptGst,
   type FeeReceiptView,
   type FeeReminderResult,
   type PaymentMode,
@@ -35,6 +36,10 @@ import {
   receiptNumber,
   standingOf,
   todayIndia,
+  defaultReceiptPrefix,
+  gstReceiptNumber,
+  gstSplit,
+  readItems,
 } from "./fees.util";
 
 const MODES = new Set<string>(PAYMENT_MODES.map((m) => m.key));
@@ -48,7 +53,8 @@ export const PAYABLE_SELECT = {
   title: true,
   studentId: true,
   instituteId: true,
-  institute: { select: { code: true } },
+  items: true,
+  institute: { select: { code: true, gstin: true, receiptPrefix: true } },
 } as const;
 export type PayableAccount = Prisma.StudentFeeGetPayload<{ select: typeof PAYABLE_SELECT }>;
 const DAY = 86_400_000;
@@ -142,6 +148,10 @@ export class FeePaymentsService {
     const year = financialYear(p.paidOn);
     const net = account.gross - account.discount;
     const clientId = currentClientId();
+    // A centre with a GSTIN issues tax invoices once head office turns GST on
+    // (ADR-0033); their numbers must fit in 16 characters.
+    const gst = await this.gstFor(clientId, account);
+    const prefix = account.institute.receiptPrefix || defaultReceiptPrefix(account.institute.code);
     // The counter row is locked until this commits, so payments at one
     // centre go one at a time: no duplicate numbers, no overpaying.
     let receiptNo = "";
@@ -151,7 +161,9 @@ export class FeePaymentsService {
         create: { instituteId: account.instituteId, year, last: 1 },
         update: { last: { increment: 1 } },
       });
-      const candidate = receiptNumber(account.institute.code, year, counter.last);
+      const candidate = gst
+        ? gstReceiptNumber(prefix, year, counter.last)
+        : receiptNumber(account.institute.code, year, counter.last);
       // Another centre may once have had this code: skip numbers it used.
       const clash = await runAsSystem(() =>
         tx.feePayment.count({ where: { clientId, receiptNo: candidate } }),
@@ -183,10 +195,44 @@ export class FeePaymentsService {
         notes: p.notes,
         customFields: p.customFields as Prisma.InputJsonValue,
         recordedById: p.recordedById,
+        ...(gst
+          ? {
+              gst: {
+                ...gst,
+                ...gstSplit({
+                  amount: p.amount,
+                  items: readItems(account.items),
+                  discount: account.discount,
+                  rate: gst.rate,
+                }),
+              } satisfies FeeReceiptGst as unknown as Prisma.InputJsonValue,
+            }
+          : {}),
       },
       select: { id: true },
     });
     return { id: row.id, receiptNo, excess: Math.max(0, p.amount - balance) };
+  }
+
+  /** The GST details a receipt at this centre carries, or null when it carries none. */
+  private async gstFor(
+    clientId: string,
+    account: PayableAccount,
+  ): Promise<Omit<FeeReceiptGst, "taxable" | "cgst" | "sgst" | "exempt"> | null> {
+    if (!account.institute.gstin) return null;
+    const settings = await this.prisma.feeSettings.findFirst({
+      select: { gstEnabled: true, gstRate: true, gstSac: true, gstLegalName: true },
+    });
+    if (!settings?.gstEnabled) return null;
+    const client = settings.gstLegalName
+      ? null
+      : await this.prisma.client.findUnique({ where: { id: clientId }, select: { name: true } });
+    return {
+      rate: settings.gstRate,
+      sac: settings.gstSac,
+      gstin: account.institute.gstin,
+      legalName: settings.gstLegalName || client?.name || "",
+    };
   }
 
   /** Audit, then tell the student and their parents. */
@@ -339,6 +385,7 @@ export class FeePaymentsService {
       fields: shown,
       amountInWords: rupeesInWords(row.amount),
       note: settings.receiptNote,
+      gst: (row.gst as FeeReceiptGst | null) ?? null,
     };
   }
 

@@ -1067,11 +1067,12 @@ export async function seedPeople(
   const parents = await seedParents(prisma, idOf, roleIdByName, passwordHash);
   const online = await seedOnlineFees(prisma, idOf);
   const texts = await seedMessaging(prisma);
+  const gst = await seedGst(prisma);
 
   return (
     `${INSTITUTE_NAME}: ${PEOPLE.length} people (1 admin, 2 coordinators, 4 mentors, ${students.length} students), ` +
     `4 batches, ${sessions} classes / ${marks} new attendance marks, ${progress.length} lesson-progress rows, ` +
-    `${attempts.length} quiz attempts, ${daily.length} daily-quiz plays, ${ops}, ${fees}, ${ptm}, ${parents}, ${online}, ${texts}`
+    `${attempts.length} quiz attempts, ${daily.length} daily-quiz plays, ${ops}, ${fees}, ${ptm}, ${parents}, ${online}, ${texts}, ${gst}`
   );
 }
 
@@ -2079,4 +2080,30 @@ async function seedMessaging(prisma: PrismaClient): Promise<string> {
     },
   });
   return "texts to parents by SMS";
+}
+
+// --------------------------------------------------------------------- GST
+
+/**
+ * GST for VDS (phase 10, ADR-0033): both centres are registered in
+ * Maharashtra (sample GSTINs with valid check characters), and GST is on,
+ * so new payments come out as tax invoices. Receipts already issued stay
+ * as they were. Left alone once a GSTIN has been set.
+ */
+async function seedGst(prisma: PrismaClient): Promise<string> {
+  const pune = await prisma.institute.findUnique({ where: { id: PUNE }, select: { gstin: true } });
+  if (pune?.gstin) return "GST already set up";
+  await prisma.institute.update({
+    where: { id: PUNE },
+    data: { gstin: "27AAACV1234K1ZE", receiptPrefix: "PDG" },
+  });
+  await prisma.institute.update({
+    where: { id: NASHIK },
+    data: { gstin: "27AAACV1234K2ZD", receiptPrefix: "NCR" },
+  });
+  await prisma.feeSettings.update({
+    where: { clientId: DEMO_CLIENT_ID },
+    data: { gstEnabled: true, gstRate: 18, gstLegalName: "Vijay Design Studio LLP" },
+  });
+  return "GST on at 18% for both centres";
 }

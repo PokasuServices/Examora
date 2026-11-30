@@ -20,7 +20,7 @@ import type {
 import { AuditService } from "../audit/audit.service";
 import { CentreContext } from "../centre/centre-context";
 import { PrismaService } from "../prisma/prisma.service";
-import { checkItems, fieldKey, readItems, sumOf } from "./fees.util";
+import { checkItems, fieldKey, readItems, sumOf, cleanItem } from "./fees.util";
 
 const PLAN_INCLUDE = {
   institute: { select: { name: true } },
@@ -140,7 +140,7 @@ export class FeeConfigService {
         name: input.name.trim(),
         description: input.description?.trim() || null,
         instituteId: await this.planCentre(input.instituteId),
-        items: input.items.map((i) => ({ label: i.label.trim(), amount: i.amount })),
+        items: input.items.map((i) => cleanItem(i)),
         instalments: input.instalments.map((i) => ({
           label: i.label.trim(),
           amount: i.amount,
@@ -172,7 +172,7 @@ export class FeeConfigService {
         name: input.name.trim(),
         description: input.description?.trim() || null,
         instituteId: await this.planCentre(input.instituteId),
-        items: input.items.map((i) => ({ label: i.label.trim(), amount: i.amount })),
+        items: input.items.map((i) => cleanItem(i)),
         instalments: input.instalments.map((i) => ({
           label: i.label.trim(),
           amount: i.amount,

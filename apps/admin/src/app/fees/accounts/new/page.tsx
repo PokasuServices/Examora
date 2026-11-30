@@ -258,6 +258,7 @@ function NewAccountContent() {
           </p>
           <ItemsEditor
             items={items}
+            showGst={options.data?.gstEnabled}
             onChange={(next) => {
               setItems(next);
               setSchedule((s) => fitLast(s, Math.max(0, sum(next) - discount)));

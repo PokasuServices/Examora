@@ -27,9 +27,20 @@ export const sumOf = (rows: readonly { amount: number }[]) =>
 export function readItems(json: unknown): FeeItem[] {
   if (!Array.isArray(json)) return [];
   return json
-    .map((r) => ({ label: String(r?.label ?? ""), amount: Number(r?.amount ?? 0) }))
+    .map((r) => ({
+      label: String(r?.label ?? ""),
+      amount: Number(r?.amount ?? 0),
+      ...(r?.exempt === true ? { exempt: true } : {}),
+    }))
     .filter((r) => r.label && Number.isFinite(r.amount));
 }
+
+/** A fee head as saved: trimmed, with "no GST" kept only when set. */
+export const cleanItem = (i: FeeItem): { label: string; amount: number; exempt?: true } => ({
+  label: i.label.trim(),
+  amount: i.amount,
+  ...(i.exempt ? { exempt: true as const } : {}),
+});
 
 export function checkItems(items: FeeItem[]): void {
   if (!items.length) throw new BadRequestException("Add at least one fee head");
@@ -215,3 +226,56 @@ export function displayValue(field: FeeCustomFieldView, value: unknown): string 
 /** "pune-dg" → "PUNE-DG"; receipt numbers read "PUNE-DG/26-27/0007". */
 export const receiptNumber = (centreCode: string, year: string, n: number) =>
   `${centreCode.toUpperCase()}/${year}/${String(n).padStart(4, "0")}`;
+
+// ------------------------------------------------------- GST (phase 10)
+
+const GSTIN_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+/**
+ * A GSTIN: two-digit state code, the PAN, an entity number, "Z" and a
+ * check character (mod-36 checksum over the first 14).
+ */
+export function gstinOk(gstin: string): boolean {
+  if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) return false;
+  let sum = 0;
+  for (let i = 0; i < 14; i++) {
+    const product = GSTIN_CHARS.indexOf(gstin[i]!) * (i % 2 === 0 ? 1 : 2);
+    sum += Math.floor(product / 36) + (product % 36);
+  }
+  return GSTIN_CHARS[(36 - (sum % 36)) % 36] === gstin[14];
+}
+
+/** "pune-dg" → "PUNED": letters and digits of the centre code, at most 5. */
+export const defaultReceiptPrefix = (code: string) =>
+  code
+    .replace(/[^a-z0-9]/gi, "")
+    .toUpperCase()
+    .slice(0, 5) || "FEE";
+
+/** GST invoice numbers may be at most 16 characters: "PUNED/2627/00024". */
+export const gstReceiptNumber = (prefix: string, year: string, n: number) =>
+  `${prefix.toUpperCase()}/${year.replace("-", "")}/${String(n).padStart(5, "0")}`;
+
+/**
+ * GST inside a payment (fees are quoted including GST), in paise. The part
+ * of the payment on fee heads without GST is worked out pro rata; the
+ * discount comes off the taxed heads first.
+ */
+export function gstSplit(p: {
+  amount: number;
+  items: readonly FeeItem[];
+  discount: number;
+  rate: number;
+}): { taxable: number; cgst: number; sgst: number; exempt: number } {
+  const taxedGross = p.items.filter((i) => !i.exempt).reduce((s, i) => s + i.amount, 0);
+  const exemptGross = p.items.filter((i) => i.exempt).reduce((s, i) => s + i.amount, 0);
+  const taxedNet = Math.max(0, taxedGross - p.discount);
+  const exemptNet = Math.max(0, exemptGross - Math.max(0, p.discount - taxedGross));
+  const net = taxedNet + exemptNet;
+  const amount = p.amount * 100;
+  const withTax = net ? Math.round((amount * taxedNet) / net) : amount;
+  const taxable = Math.round((withTax * 100) / (100 + p.rate));
+  const tax = withTax - taxable;
+  const cgst = Math.floor(tax / 2);
+  return { taxable, cgst, sgst: tax - cgst, exempt: amount - withTax };
+}

@@ -142,6 +142,12 @@ Menon's cheque bounced). Students see theirs, with printable receipts, under **F
 website. Receipts are numbered per centre and financial year, e.g. `PUNE-DG/26-27/0007`.
 Reminders go out every morning at 9 to students with something due.
 
+**GST:** VDS is GST-registered (sample GSTINs for both centres), with GST on at 18% and fees
+quoted including it. Every new payment is a **Tax invoice** numbered like `PDG/2627/00024`,
+showing the taxable value, CGST and SGST; receipts issued before that stay as they were. Staff
+find the month's figures for GST returns under **Fees → GST report**; head office changes GST
+under **Fees → Fee settings**.
+
 **Online fee payment:** students and parents can pay a fee from their own login (**Pay online**
 on the fee card). VDS is set up in **practice mode**, so no money moves: pick an amount, then
 **Pay** or **Make it fail**. The receipt appears straight away. A real client enters its own

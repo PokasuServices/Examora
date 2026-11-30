@@ -166,11 +166,13 @@ function PaymentForm({
 function EditFee({
   account,
   fields,
+  gstEnabled,
   onSaved,
   onCancel,
 }: {
   account: FeeAccountView;
   fields: FeeCustomFieldView[];
+  gstEnabled: boolean;
   onSaved: (a: FeeAccountView) => void;
   onCancel: () => void;
 }) {
@@ -239,7 +241,7 @@ function EditFee({
       </div>
       <div>
         <p className="mb-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">Fee heads</p>
-        <ItemsEditor items={items} onChange={setItems} />
+        <ItemsEditor items={items} onChange={setItems} showGst={gstEnabled} />
       </div>
       <div>
         <p className="mb-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
@@ -526,6 +528,7 @@ function AccountContent() {
         <EditFee
           account={a}
           fields={fields}
+          gstEnabled={options.data?.gstEnabled ?? false}
           onCancel={() => setPanel("")}
           onSaved={(next) => {
             setData(next);

@@ -108,16 +108,26 @@ const cell =
 export function ItemsEditor({
   items,
   onChange,
+  showGst = false,
 }: {
   items: FeeItem[];
   onChange: (items: FeeItem[]) => void;
+  /** GST is on: each head can be marked as having none (ADR-0033). */
+  showGst?: boolean;
 }) {
   const set = (i: number, patch: Partial<FeeItem>) =>
     onChange(items.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   return (
     <div className="flex flex-col gap-2">
       {items.map((item, i) => (
-        <div key={i} className="grid grid-cols-[1fr_9rem_2.25rem] items-center gap-2">
+        <div
+          key={i}
+          className={
+            showGst
+              ? "grid grid-cols-[1fr_7rem_auto_2.25rem] items-center gap-2 sm:grid-cols-[1fr_9rem_auto_2.25rem]"
+              : "grid grid-cols-[1fr_9rem_2.25rem] items-center gap-2"
+          }
+        >
           <input
             aria-label={`Fee head ${i + 1}`}
             className={cell}
@@ -133,6 +143,17 @@ export function ItemsEditor({
             placeholder="₹"
             onChange={(e) => set(i, { amount: numberOr0(e.target.value) })}
           />
+          {showGst ? (
+            <label className="flex items-center gap-1.5 whitespace-nowrap text-xs text-neutral-600 dark:text-neutral-400">
+              <input
+                type="checkbox"
+                className="size-4 rounded border-neutral-300 text-primary-600"
+                checked={!!item.exempt}
+                onChange={(e) => set(i, { exempt: e.target.checked || undefined })}
+              />
+              No GST
+            </label>
+          ) : null}
           <Button
             type="button"
             variant="ghost"
