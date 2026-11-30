@@ -1,0 +1,916 @@
+<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Examora System Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single reading column of map-like sections; diagrams in scrollable frames; role colour = identity, always paired with a label. */
+:root {
+  --bg: #f4f7f9;
+  --surface: #ffffff;
+  --sunk: #eaf0f3;
+  --ink: #13212b;
+  --muted: #566774;
+  --line: #d9e2e8;
+  --accent: #0d7a70;
+  --accent-soft: #dff3f0;
+  --wire: #8aa0ad;
+  --owner: #5b4bd6;   --owner-soft: #ece9fb;
+  --admin: #0d7a70;   --admin-soft: #ddf2ef;
+  --coord: #b45d09;   --coord-soft: #fbeedd;
+  --mentor: #1f6fb2;  --mentor-soft: #e1eefa;
+  --student: #2f7d32; --student-soft: #e3f2e1;
+  --parent: #b3306b;  --parent-soft: #f9e4ee;
+  --warn: #9a5b00;    --warn-soft: #fff1d6;
+  --font-display: "Sora", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1419; --surface: #141e25; --sunk: #1a262e; --ink: #e4ecf1; --muted: #98a9b5;
+    --line: #26343e; --accent: #3cc7b6; --accent-soft: #133a37; --wire: #58707e;
+    --owner: #a59bff; --owner-soft: #25214a; --admin: #3cc7b6; --admin-soft: #133a37;
+    --coord: #f0a552; --coord-soft: #3a2a14; --mentor: #6fb3ee; --mentor-soft: #15304a;
+    --student: #7ccf7f; --student-soft: #183519; --parent: #f07fb2; --parent-soft: #3d1a2b;
+    --warn: #f3b24c; --warn-soft: #3a2b10;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1419; --surface: #141e25; --sunk: #1a262e; --ink: #e4ecf1; --muted: #98a9b5;
+  --line: #26343e; --accent: #3cc7b6; --accent-soft: #133a37; --wire: #58707e;
+  --owner: #a59bff; --owner-soft: #25214a; --admin: #3cc7b6; --admin-soft: #133a37;
+  --coord: #f0a552; --coord-soft: #3a2a14; --mentor: #6fb3ee; --mentor-soft: #15304a;
+  --student: #7ccf7f; --student-soft: #183519; --parent: #f07fb2; --parent-soft: #3d1a2b;
+  --warn: #f3b24c; --warn-soft: #3a2b10;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 15px/1.6 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.wrap { max-width: 1120px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.9rem, 4vw, 2.7rem); line-height: 1.15; font-weight: 700; }
+h2 { font-size: 1.45rem; font-weight: 600; }
+h3 { font-size: 1.02rem; font-weight: 600; }
+p { margin: 0; }
+a { color: var(--accent); }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+.muted { color: var(--muted); }
+.eyebrow { font: 600 0.72rem/1 var(--font-body); text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted); }
+
+/* Top bar */
+.top {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+  margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.top .wrap { display: flex; align-items: center; gap: 18px; padding-block: 10px; overflow-x: auto; }
+.brand { font: 700 1rem var(--font-display); white-space: nowrap; display: flex; align-items: center; gap: 8px; }
+.brand-mark { width: 22px; height: 22px; border-radius: 6px; background: var(--accent); display: grid; place-items: center; color: var(--surface); font-size: 0.75rem; }
+.top nav { display: flex; gap: 4px; }
+.top nav a { color: var(--muted); text-decoration: none; font-size: 0.85rem; font-weight: 500; padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+.top nav a:hover, .top nav a:focus-visible { background: var(--sunk); color: var(--ink); outline: none; }
+
+/* Hero */
+.hero { padding-block: 44px 28px; display: grid; gap: 22px; }
+.hero p.lede { max-width: 66ch; font-size: 1.05rem; color: var(--muted); }
+.keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.key { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; min-width: 0; }
+.key .big { font: 600 1.05rem var(--font-mono); overflow-wrap: anywhere; }
+.key.pass { border-color: var(--accent); background: var(--accent-soft); }
+
+section { padding-block: 36px; border-top: 1px solid var(--line); display: grid; gap: 18px; scroll-margin-top: 70px; }
+.section-head { display: grid; gap: 6px; max-width: 72ch; }
+
+/* Diagram frames */
+.frame { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
+.frame svg { display: block; min-width: 760px; width: 100%; height: auto; }
+svg .box { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+svg .box-sunk { fill: var(--sunk); stroke: var(--line); stroke-width: 1.2; }
+svg .box-accent { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+svg .t-title { fill: var(--ink); font: 600 15px var(--font-display); }
+svg .t-body { fill: var(--muted); font: 12.5px var(--font-body); }
+svg .t-port { fill: var(--accent); font: 600 13px var(--font-mono); }
+svg .t-small { fill: var(--muted); font: 11px var(--font-body); }
+svg .t-label { fill: var(--muted); font: 600 10.5px var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; }
+svg .wire { stroke: var(--wire); stroke-width: 1.6; fill: none; }
+svg .wire-dash { stroke: var(--wire); stroke-width: 1.4; fill: none; stroke-dasharray: 5 4; }
+svg .arrow { fill: var(--wire); }
+svg .chip-owner { fill: var(--owner-soft); stroke: var(--owner); }
+svg .chip-admin { fill: var(--admin-soft); stroke: var(--admin); }
+svg .chip-coord { fill: var(--coord-soft); stroke: var(--coord); }
+svg .chip-mentor { fill: var(--mentor-soft); stroke: var(--mentor); }
+svg .chip-student { fill: var(--student-soft); stroke: var(--student); }
+svg .chip-parent { fill: var(--parent-soft); stroke: var(--parent); }
+svg .ink-owner { fill: var(--owner); } svg .ink-admin { fill: var(--admin); } svg .ink-coord { fill: var(--coord); }
+svg .ink-mentor { fill: var(--mentor); } svg .ink-student { fill: var(--student); } svg .ink-parent { fill: var(--parent); }
+
+/* Hierarchy */
+.tree { display: grid; gap: 10px; }
+.tier { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: start; }
+.tier-name { padding-top: 10px; }
+.tier-items { display: flex; flex-wrap: wrap; gap: 10px; min-width: 0; }
+.node { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; min-width: 0; }
+.node strong { display: block; font-family: var(--font-display); font-weight: 600; }
+.node span { font-size: 0.85rem; color: var(--muted); }
+.down { margin-left: 164px; height: 14px; border-left: 2px dashed var(--wire); width: 0; }
+
+/* Role cards */
+.roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+.role { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 12px; align-content: start; min-width: 0; border-top: 4px solid var(--rc); }
+.role-head { display: flex; align-items: center; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
+.tag { display: inline-flex; align-items: center; gap: 6px; font: 600 0.72rem var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; color: var(--rc); background: var(--rs); white-space: nowrap; }
+.tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--rc); }
+.r-owner { --rc: var(--owner); --rs: var(--owner-soft); }
+.r-admin { --rc: var(--admin); --rs: var(--admin-soft); }
+.r-coord { --rc: var(--coord); --rs: var(--coord-soft); }
+.r-mentor { --rc: var(--mentor); --rs: var(--mentor-soft); }
+.r-student { --rc: var(--student); --rs: var(--student-soft); }
+.r-parent { --rc: var(--parent); --rs: var(--parent-soft); }
+.r-system { --rc: var(--muted); --rs: var(--sunk); }
+.where { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 0.86rem; background: var(--sunk); border-radius: 8px; padding: 10px 12px; }
+.where dt { color: var(--muted); }
+.where dd { margin: 0; font-family: var(--font-mono); font-size: 0.82rem; overflow-wrap: anywhere; min-width: 0; }
+.does { margin: 0; padding-left: 18px; display: grid; gap: 3px; font-size: 0.9rem; }
+.does b { font-weight: 600; }
+
+/* Matrix */
+.tablebox { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.87rem; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { position: sticky; top: 0; background: var(--sunk); font: 600 0.74rem var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+tbody th { font-weight: 600; white-space: nowrap; }
+.matrix td { min-width: 110px; }
+.cell { display: inline-block; font-size: 0.8rem; font-weight: 500; padding: 2px 8px; border-radius: 6px; background: var(--rs); color: var(--rc); }
+.none { color: var(--line); }
+.mod { display: block; font-size: 0.76rem; font-weight: 400; color: var(--muted); }
+
+/* Flows */
+.flows { display: grid; gap: 16px; }
+.flow { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: grid; gap: 14px; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; counter-reset: s; }
+.steps li { counter-increment: s; position: relative; background: var(--sunk); border-radius: 10px; padding: 12px 12px 12px 12px; display: grid; gap: 6px; align-content: start; min-width: 0; border-left: 3px solid var(--rc); }
+.steps li::before { content: counter(s); font: 600 0.78rem var(--font-mono); color: var(--muted); }
+.steps .who { justify-self: start; }
+.steps p { font-size: 0.86rem; }
+.steps .at { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); overflow-wrap: anywhere; }
+
+/* Directory */
+.dir-tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.dir-tools input[type="search"] { flex: 1 1 260px; min-width: 0; font: inherit; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.dir-tools input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.filters button, .copy { font: 500 0.8rem var(--font-body); border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 11px; cursor: pointer; }
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.copy { padding: 2px 8px; font-size: 0.72rem; margin-left: 6px; border-radius: 6px; color: var(--muted); }
+.copy:hover { color: var(--ink); }
+.dir td .mono { white-space: nowrap; }
+.count { font-size: 0.85rem; color: var(--muted); }
+
+/* Ports + phases */
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.phases { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.phases li { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.phases .n { font: 600 0.85rem var(--font-mono); color: var(--accent); }
+.state { font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.state.wip { background: var(--warn-soft); color: var(--warn); }
+.state.next { background: var(--sunk); color: var(--muted); }
+.note { background: var(--warn-soft); color: var(--ink); border-radius: 10px; padding: 12px 14px; font-size: 0.9rem; }
+footer { padding-block: 30px 50px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; }
+
+
+/* Walkthrough */
+.walks { display: grid; gap: 18px; }
+.walk { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--rc); border-radius: 12px; padding: 20px; display: grid; gap: 14px; min-width: 0; }
+.walk-head { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; align-items: flex-start; }
+.walk-head > div { display: grid; gap: 8px; min-width: 0; }
+.walk-head .tag { justify-self: start; }
+.walk-meta { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; font-size: 0.84rem; background: var(--sunk); border-radius: 8px; padding: 8px 12px; min-width: 0; }
+.walk-meta dt { color: var(--muted); }
+.walk-meta dd { margin: 0; font-family: var(--font-mono); font-size: 0.8rem; overflow-wrap: anywhere; }
+.menu-map { display: flex; flex-wrap: wrap; gap: 8px; }
+.mg { display: grid; gap: 4px; background: var(--sunk); border-radius: 8px; padding: 8px 12px; font-size: 0.84rem; border-left: 3px solid var(--rc); min-width: 0; flex: 1 1 260px; align-content: start; }
+.screens { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; counter-reset: w; }
+.screens li { counter-increment: w; display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
+.screens li::before { content: counter(w); width: 24px; height: 24px; border-radius: 50%; background: var(--rs); color: var(--rc); font: 600 0.78rem/24px var(--font-mono); text-align: center; }
+.screens li > div { min-width: 0; }
+.screens b { font-weight: 600; }
+.screens .path { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin-left: 4px; overflow-wrap: anywhere; }
+.screens p { font-size: 0.9rem; margin-top: 2px; }
+.try { background: var(--rs); border-radius: 10px; padding: 10px 14px; font-size: 0.9rem; }
+
+@media (max-width: 640px) {
+  .tier { grid-template-columns: 1fr; gap: 6px; }
+  .tier-name { padding-top: 0; }
+  .down { margin-left: 18px; }
+  .roles { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style><style>
+@page { size: A4; margin: 12mm; }
+@media print {
+.top { position: static; } .top nav, .dir-tools, .copy { display: none !important; }
+body::before { display: none; }
+section { break-inside: auto; padding-block: 22px; }
+.role, .flow, .node, .key, .phases li, tr, .frame, .screens li, .try, .mg { break-inside: avoid; }
+.section-head { break-after: avoid; }
+#walkthrough { break-before: page; }
+.walk { break-before: page; border-top-width: 4px; }
+.walk-head, .menu-map { break-after: avoid; }
+.frame svg { min-width: 0; }
+thead th { position: static; }
+body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head><body><header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">E</span>Examora map</div>
+    <nav aria-label="Sections">
+      <a href="#apps">Apps &amp; ports</a>
+      <a href="#people">Who sits where</a>
+      <a href="#roles">Roles</a>
+      <a href="#modules">Modules</a>
+      <a href="#flows">Flows</a>
+      <a href="#logins">All logins</a>
+      <a href="#status">Build status</a>
+      <a href="#walkthrough">Walkthrough</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <div class="eyebrow">Local development · sample client Vijay Design Studio (VDS)</div>
+    <h1>How Examora fits together</h1>
+    <p class="lede">Examora is a licensed coaching platform for design entrance exams (NID, NIFT, UCEED). The Examora team sells it to clients; each client runs centres, batches, mentors, students and parents. This page shows where every person signs in, what they can do, and how the main work flows from one person to the next.</p>
+    <div class="keys">
+      <div class="key"><span class="eyebrow">Students &amp; parents</span><span class="big">localhost:3000</span><span class="muted">Website. <b>Log in</b> → choose your role</span></div>
+      <div class="key"><span class="eyebrow">Staff workspace</span><span class="big">localhost:3002</span><span class="muted">Admins, coordinators, mentors, Examora team</span></div>
+      <div class="key"><span class="eyebrow">API</span><span class="big">localhost:3001</span><span class="muted">Docs at <code>/api/docs</code>, health at <code>/health</code></span></div>
+      <div class="key pass"><span class="eyebrow">Password for every sample account</span><span class="big" id="pw">a-strong-password-123</span><span><button class="copy" type="button" data-copy="a-strong-password-123" style="margin-left:0">Copy password</button></span></div>
+    </div>
+  </div>
+
+  <!-- 1. Apps & ports -->
+  <section id="apps">
+    <div class="section-head">
+      <div class="eyebrow">1 · Apps &amp; ports</div>
+      <h2>Three apps, one API, four helper services</h2>
+      <p class="muted">Both websites talk only to the API. The API holds every rule (who may see what, licence limits, tenancy) and stores everything in PostgreSQL. Start it all with <code>docker compose up -d</code> then <code>pnpm dev</code>.</p>
+    </div>
+    <div class="frame">
+      <svg viewBox="0 0 1080 560" role="img" aria-labelledby="arch-t">
+        <title id="arch-t">Architecture: people use the website on port 3000 or the staff workspace on port 3002; both call the API on 3001, which uses PostgreSQL, Redis, MinIO and ClamAV, plus Razorpay and email/SMS outside.</title>
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrow" d="M0,0 L10,5 L0,10 z"/></marker>
+        </defs>
+        <text class="t-label" x="30" y="34">People</text>
+        <!-- people chips -->
+        <rect class="chip-student" x="30" y="48" width="150" height="34" rx="17" stroke-width="1.3"/><text class="t-title ink-student" x="105" y="70" text-anchor="middle" style="font-size:13px">Students</text>
+        <rect class="chip-parent" x="190" y="48" width="150" height="34" rx="17" stroke-width="1.3"/><text class="t-title ink-parent" x="265" y="70" text-anchor="middle" style="font-size:13px">Parents</text>
+        <rect class="chip-admin" x="520" y="48" width="120" height="34" rx="17" stroke-width="1.3"/><text class="t-title ink-admin" x="580" y="70" text-anchor="middle" style="font-size:13px">Admins</text>
+        <rect class="chip-coord" x="650" y="48" width="140" height="34" rx="17" stroke-width="1.3"/><text class="t-title ink-coord" x="720" y="70" text-anchor="middle" style="font-size:13px">Coordinators</text>
+        <rect class="chip-mentor" x="800" y="48" width="110" height="34" rx="17" stroke-width="1.3"/><text class="t-title ink-mentor" x="855" y="70" text-anchor="middle" style="font-size:13px">Mentors</text>
+        <rect class="chip-owner" x="920" y="48" width="130" height="34" rx="17" stroke-width="1.3"/><text class="t-title ink-owner" x="985" y="70" text-anchor="middle" style="font-size:13px">Examora team</text>
+
+        <!-- apps -->
+        <rect class="box" x="30" y="122" width="430" height="118" rx="12"/>
+        <text class="t-title" x="50" y="152">Website + student &amp; parent app</text>
+        <text class="t-port" x="50" y="176">http://localhost:3000</text>
+        <text class="t-body" x="50" y="200">Public site, /enquire form, the Log in page for everyone.</text>
+        <text class="t-body" x="50" y="220">Students learn, practise, pay fees; parents follow each child.</text>
+
+        <rect class="box" x="520" y="122" width="530" height="118" rx="12"/>
+        <text class="t-title" x="540" y="152">Staff workspace</text>
+        <text class="t-port" x="540" y="176">http://localhost:3002</text>
+        <text class="t-body" x="540" y="200">Centre, Fees, Organisation and content tools by role.</text>
+        <text class="t-body" x="540" y="220">Examora team: /platform/clients and /platform/plans.</text>
+
+        <path class="wire" d="M105 82 V122" marker-end="url(#ah)"/>
+        <path class="wire" d="M265 82 V122" marker-end="url(#ah)"/>
+        <path class="wire" d="M580 82 V122" marker-end="url(#ah)"/>
+        <path class="wire" d="M720 82 V122" marker-end="url(#ah)"/>
+        <path class="wire" d="M855 82 V122" marker-end="url(#ah)"/>
+        <path class="wire" d="M985 82 V122" marker-end="url(#ah)"/>
+        <path class="wire-dash" d="M460 181 H520" marker-end="url(#ah)"/>
+        <text class="t-small" x="465" y="172">staff hand-off</text>
+
+        <!-- API -->
+        <rect class="box-accent" x="200" y="290" width="680" height="96" rx="12"/>
+        <text class="t-title" x="222" y="320">API (NestJS) · every rule lives here</text>
+        <text class="t-port" x="222" y="344">http://localhost:3001/api/v1</text>
+        <text class="t-body" x="222" y="368">Sign-in, roles &amp; permissions, client/centre tenancy, licence limits, fees, PTM, parents, jobs.</text>
+        <path class="wire" d="M245 240 V290" marker-end="url(#ah)"/>
+        <path class="wire" d="M785 240 V290" marker-end="url(#ah)"/>
+
+        <!-- services -->
+        <text class="t-label" x="30" y="430">Helper services (Docker)</text>
+        <rect class="box-sunk" x="30" y="442" width="230" height="92" rx="10"/>
+        <text class="t-title" x="46" y="468">PostgreSQL 16</text><text class="t-port" x="46" y="490">localhost:5433</text><text class="t-small" x="46" y="512">All data · database "examora"</text>
+        <rect class="box-sunk" x="275" y="442" width="230" height="92" rx="10"/>
+        <text class="t-title" x="291" y="468">Redis 7</text><text class="t-port" x="291" y="490">localhost:6379</text><text class="t-small" x="291" y="512">Jobs: fee reminders 9:00, PTM 18:00</text>
+        <rect class="box-sunk" x="520" y="442" width="230" height="92" rx="10"/>
+        <text class="t-title" x="536" y="468">MinIO (file storage)</text><text class="t-port" x="536" y="490">:9000 · console :9001</text><text class="t-small" x="536" y="512">Uploads, sketches, logos</text>
+        <rect class="box-sunk" x="765" y="442" width="285" height="92" rx="10"/>
+        <text class="t-title" x="781" y="468">ClamAV</text><text class="t-port" x="781" y="490">localhost:3310</text><text class="t-small" x="781" y="512">Virus-checks every upload</text>
+        <path class="wire" d="M300 386 V442" marker-end="url(#ah)"/>
+        <path class="wire" d="M450 386 V442" marker-end="url(#ah)"/>
+        <path class="wire" d="M635 386 V442" marker-end="url(#ah)"/>
+        <path class="wire" d="M830 386 V442" marker-end="url(#ah)"/>
+
+        <!-- outside -->
+        <rect class="box" x="900" y="290" width="150" height="44" rx="10"/>
+        <text class="t-title" x="915" y="317" style="font-size:13px">Razorpay</text>
+        <rect class="box" x="900" y="342" width="150" height="44" rx="10"/>
+        <text class="t-title" x="915" y="369" style="font-size:13px">Email · SMS</text>
+        <path class="wire-dash" d="M880 312 H900"/>
+        <path class="wire-dash" d="M880 364 H900"/>
+      </svg>
+    </div>
+    <div class="tablebox">
+      <table>
+        <caption class="sr-only" style="position:absolute;left:-9999px">Apps and ports</caption>
+        <thead><tr><th scope="col">What</th><th scope="col">Address</th><th scope="col">Used for</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Website + student/parent app</th><td class="mono">http://localhost:3000</td><td>Public site, enquiries, sign-in page for everyone, the student and parent apps</td></tr>
+          <tr><th scope="row">Staff workspace</th><td class="mono">http://localhost:3002</td><td>Admins, coordinators, mentors and the Examora team</td></tr>
+          <tr><th scope="row">API</th><td class="mono">http://localhost:3001/api/v1</td><td>Everything behind both apps. Docs: <code>/api/docs</code>. Health: <code>/health</code></td></tr>
+          <tr><th scope="row">PostgreSQL</th><td class="mono">localhost:5433</td><td>The database (inside Docker it is 5432)</td></tr>
+          <tr><th scope="row">Redis</th><td class="mono">localhost:6379</td><td>Background jobs: fee reminders at 9:00 and PTM reminders at 18:00 (India time)</td></tr>
+          <tr><th scope="row">MinIO</th><td class="mono">localhost:9000 · 9001</td><td>File storage (S3-compatible) and its web console</td></tr>
+          <tr><th scope="row">ClamAV</th><td class="mono">localhost:3310</td><td>Scans uploaded files for viruses</td></tr>
+          <tr><th scope="row">Razorpay</th><td>outside</td><td>The course store uses the platform account; fees use each client's own account (practice mode for VDS)</td></tr>
+          <tr><th scope="row">Email, SMS, WhatsApp</th><td>outside</td><td>Amazon SES and Twilio. Without keys they only write to the log</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 2. People hierarchy -->
+  <section id="people">
+    <div class="section-head">
+      <div class="eyebrow">2 · Who sits where</div>
+      <h2>From the Examora team down to a parent</h2>
+      <p class="muted">Every record belongs to one client, and most belong to one centre. A coordinator sees only their own centre; head office sees all of its centres; nobody sees another client.</p>
+    </div>
+    <div class="tree">
+      <div class="tier"><div class="tier-name"><span class="tag r-owner">Platform</span></div>
+        <div class="tier-items"><div class="node"><strong>Examora team</strong><span>Sells licences: clients, plans, limits, modules</span></div></div></div>
+      <div class="down" aria-hidden="true"></div>
+      <div class="tier"><div class="tier-name"><span class="tag r-admin">Client</span></div>
+        <div class="tier-items">
+          <div class="node"><strong>Vijay Design Studio (VDS)</strong><span>Sample client · teal brand · head-office admin Meera Kulkarni</span></div>
+          <div class="node"><strong>Shree Design Academy</strong><span>Second client · rose brand · open with <code>?client=shree</code></span></div>
+        </div></div>
+      <div class="down" aria-hidden="true"></div>
+      <div class="tier"><div class="tier-name"><span class="tag r-coord">Centres</span></div>
+        <div class="tier-items">
+          <div class="node"><strong>Pune – Deccan Gymkhana</strong><span>Head office · code pune-dg · coordinator Rohan Deshpande</span></div>
+          <div class="node"><strong>Nashik – College Road</strong><span>Code nashik-cr · coordinator Sneha Patil</span></div>
+        </div></div>
+      <div class="down" aria-hidden="true"></div>
+      <div class="tier"><div class="tier-name"><span class="tag r-mentor">Batches</span></div>
+        <div class="tier-items">
+          <div class="node"><strong>NID 2027 – Weekend</strong><span>Pune · Ananya Iyer</span></div>
+          <div class="node"><strong>NIFT 2027 – Evening</strong><span>Pune · Kabir Mehta</span></div>
+          <div class="node"><strong>UCEED 2027 – Weekend</strong><span>Nashik · Farah Sheikh</span></div>
+          <div class="node"><strong>NID 2027 – Evening</strong><span>Nashik, online · Vikram Joshi</span></div>
+        </div></div>
+      <div class="down" aria-hidden="true"></div>
+      <div class="tier"><div class="tier-name"><span class="tag r-student">Students</span></div>
+        <div class="tier-items"><div class="node"><strong>20 students</strong><span>Each with their own story: toppers, steady, struggling, at risk, new joiners</span></div></div></div>
+      <div class="down" aria-hidden="true"></div>
+      <div class="tier"><div class="tier-name"><span class="tag r-parent">Parents</span></div>
+        <div class="tier-items"><div class="node"><strong>20 parent logins</strong><span>Linked to their child; a parent can have several children. No licence seat used</span></div></div></div>
+    </div>
+  </section>
+
+  <!-- 3. Roles -->
+  <section id="roles">
+    <div class="section-head">
+      <div class="eyebrow">3 · Roles</div>
+      <h2>Where each person signs in, and what they do</h2>
+      <p class="muted">On <code>localhost:3000</code> click <b>Log in</b> and choose the role. Staff are sent on to the workspace on 3002, or can sign in there directly.</p>
+    </div>
+    <div class="roles">
+      <article class="role r-owner">
+        <div class="role-head"><h3>Examora team</h3><span class="tag">Platform owner</span></div>
+        <dl class="where"><dt>Sign in</dt><dd>localhost:3002/login</dd><dt>Login</dt><dd>owner@examora.test</dd></dl>
+        <ul class="does">
+          <li><b>Clients:</b> add a client, pick its plan, set seat limits and modules</li>
+          <li>Suspend or set an expiry date; give a client its own web address</li>
+          <li><b>Plans:</b> prices, limits and which modules each plan includes</li>
+        </ul>
+      </article>
+      <article class="role r-admin">
+        <div class="role-head"><h3>Head-office admin</h3><span class="tag">Log in as Admin</span></div>
+        <dl class="where"><dt>Sign in</dt><dd>localhost:3000 → Admin, or 3002</dd><dt>Login</dt><dd>meera.kulkarni@vds.test</dd></dl>
+        <ul class="does">
+          <li><b>Organisation:</b> licence &amp; usage, centres, move people and batches, centre staff, branding, text messages</li>
+          <li><b>Fees setup:</b> fee plans, fee settings, online payment keys, voiding receipts</li>
+          <li>Everything a coordinator does, for every centre</li>
+          <li>Users, content, quizzes, assignments, mentors, community, store, reports, approvals</li>
+        </ul>
+      </article>
+      <article class="role r-coord">
+        <div class="role-head"><h3>Coordinator</h3><span class="tag">Log in as Coordinator</span></div>
+        <dl class="where"><dt>Sign in</dt><dd>localhost:3000 → Coordinator, or 3002</dd><dt>Logins</dt><dd>rohan.deshpande@vds.test (Pune)<br>sneha.patil@vds.test (Nashik)</dd></dl>
+        <ul class="does">
+          <li><b>Centre:</b> Today, Admissions, Timetable, Attendance, Leave requests, Notices</li>
+          <li><b>Parent meetings:</b> plan PTM days, book for families who phone, remind</li>
+          <li><b>Parents:</b> create parent logins and link them to children</li>
+          <li><b>Fees:</b> apply fees, take payments, receipts, dues, collection, online payments</li>
+        </ul>
+      </article>
+      <article class="role r-mentor">
+        <div class="role-head"><h3>Mentor</h3><span class="tag">Log in as Mentor</span></div>
+        <dl class="where"><dt>Sign in</dt><dd>localhost:3000 → Mentor, or 3002</dd><dt>Logins</dt><dd>ananya.iyer · kabir.mehta<br>farah.sheikh · vikram.joshi @vds.test</dd></dl>
+        <ul class="does">
+          <li><b>Today:</b> classes, students who need attention, what to check</li>
+          <li><b>Create:</b> lessons, quizzes, daily quiz, assignments</li>
+          <li><b>My classes:</b> batches, attendance, students, reports</li>
+          <li><b>Review</b> sketches; host <b>parent meetings</b> and write notes; <b>My leave</b></li>
+        </ul>
+      </article>
+      <article class="role r-student">
+        <div class="role-head"><h3>Student</h3><span class="tag">Log in as Student</span></div>
+        <dl class="where"><dt>Sign in</dt><dd>localhost:3000 → Student</dd><dt>Example</dt><dd>kavya.menon@vds.test</dd></dl>
+        <ul class="does">
+          <li><b>Study:</b> Learn, Practice tests, Daily quiz, Assignments, Discuss</li>
+          <li><b>Explore:</b> Colleges and webinars</li>
+          <li><b>Me:</b> profile, Leave, Fees (<b>Pay online</b>, receipts), Parent meetings</li>
+          <li>My sketches, Rewards (XP and streaks), notifications</li>
+        </ul>
+      </article>
+      <article class="role r-parent">
+        <div class="role-head"><h3>Parent</h3><span class="tag">Log in as Parent</span></div>
+        <dl class="where"><dt>Sign in</dt><dd>localhost:3000 → Parent</dd><dt>Example</dt><dd>suresh.menon@vds.test</dd></dl>
+        <ul class="does">
+          <li><b>My children:</b> a card per child with attendance, latest test, fees, next meeting</li>
+          <li><b>Child page:</b> attendance &amp; tests, fees with <b>Pay online</b> and receipts</li>
+          <li>Book parent–teacher meeting slots; ask for leave for the child</li>
+          <li>Gets absences, fee, meeting, leave and notice alerts</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- 4. Module matrix -->
+  <section id="modules">
+    <div class="section-head">
+      <div class="eyebrow">4 · Modules</div>
+      <h2>What each role does in each module</h2>
+      <p class="muted">Grey module names are licence switches: a client without that module doesn't see it. The rest is always on.</p>
+    </div>
+    <div class="tablebox">
+      <table class="matrix" id="matrix">
+        <caption style="position:absolute;left:-9999px">Modules by role</caption>
+        <thead><tr><th scope="col">Module</th><th scope="col">Examora team</th><th scope="col">Admin</th><th scope="col">Coordinator</th><th scope="col">Mentor</th><th scope="col">Student</th><th scope="col">Parent</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 5. Flows -->
+  <section id="flows">
+    <div class="section-head">
+      <div class="eyebrow">5 · Flows</div>
+      <h2>How the work moves between people</h2>
+      <p class="muted">Each step names who does it and where. The colour strip matches the role.</p>
+    </div>
+    <div class="flows" id="flowlist"></div>
+  </section>
+
+  <!-- 6. Logins -->
+  <section id="logins">
+    <div class="section-head">
+      <div class="eyebrow">6 · All logins</div>
+      <h2>Every sample account</h2>
+      <p class="muted">Password for all: <code>a-strong-password-123</code>. These exist only on your computer; the live site never creates them. The login page allows 5 sign-ins a minute.</p>
+    </div>
+    <div class="dir-tools">
+      <input type="search" id="q" placeholder="Search a name, email, batch or centre" aria-label="Search logins">
+      <div class="filters" id="filters" role="group" aria-label="Show role"></div>
+    </div>
+    <p class="count" id="count" aria-live="polite"></p>
+    <div class="tablebox">
+      <table class="dir">
+        <caption style="position:absolute;left:-9999px">Sample logins</caption>
+        <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Email</th><th scope="col">Sign in at</th><th scope="col">Notes</th></tr></thead>
+        <tbody id="dirbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 7. Status -->
+  <section id="status">
+    <div class="section-head">
+      <div class="eyebrow">7 · Build status</div>
+      <h2>Licensing phases</h2>
+    </div>
+    <div class="grid2">
+      <ol class="phases">
+        <li><span class="n">1</span><span>Tenancy: clients and centres kept apart</span><span class="state">Done</span></li>
+        <li><span class="n">2</span><span>Owner console, plans and limits</span><span class="state">Done</span></li>
+        <li><span class="n">3</span><span>Client admin and centre admin, branding</span><span class="state">Done</span></li>
+        <li><span class="n">4</span><span>Coordinator tools</span><span class="state">Done</span></li>
+        <li><span class="n">5</span><span>Fees and payments, custom fields</span><span class="state">Done</span></li>
+        <li><span class="n">6</span><span>Parent–teacher meetings</span><span class="state">Done</span></li>
+        <li><span class="n">7</span><span>Parents</span><span class="state">Done</span></li>
+        <li><span class="n">8</span><span>Online fee payment</span><span class="state">Done</span></li>
+        <li><span class="n">9</span><span>SMS and WhatsApp alerts</span><span class="state">Done</span></li>
+        <li><span class="n">10</span><span>GST on fees and tax invoices</span><span class="state">Done</span></li>
+        <li><span class="n">11</span><span>Family messages (parents ↔ mentors)</span><span class="state">Done</span></li>
+        <li><span class="n">12</span><span>Parents sign up with an invite code</span><span class="state">Done</span></li>
+        <li><span class="n">13</span><span>Tests clean up after themselves; every test passes</span><span class="state">Done</span></li>
+      </ol>
+      <div style="display:grid;gap:12px;align-content:start">
+        <h3>Ideas for next</h3>
+        <ol class="phases">
+          <li><span class="n">→</span><span>Send invite codes to parents by text or WhatsApp</span><span class="state next">Suggested</span></li>
+          <li><span class="n">→</span><span>QR codes on invite slips</span><span class="state next">Idea</span></li>
+          <li><span class="n">→</span><span>Interstate GST (IGST) and credit notes</span><span class="state next">Idea</span></li>
+        </ol>
+        <p class="note">Before taking real fees online: set <code>SECRETS_KEY</code> and <code>API_PUBLIC_URL</code> on the server, then the client saves its live Razorpay keys and webhook under <b>Fees → Fee settings</b>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. Walkthrough -->
+  <section id="walkthrough">
+    <div class="section-head">
+      <div class="eyebrow">8 · Walkthrough</div>
+      <h2>What each person sees after signing in</h2>
+      <p class="muted">One tour per role, in the order of the menu. Every sample account uses the password <code>a-strong-password-123</code>. Menu items for a licence module (fees, parents, PTM and so on) appear only when the client's plan includes it; Vijay Design Studio has all of them.</p>
+    </div>
+
+    <div class="tablebox">
+      <table>
+        <caption style="position:absolute;left:-9999px">Where each role lands after signing in</caption>
+        <thead><tr><th scope="col">Role</th><th scope="col">Sign in</th><th scope="col">Sample login</th><th scope="col">Lands on</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag r-owner">Examora team</span></td><td class="mono">localhost:3002/login</td><td class="mono">owner@examora.test</td><td><b>Clients</b> <span class="mono muted">/platform/clients</span></td></tr>
+          <tr><td><span class="tag r-admin">Admin</span></td><td class="mono">3000 → Log in → Admin</td><td class="mono">meera.kulkarni@vds.test</td><td><b>Dashboard</b> <span class="mono muted">3002/dashboard</span></td></tr>
+          <tr><td><span class="tag r-coord">Coordinator</span></td><td class="mono">3000 → Log in → Coordinator</td><td class="mono">rohan.deshpande@vds.test</td><td><b>Today at your centre</b> <span class="mono muted">3002/centre</span></td></tr>
+          <tr><td><span class="tag r-mentor">Mentor</span></td><td class="mono">3000 → Log in → Mentor</td><td class="mono">ananya.iyer@vds.test</td><td><b>Dashboard</b> <span class="mono muted">3002/today</span></td></tr>
+          <tr><td><span class="tag r-student">Student</span></td><td class="mono">3000 → Log in → Student</td><td class="mono">kavya.menon@vds.test</td><td><b>Learn</b> <span class="mono muted">3000/learn</span></td></tr>
+          <tr><td><span class="tag r-parent">Parent</span></td><td class="mono">3000 → Log in → Parent</td><td class="mono">suresh.menon@vds.test</td><td><b>My children</b> <span class="mono muted">3000/parent</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="walks">
+
+      <!-- Owner -->
+      <article class="walk r-owner">
+        <div class="walk-head">
+          <div><span class="tag">Examora team</span><h3>The platform owner: selling and running licences</h3></div>
+          <dl class="walk-meta"><dt>Login</dt><dd>owner@examora.test</dd><dt>Lands on</dt><dd>localhost:3002/platform/clients</dd></dl>
+        </div>
+        <div class="menu-map" aria-label="Menu">
+          <div class="mg"><span class="eyebrow">Examora</span><span>Clients · Plans</span></div>
+        </div>
+        <ol class="screens">
+          <li><div><b>Clients</b> <span class="path">/platform/clients</span><p>Everyone who licenses Examora, their plan and how much of it they use: students, mentors, centres and text messages this month. Add a client with its plan and its first head-office admin.</p></div></li>
+          <li><div><b>One client</b><p>Override the plan's limits for this client (seats, centres, messages a month), switch extra modules on or off, set an expiry date or suspend the client, and give it its own web address.</p></div></li>
+          <li><div><b>Plans</b> <span class="path">/platform/plans</span><p>What each licence includes: price, limits and modules. Changing a plan changes it for every client on it.</p></div></li>
+        </ol>
+        <p class="try"><b>Try it:</b> open Vijay Design Studio and switch off <i>Parent meetings</i>. Sign in as Meera in another browser and the Parent meetings items are gone from her menu. Switch it back on afterwards.</p>
+      </article>
+
+      <!-- Admin -->
+      <article class="walk r-admin">
+        <div class="walk-head">
+          <div><span class="tag">Head-office admin</span><h3>Meera Kulkarni runs Vijay Design Studio across both centres</h3></div>
+          <dl class="walk-meta"><dt>Login</dt><dd>meera.kulkarni@vds.test</dd><dt>Lands on</dt><dd>localhost:3002/dashboard</dd></dl>
+        </div>
+        <div class="menu-map" aria-label="Menu">
+          <div class="mg"><span class="eyebrow">Centre</span><span>Today · Admissions · Timetable · Attendance · Leave requests · Notices · Parent meetings · Parents · Family messages</span></div>
+          <div class="mg"><span class="eyebrow">Fees</span><span>Overview · Student fees · Dues · Collection · Online payments · GST report · Fee plans · Fee settings</span></div>
+          <div class="mg"><span class="eyebrow">Organisation</span><span>Licence &amp; centres · Branding · Text messages</span></div>
+          <div class="mg"><span class="eyebrow">Menu</span><span>Dashboard · Approvals · Platform (Users, Content, CMS, Analytics, Reports)</span></div>
+          <div class="mg"><span class="eyebrow">Manage</span><span>Assessment · Content · Students · Assignments · Mentoring · Community · Commerce · Notifications · Insights</span></div>
+        </div>
+        <ol class="screens">
+          <li><div><b>Dashboard</b> <span class="path">/dashboard</span><p>Shortcuts into every tool: assessments, assignments, mentoring, community, store and notifications.</p></div></li>
+          <li><div><b>Organisation → Licence &amp; centres</b> <span class="path">/organisation</span><p>The licence and its usage against each limit. Add a centre, move students, staff and batches between centres, and name each centre's staff.</p></div></li>
+          <li><div><b>Branding</b> and <b>Text messages</b> <span class="path">/organisation/branding · /messages</span><p>Logo, colours and name that students and parents see. Choose which alerts also go by SMS or WhatsApp, watch the monthly allowance, and read the log of every text sent.</p></div></li>
+          <li><div><b>Fees → Fee plans, Fee settings</b> <span class="path">/fees/plans · /fees/settings</span><p>Fee plans with instalments; your own fields on each fee and each payment; reminder timing; online payment with the client's own Razorpay keys; GST rate, SAC code, legal name, and each centre's GSTIN and receipt prefix.</p></div></li>
+          <li><div><b>Centre and Fees, for every centre</b><p>Everything a coordinator does (below), across Pune and Nashik together, plus voiding a receipt.</p></div></li>
+          <li><div><b>Approvals</b> <span class="path">/approvals</span><p>Mentors never delete. Their delete requests, with what would be removed, and content sent for review wait here to approve or reject with a note.</p></div></li>
+          <li><div><b>Platform</b> <span class="path">opens localhost:3000/admin</span><p>Users and roles, course content (courses, subjects, topics, lessons), CMS pages, analytics and scheduled reports.</p></div></li>
+          <li><div><b>Manage</b><p>Question bank and quizzes, attempts, sketch review and rating sets; courses; colleges, webinars and enquiries; batches, attendance, student reports and the daily quiz calendar; assignments; mentors, their students and workload; forums and moderation; store orders, coupons and refunds; notification templates and broadcasts.</p></div></li>
+        </ol>
+        <p class="try"><b>Try it:</b> Fees → Collection, open any payment's receipt. With GST on it is a <i>Tax invoice</i> numbered with the centre's prefix (PDG for Pune, NCR for Nashik). Then Fees → GST report for the month.</p>
+      </article>
+
+      <!-- Coordinator -->
+      <article class="walk r-coord">
+        <div class="walk-head">
+          <div><span class="tag">Coordinator</span><h3>Rohan Deshpande runs the Pune centre day to day</h3></div>
+          <dl class="walk-meta"><dt>Logins</dt><dd>rohan.deshpande@vds.test (Pune) · sneha.patil@vds.test (Nashik)</dd><dt>Lands on</dt><dd>localhost:3002/centre</dd></dl>
+        </div>
+        <div class="menu-map" aria-label="Menu">
+          <div class="mg"><span class="eyebrow">Centre</span><span>Today · Admissions · Timetable · Attendance · Leave requests · Notices · Parent meetings · Parents · Family messages · My parent meetings</span></div>
+          <div class="mg"><span class="eyebrow">Fees</span><span>Overview · Student fees · Dues · Collection · Online payments · GST report</span></div>
+          <div class="mg"><span class="eyebrow">Manage</span><span>Students (colleges, webinars, enquiries, batches, attendance, reports, daily quiz calendar) · Notifications · Progress</span></div>
+        </div>
+        <ol class="screens">
+          <li><div><b>Today</b> <span class="path">/centre</span><p>"Today at Pune – Deccan Gymkhana": new enquiries, leave to decide, attendance concerns and classes not marked yet, then today's classes with any cancelled ones.</p></div></li>
+          <li><div><b>Admissions</b> <span class="path">/centre/admissions</span><p>Enquiries from the website form. Follow each one up, then admit the student into a batch.</p></div></li>
+          <li><div><b>Timetable</b> and <b>Attendance</b><p>The week's classes: cancel one, give it a cover mentor or add an extra class. See who has been missing classes.</p></div></li>
+          <li><div><b>Leave requests</b> and <b>Notices</b><p>Approve or decline leave asked by students, parents and mentors; approved days count as excused. Send a notice to the centre or one batch.</p></div></li>
+          <li><div><b>Parent meetings</b> <span class="path">/centre/ptm</span><p>Plan a PTM day: batches, who meets parents, slot length. Publish it so families can book, book for a family that phones, send reminders.</p></div></li>
+          <li><div><b>Parents</b> <span class="path">/centre/parents</span><p>Make a parent login and link it to the child, or make an invite code (valid 30 days, for up to two parents). <i>Invite slips</i> prints a code for every student without a parent login.</p></div></li>
+          <li><div><b>Family messages</b> <span class="path">/family-messages</span><p>Messages from parents at your centre. Reply, or close the conversation when it's settled.</p></div></li>
+          <li><div><b>Fees</b> <span class="path">/fees/…</span><p>Apply a fee plan to a student; record an office payment and print its numbered receipt; follow up dues; count the day's collection; check online payments; the month's GST report.</p></div></li>
+        </ol>
+        <p class="try"><b>Try it:</b> Centre → Parents, make an invite code for a student. In a private window open <code>localhost:3000/join</code>, enter the code and sign up as that student's parent. Back in Rohan's bell: "… joined as … parent".</p>
+      </article>
+
+      <!-- Mentor -->
+      <article class="walk r-mentor">
+        <div class="walk-head">
+          <div><span class="tag">Mentor</span><h3>Ananya Iyer teaches NID 2027 – Weekend in Pune</h3></div>
+          <dl class="walk-meta"><dt>Logins</dt><dd>ananya.iyer · kabir.mehta · farah.sheikh · vikram.joshi @vds.test</dd><dt>Lands on</dt><dd>localhost:3002/today</dd></dl>
+        </div>
+        <div class="menu-map" aria-label="Menu">
+          <div class="mg"><span class="eyebrow">Home</span><span>Dashboard · Create</span></div>
+          <div class="mg"><span class="eyebrow">Teaching</span><span>My content · Daily quiz</span></div>
+          <div class="mg"><span class="eyebrow">My classes</span><span>Batches · Students · Parent meetings · Family messages · My leave</span></div>
+          <div class="mg"><span class="eyebrow">To check</span><span>Review</span></div>
+          <div class="mg"><span class="eyebrow">Avatar menu</span><span>Profile · My requests</span></div>
+        </div>
+        <ol class="screens">
+          <li><div><b>Dashboard</b> <span class="path">/today</span><p>Today's classes, students who need attention, what's waiting to be checked, and how the batch's scores are trending.</p></div></li>
+          <li><div><b>Create</b> <span class="path">/create</span><p>One place to make a question, an explanation, a quiz or mock test, an assignment, a notice to a batch, the daily quiz, a shout-out or a student report.</p></div></li>
+          <li><div><b>My content</b> and <b>Daily quiz</b><p>Your questions, quizzes and mocks, assignments, and what's waiting for admin review. Mock tests, daily quizzes and assignments go live straight away; lessons and fixed content go to the admin first. The daily quiz calendar holds one quiz per course per day.</p></div></li>
+          <li><div><b>Batches</b> <span class="path">/cohorts</span><p>Your batches with their students, attendance and notices. Mark each class Present, Absent, Late or Excused; download attendance in Excel.</p></div></li>
+          <li><div><b>Students</b> <span class="path">/students</span><p>Each student's progress and reports; give a shout-out badge.</p></div></li>
+          <li><div><b>Review</b> <span class="path">/reviews</span><p>Assignments to mark, sketches to rate (every version), students' doubts and flagged questions, only for your own courses.</p></div></li>
+          <li><div><b>Parent meetings</b> and <b>Family messages</b><p>Your slots on each PTM day: mark who came, write notes and share them with the family. Answer messages from your students' parents.</p></div></li>
+          <li><div><b>My leave</b><p>Ask for leave; the coordinator decides and arranges cover.</p></div></li>
+        </ol>
+        <p class="try"><b>Try it:</b> Batches → Attendance, mark a student Absent for the latest class. Their parent gets an absence alert, and a text too if the centre turned texts on.</p>
+      </article>
+
+      <!-- Student -->
+      <article class="walk r-student">
+        <div class="walk-head">
+          <div><span class="tag">Student</span><h3>Kavya Menon, NID 2027 – Weekend, Pune</h3></div>
+          <dl class="walk-meta"><dt>Login</dt><dd>kavya.menon@vds.test (any of the 20 students)</dd><dt>Lands on</dt><dd>localhost:3000/learn</dd></dl>
+        </div>
+        <div class="menu-map" aria-label="Menu">
+          <div class="mg"><span class="eyebrow">Study</span><span>Learn · Practice · Daily Quiz · Assignments · Discuss</span></div>
+          <div class="mg"><span class="eyebrow">Explore</span><span>Colleges</span></div>
+          <div class="mg"><span class="eyebrow">Me</span><span>My profile · Leave · Fees · Parent meetings · My sketches · Rewards · Settings · Help</span></div>
+          <div class="mg"><span class="eyebrow">Avatar menu</span><span>Quizzes · Analytics · Notifications · Recommendations</span></div>
+        </div>
+        <ol class="screens">
+          <li><div><b>Learn</b> <span class="path">/learn</span><p>The course at a glance: each topic completed, in progress or not started, what to continue with, and XP this week. Mark topics favourite or on hold. A topic holds lessons (mark complete), practice questions and a topic quiz whose XP doubles for a perfect score.</p></div></li>
+          <li><div><b>Practice</b> <span class="path">/practice</span><p>Mock tests and past papers by tab. Part A is the timed aptitude test, with a timer per section. In Part B you upload a sketch, revise it up to three times and rate yourself, and classmates' sketches open once you've uploaded. The report shows score anatomy, your answers with explanations and the leaderboard; post a doubt on any question.</p></div></li>
+          <li><div><b>Daily Quiz</b> <span class="path">/daily-quiz</span><p>Ten general-knowledge questions, ten seconds each, one try a day. Streaks, leaderboards and awards; catch up a day missed in the last week for half XP.</p></div></li>
+          <li><div><b>Assignments</b> and <b>Discuss</b><p>New, due-soon and overdue work; submit it, read the mentor's review and redo it if changes are asked. Discuss is the community forum: ask, reply, clap and share.</p></div></li>
+          <li><div><b>Colleges</b> <span class="path">/colleges</span><p>Design colleges and their entrance exams; shortlist, send an enquiry, join a webinar.</p></div></li>
+          <li><div><b>Me</b><p><b>Leave:</b> ask for days off. <b>Fees:</b> instalments, <i>Pay online</i>, receipts and tax invoices. <b>Parent meetings:</b> book a slot with each mentor. <b>My sketches</b>, and <b>Rewards</b> with XP milestones and streaks.</p></div></li>
+        </ol>
+        <p class="try"><b>Try it:</b> Me → Fees, <i>Pay online</i> on the overdue instalment. Vijay Design Studio is in practice mode, so no money moves. The receipt appears straight away, and Rohan sees the payment under Fees → Online payments.</p>
+      </article>
+
+      <!-- Parent -->
+      <article class="walk r-parent">
+        <div class="walk-head">
+          <div><span class="tag">Parent</span><h3>Suresh Menon follows his daughter Kavya</h3></div>
+          <dl class="walk-meta"><dt>Login</dt><dd>suresh.menon@vds.test (any of the 20 parents)</dd><dt>Lands on</dt><dd>localhost:3000/parent</dd></dl>
+        </div>
+        <div class="menu-map" aria-label="Menu">
+          <div class="mg"><span class="eyebrow">Family</span><span>My children</span></div>
+          <div class="mg"><span class="eyebrow">Me</span><span>Notifications · Settings · Help</span></div>
+        </div>
+        <ol class="screens">
+          <li><div><b>My children</b> <span class="path">/parent</span><p>A card per child: attendance, latest test, fees due and the next meeting. <i>Add a child</i> takes an invite code from that child's centre, even a different centre.</p></div></li>
+          <li><div><b>Attendance &amp; tests</b> <span class="path">/parent/&lt;child&gt;</span><p>The child's attendance and recent test results.</p></div></li>
+          <li><div><b>Fees</b><p>What's due and paid, <i>Pay online</i>, and every receipt or tax invoice.</p></div></li>
+          <li><div><b>Meetings</b><p>Book a slot with each mentor on a PTM day, and read the notes the mentor shares afterwards.</p></div></li>
+          <li><div><b>Leave</b> and <b>Messages</b><p>Ask for leave for the child. Write to the centre or the child's mentor; replies arrive in the same conversation.</p></div></li>
+          <li><div><b>Notifications</b> <span class="path">/notifications</span><p>Absences, fee reminders and receipts, meetings, leave decisions, notices and replies, also by text or WhatsApp when the centre turns them on.</p></div></li>
+        </ol>
+        <p class="try"><b>New parent without a login?</b> Open <code>localhost:3000/join</code> (or <i>Join with your child's invite code</i> on the Parent sign-in) and enter the code from the centre. Try <code>NAVY-A234</code>, which signs up Navya Gaikwad's father at Nashik.</p>
+        <p class="try"><b>Try it:</b> on Kavya's page, Messages → write to the centre. Sign in as Rohan, open Family messages and reply. Suresh sees the reply and gets a notification.</p>
+      </article>
+    </div>
+  </section>
+
+  <footer>Examora · system map for local development. Sample data: Vijay Design Studio, Pune and Nashik centres.</footer>
+</main>
+
+<script>
+(function () {
+  var ROLES = {
+    owner: "Examora team", admin: "Admin", coord: "Coordinator", mentor: "Mentor", student: "Student", parent: "Parent"
+  };
+
+  // ---- Module matrix
+  var M = [
+    ["Licences & plans", "", { owner: "Manage", admin: "See usage" }],
+    ["Organisation", "centres, branding, staff", { admin: "Manage" }],
+    ["Users & roles", "", { admin: "Manage" }],
+    ["Courses & lessons", "", { admin: "Manage", mentor: "Create", student: "Learn" }],
+    ["Quizzes & practice tests", "practice", { admin: "Manage", mentor: "Create", student: "Take", parent: "See results" }],
+    ["Daily quiz", "", { admin: "Calendar", coord: "Calendar", mentor: "Set", student: "Play" }],
+    ["Assignments & sketch review", "assignments", { admin: "Manage", mentor: "Review", student: "Submit" }],
+    ["Discuss (community)", "community", { admin: "Moderate", student: "Post" }],
+    ["Colleges & webinars", "colleges", { admin: "Manage", student: "Explore" }],
+    ["Course store", "commerce", { admin: "Orders, refunds", student: "Buy" }],
+    ["Batches & attendance", "", { admin: "All centres", coord: "Own centre", mentor: "Mark", student: "See own", parent: "See child" }],
+    ["Admissions", "", { admin: "Manage", coord: "Manage" }],
+    ["Timetable", "", { admin: "Manage", coord: "Manage", mentor: "Teach, cover" }],
+    ["Leave", "", { admin: "Decide", coord: "Decide", mentor: "Ask", student: "Ask", parent: "Ask for child" }],
+    ["Notices", "", { admin: "Send", coord: "Send", mentor: "Receive", student: "Receive", parent: "Receive" }],
+    ["Fees & receipts", "fees", { admin: "Set up", coord: "Collect", student: "See, pay", parent: "See, pay" }],
+    ["Online fee payment", "fees", { admin: "Turn on, keys", coord: "Follow up", student: "Pay online", parent: "Pay online" }],
+    ["GST & tax invoices", "fees", { admin: "GSTINs, rate", coord: "GST report", student: "Tax invoice", parent: "Tax invoice" }],
+    ["Parent–teacher meetings", "ptm", { admin: "Plan", coord: "Plan, book", mentor: "Host, notes", student: "Book", parent: "Book" }],
+    ["Parent logins & invite codes", "parents", { admin: "Create, codes", coord: "Create, codes", parent: "Join with code" }],
+    ["Family messages", "parents", { admin: "All centres", coord: "Answer", mentor: "Answer", parent: "Write" }],
+    ["SMS & WhatsApp alerts", "messaging", { owner: "Monthly allowance", admin: "Choose alerts", student: "Receive", parent: "Receive" }],
+    ["Reports & analytics", "reports", { admin: "All", coord: "Centre", mentor: "Own students", student: "Own progress" }]
+  ];
+  var cols = ["owner", "admin", "coord", "mentor", "student", "parent"];
+  var tb = document.querySelector("#matrix tbody");
+  M.forEach(function (r) {
+    var tr = document.createElement("tr");
+    var th = document.createElement("th");
+    th.scope = "row";
+    th.innerHTML = esc(r[0]) + (r[1] ? '<span class="mod">' + esc(r[1]) + "</span>" : "");
+    tr.appendChild(th);
+    cols.forEach(function (c) {
+      var td = document.createElement("td");
+      if (r[2][c]) td.innerHTML = '<span class="cell r-' + c + '">' + esc(r[2][c]) + "</span>";
+      else td.innerHTML = '<span class="none" aria-label="No access">—</span>';
+      tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+
+  // ---- Flows
+  var F = [
+    { t: "New student: from enquiry to first class", s: [
+      ["student", "Visitor", "Fills the enquiry form and picks a centre", "localhost:3000/enquire"],
+      ["coord", "Coordinator", "Follows up the enquiry, then Admit into a batch", "3002 · Centre → Admissions"],
+      ["coord", "Coordinator", "Applies a fee plan; instalments are set", "3002 · Fees → Student fees"],
+      ["coord", "Coordinator", "Makes the parent a login, linked to the child", "3002 · Centre → Parents"],
+      ["student", "Student & parent", "Sign in and see classes, fees and meetings", "localhost:3000 → Log in"]
+    ]},
+    { t: "Fees: from plan to receipt", s: [
+      ["admin", "Admin", "Sets fee plans, own fields, reminders, online payment", "3002 · Fees → Fee plans / settings"],
+      ["coord", "Coordinator", "Applies a fee to each student", "3002 · Fees → Student fees"],
+      ["system", "System", "Reminds student and parent before and after due dates, 9:00 daily", "Redis job"],
+      ["parent", "Parent or student", "Pays online (UPI, card) or at the office", "3000 · Fees → Pay online"],
+      ["coord", "Coordinator", "Office payments get a numbered receipt, e.g. PUNE-DG/26-27/0007", "3002 · Student fees → Record payment"],
+      ["coord", "Coordinator", "Follows up dues, counts collection, checks online payments", "3002 · Dues / Collection / Online payments"]
+    ]},
+    { t: "Parent–teacher meeting", s: [
+      ["coord", "Coordinator", "Creates a PTM: date, batches, who meets parents, slot length", "3002 · Centre → Parent meetings"],
+      ["coord", "Coordinator", "Publishes it; families are invited", "same page → Publish"],
+      ["parent", "Parent or student", "Books a time with each mentor", "3000 · Parent meetings / child page"],
+      ["system", "System", "Reminder at 18:00 the day before", "Redis job"],
+      ["mentor", "Mentor", "Marks who came, writes notes, shares them", "3002 · Parent meetings"],
+      ["parent", "Parent", "Reads the shared notes", "3000 · child page → Meetings"]
+    ]},
+    { t: "Classes, attendance and leave", s: [
+      ["coord", "Coordinator", "Keeps the timetable: cancel, cover mentor, extra class", "3002 · Centre → Timetable"],
+      ["mentor", "Mentor", "Marks attendance for the class", "3002 · Batches → class"],
+      ["parent", "Parent", "Gets an alert when the child is absent", "Notification + email"],
+      ["parent", "Student or parent", "Asks for leave", "3000 · Leave / child page → Leave"],
+      ["coord", "Coordinator", "Approves or declines; approved days count as excused", "3002 · Centre → Leave requests"]
+    ]},
+    { t: "Selling a licence", s: [
+      ["owner", "Examora team", "Creates the client and picks its plan", "3002 · /platform/clients"],
+      ["owner", "Examora team", "Sets limits, extra modules, expiry, web address", "same page"],
+      ["admin", "Client admin", "Adds centres, centre staff and branding", "3002 · Organisation"],
+      ["coord", "Coordinators", "Run their centre day to day", "3002 · Centre"]
+    ]}
+  ];
+  var fl = document.getElementById("flowlist");
+  F.forEach(function (f) {
+    var d = document.createElement("article");
+    d.className = "flow";
+    var h = '<h3>' + esc(f.t) + '</h3><ol class="steps">';
+    f.s.forEach(function (st) {
+      h += '<li class="r-' + st[0] + '"><span class="tag who">' + esc(st[1]) + "</span><p>" + esc(st[2]) + '</p><span class="at">' + esc(st[3]) + "</span></li>";
+    });
+    d.innerHTML = h + "</ol>";
+    fl.appendChild(d);
+  });
+
+  // ---- Directory
+  var W = "localhost:3000", S = "localhost:3002";
+  var D = [
+    ["Examora team", "owner", "owner@examora.test", S + "/login", "Platform owner console"],
+    ["Meera Kulkarni", "admin", "meera.kulkarni@vds.test", W + " → Admin", "VDS head office, both centres"],
+    ["Rohan Deshpande", "coord", "rohan.deshpande@vds.test", W + " → Coordinator", "Pune"],
+    ["Sneha Patil", "coord", "sneha.patil@vds.test", W + " → Coordinator", "Nashik"],
+    ["Ananya Iyer", "mentor", "ananya.iyer@vds.test", W + " → Mentor", "Pune · NID 2027 – Weekend"],
+    ["Kabir Mehta", "mentor", "kabir.mehta@vds.test", W + " → Mentor", "Pune · NIFT 2027 – Evening"],
+    ["Farah Sheikh", "mentor", "farah.sheikh@vds.test", W + " → Mentor", "Nashik · UCEED 2027 – Weekend"],
+    ["Vikram Joshi", "mentor", "vikram.joshi@vds.test", W + " → Mentor", "Nashik · NID 2027 – Evening (online)"]
+  ];
+  var KIDS = [
+    ["Aarav Shah", "NID 2027 – Weekend (Pune)", "Topper", "Nilesh Shah"],
+    ["Diya Nair", "NID 2027 – Weekend (Pune)", "Steady", "Lakshmi Nair"],
+    ["Ishaan Rao", "NID 2027 – Weekend (Pune)", "Average", "Prakash Rao"],
+    ["Kavya Menon", "NID 2027 – Weekend (Pune)", "Struggling; overdue fee, bounced cheque", "Suresh Menon"],
+    ["Arjun Bhat", "NID 2027 – Weekend (Pune)", "At risk: stopped coming", "Geeta Bhat"],
+    ["Saanvi Gupta", "NID 2027 – Weekend (Pune)", "Joined last week", "Rajat Gupta"],
+    ["Vihaan Reddy", "NIFT 2027 – Evening (Pune)", "Steady", "Srinivas Reddy"],
+    ["Myra Kapoor", "NIFT 2027 – Evening (Pune)", "Topper", "Anjali Kapoor"],
+    ["Advait Joshi", "NIFT 2027 – Evening (Pune)", "Average", "Mandar Joshi"],
+    ["Tara Fernandes", "NIFT 2027 – Evening (Pune)", "Average", "Clara Fernandes"],
+    ["Neil Kulkarni", "NIFT 2027 – Evening (Pune)", "Struggling", "Shubhangi Kulkarni"],
+    ["Zara Khan", "NIFT 2027 – Evening (Pune)", "Steady", "Imran Khan"],
+    ["Reyansh Pawar", "UCEED 2027 – Weekend (Nashik)", "Topper; has PTM notes", "Sandeep Pawar"],
+    ["Anika Jadhav", "UCEED 2027 – Weekend (Nashik)", "Average", "Swati Jadhav"],
+    ["Om Shinde", "UCEED 2027 – Weekend (Nashik)", "Struggling", "Dattatray Shinde"],
+    ["Riya Chavan", "UCEED 2027 – Weekend (Nashik)", "Steady", "Vaishali Chavan"],
+    ["Yash More", "NID 2027 – Evening (Nashik)", "Average", "Ganesh More"],
+    ["Ira Bhosale", "NID 2027 – Evening (Nashik)", "Steady", "Prajakta Bhosale"],
+    ["Aditya Wagh", "NID 2027 – Evening (Nashik)", "At risk", "Kishor Wagh"],
+    ["Navya Gaikwad", "NID 2027 – Evening (Nashik)", "Joined last week", "Rupali Gaikwad"]
+  ];
+  var mail = function (n) { return n.toLowerCase().replace(/\s+/g, ".") + "@vds.test"; };
+  KIDS.forEach(function (k) {
+    D.push([k[0], "student", mail(k[0]), W + " → Student", k[1] + " · " + k[2]]);
+    D.push([k[3], "parent", mail(k[3]), W + " → Parent", "Parent of " + k[0]]);
+  });
+  D.push(["Shree admin", "admin", "admin@shree.test", W + "/?client=shree", "Second client (Shree Design Academy)"]);
+  D.push(["Shree mentor", "mentor", "mentor.pune@shree.test", W + "/?client=shree", "Second client"]);
+  D.push(["Shree student", "student", "student.pune@shree.test", W + "/?client=shree", "Second client"]);
+  D.push(["Older demo student", "student", "student@examora.test", W + " → Student", "Kept for automated tests"]);
+  D.push(["Older demo mentor", "mentor", "mentor@examora.test", W + " → Mentor", "Kept for automated tests"]);
+  D.push(["Older demo admin", "admin", "admin@examora.test", W + " → Admin", "Kept for automated tests"]);
+
+  var filter = "all";
+  var fbox = document.getElementById("filters");
+  [["all", "All"]].concat(cols.map(function (c) { return [c, ROLES[c]]; })).forEach(function (f) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = f[1];
+    b.setAttribute("aria-pressed", f[0] === filter ? "true" : "false");
+    b.addEventListener("click", function () {
+      filter = f[0];
+      Array.prototype.forEach.call(fbox.children, function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      render();
+    });
+    fbox.appendChild(b);
+  });
+  var q = document.getElementById("q");
+  q.addEventListener("input", render);
+
+  function render() {
+    var term = q.value.trim().toLowerCase();
+    var rows = D.filter(function (r) {
+      return (filter === "all" || r[1] === filter) &&
+        (!term || (r[0] + " " + r[2] + " " + r[3] + " " + r[4]).toLowerCase().indexOf(term) >= 0);
+    });
+    var body = document.getElementById("dirbody");
+    body.innerHTML = rows.map(function (r) {
+      return '<tr><td>' + esc(r[0]) + '</td><td><span class="tag r-' + r[1] + '">' + ROLES[r[1]] + '</span></td>' +
+        '<td><span class="mono">' + esc(r[2]) + '</span><button class="copy" type="button" data-copy="' + esc(r[2]) + '" aria-label="Copy ' + esc(r[2]) + '">Copy</button></td>' +
+        '<td class="mono">' + esc(r[3]) + '</td><td>' + esc(r[4]) + '</td></tr>';
+    }).join("") || '<tr><td colspan="5" class="muted">No login matches that search.</td></tr>';
+    document.getElementById("count").textContent = rows.length + " of " + D.length + " accounts";
+  }
+  render();
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-copy]");
+    if (!b) return;
+    var text = b.getAttribute("data-copy");
+    var old = b.textContent;
+    var done = function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = old; }, 1400); };
+    try {
+      navigator.clipboard.writeText(text).then(done, function () { select(b); });
+    } catch (err) { select(b); }
+  });
+  function select(b) {
+    var el = b.previousElementSibling || document.getElementById("pw");
+    var r = document.createRange(); r.selectNodeContents(el);
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+})();
+</script>
+</body></html>

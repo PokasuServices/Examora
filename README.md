@@ -472,6 +472,9 @@ screens/      Competitor reference screenshots — functional reference ONLY, se
 
 ## Documentation
 
+- [`docs/guide/Examora-System-Map.pdf`](docs/guide/Examora-System-Map.pdf) — the system map: apps and
+  ports, roles, modules, flows, every sample login, and a walkthrough of what each role sees after
+  signing in (HTML source beside it; print it to A4 PDF from Chrome to refresh)
 - [`docs/adr/`](docs/adr/) — Architecture Decision Records
 - [`docs/roadmap/IMPLEMENTATION_ROADMAP.md`](docs/roadmap/IMPLEMENTATION_ROADMAP.md) — phase-level plan
 - [`docs/roadmap/SPRINT_BACKLOG.md`](docs/roadmap/SPRINT_BACKLOG.md) — sprint-by-sprint backlog
