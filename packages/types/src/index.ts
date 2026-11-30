@@ -30,3 +30,4 @@ export * from "./ptm";
 export * from "./parents";
 export * from "./messaging";
 export * from "./family";
+export * from "./home";

@@ -11,6 +11,14 @@ entrance exams. Governed by [`documents/00_Master_Development_Guide_Examora_Plat
 > [known limitations](docs/release/v1.0.0/KNOWN_LIMITATIONS.md). For a tour of every role, module and
 > sample login: [the guide (PDF)](docs/guide/Examora-System-Map.pdf).
 
+> **Version 1.1 — in progress.** First piece: **home dashboards**. Every role's home page now opens
+> with a welcome band and quick actions, then "Needs your attention": cards for what is overdue or
+> waiting, across the modules on the institute's licence. Each card links to where it's dealt with.
+> Below them are small charts and today's classes. Red means overdue, amber waiting on you, blue
+> coming up, green all clear. The items come from `GET /me/attention`; the pieces are in
+> `@examora/ui`. See [ADR-0036](docs/adr/0036-home-dashboards.md). Next for 1.1: theme settings
+> (own colour, logo upload) and a responsive pass over every page.
+
 ## Quick Start — run Examora on your computer
 
 > The simple version. Developers wanting the details (native setup without Docker, single-app

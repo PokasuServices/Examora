@@ -194,6 +194,7 @@ footer { padding-block: 30px 50px; border-top: 1px solid var(--line); color: var
 /* Walkthrough */
 .walks { display: grid; gap: 18px; }
 .walk { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--rc); border-radius: 12px; padding: 20px; display: grid; gap: 14px; min-width: 0; }
+.callout { background: var(--surface); border: 1px solid var(--line); border-left: 0; border-radius: 12px; padding: 16px 18px; box-shadow: inset 0 3px 0 var(--accent); break-inside: avoid; }
 .walk-head { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; align-items: flex-start; }
 .walk-head > div { display: grid; gap: 8px; min-width: 0; }
 .walk-head .tag { justify-self: start; }
@@ -538,6 +539,12 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
         <li><span class="n">13</span><span>Tests clean up after themselves; every test passes</span><span class="state">Done</span></li>
       </ol>
       <div style="display:grid;gap:12px;align-content:start">
+        <h3>Version 1.1 — in progress</h3>
+        <ol class="phases">
+          <li><span class="n">1</span><span>Home dashboards: "Needs your attention", charts and quick actions for every role (ADR-0036)</span><span class="state">Done</span></li>
+          <li><span class="n">2</span><span>Theme settings: the institute's own colour and logo upload</span><span class="state next">Next</span></li>
+          <li><span class="n">3</span><span>Every page checked and fixed for phones and tablets</span><span class="state next">Next</span></li>
+        </ol>
         <h3>Planned after 1.0</h3>
         <ol class="phases">
           <li><span class="n">→</span><span>Send invite codes to parents by text or WhatsApp</span><span class="state next">Idea</span></li>
@@ -573,6 +580,12 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
       </table>
     </div>
 
+    <div class="callout" style="margin:18px 0">
+      <h3 style="margin:0 0 6px">New in 1.1: every home page starts with what needs you</h3>
+      <p style="margin:0 0 8px">Whoever signs in, their home page now opens with a coloured welcome band (in the institute's brand colour) with quick actions, then <b>Needs your attention</b> (for students, <b>Today's focus</b>): up to four cards, most urgent first, and the rest as "Also waiting" chips. Each card shows a big number, a line of detail and a link straight to the page where it is dealt with. Below them, small charts: rings for fees and attendance, bars for admissions and licence use, and today's classes as a timeline.</p>
+      <p style="margin:0">Colours mean the same thing for everyone: <b style="color:#b91c1c">red</b> overdue or not done, <b style="color:#b45309">amber</b> waiting on you, <b style="color:#1d4ed8">blue</b> coming up, <b style="color:#047857">green</b> all clear. Each card also carries an icon and a word, so colour is never the only signal. Only modules on the institute's licence appear: no fees card without the fees module.</p>
+    </div>
+
     <div class="walks">
 
       <!-- Owner -->
@@ -585,7 +598,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
           <div class="mg"><span class="eyebrow">Examora</span><span>Clients · Plans</span></div>
         </div>
         <ol class="screens">
-          <li><div><b>Clients</b> <span class="path">/platform/clients</span><p>Everyone who licenses Examora, their plan and how much of it they use: students, mentors, centres and text messages this month. Add a client with its plan and its first head-office admin.</p></div></li>
+          <li><div><b>Clients</b> <span class="path">/platform/clients</span><p>Opens with <b>Needs your attention</b>: clients that can't sign in (suspended or expired), licences ending within 30 days and clients nearly out of places. Below, everyone who licenses Examora, their plan and how much of it they use: students, mentors, centres and text messages this month. Add a client with its plan and its first head-office admin.</p></div></li>
           <li><div><b>One client</b><p>Override the plan's limits for this client (seats, centres, messages a month), switch extra modules on or off, set an expiry date or suspend the client, and give it its own web address.</p></div></li>
           <li><div><b>Plans</b> <span class="path">/platform/plans</span><p>What each licence includes: price, limits and modules. Changing a plan changes it for every client on it.</p></div></li>
         </ol>
@@ -606,7 +619,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
           <div class="mg"><span class="eyebrow">Manage</span><span>Assessment · Content · Students · Assignments · Mentoring · Community · Commerce · Notifications · Insights</span></div>
         </div>
         <ol class="screens">
-          <li><div><b>Dashboard</b> <span class="path">/dashboard</span><p>Shortcuts into every tool: assessments, assignments, mentoring, community, store and notifications.</p></div></li>
+          <li><div><b>Dashboard</b> <span class="path">/dashboard</span><p>The welcome band with <i>New admission</i>, <i>Collect fees</i>, <i>Send a notice</i> and <i>Invite parents</i>. Then <b>Needs your attention</b> across every licensed module: classes without attendance, fees overdue, leave requests, new enquiries, family messages, deletion requests, reported posts, a licence ending or a centre nearly full. Then charts: fees collected with what's overdue, attendance by batch, the admissions funnel and licence use; today's classes as a timeline with <i>Mark now</i>; and every tool below.</p></div></li>
           <li><div><b>Organisation → Licence &amp; centres</b> <span class="path">/organisation</span><p>The licence and its usage against each limit. Add a centre, move students, staff and batches between centres, and name each centre's staff.</p></div></li>
           <li><div><b>Branding</b> and <b>Text messages</b> <span class="path">/organisation/branding · /messages</span><p>Logo, colours and name that students and parents see. Choose which alerts also go by SMS or WhatsApp, watch the monthly allowance, and read the log of every text sent.</p></div></li>
           <li><div><b>Fees → Fee plans, Fee settings</b> <span class="path">/fees/plans · /fees/settings</span><p>Fee plans with instalments; your own fields on each fee and each payment; reminder timing; online payment with the client's own Razorpay keys; GST rate, SAC code, legal name, and each centre's GSTIN and receipt prefix.</p></div></li>
@@ -630,7 +643,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
           <div class="mg"><span class="eyebrow">Manage</span><span>Students (colleges, webinars, enquiries, batches, attendance, reports, daily quiz calendar) · Notifications · Progress</span></div>
         </div>
         <ol class="screens">
-          <li><div><b>Today</b> <span class="path">/centre</span><p>"Today at Pune – Deccan Gymkhana": new enquiries, leave to decide, attendance concerns and classes not marked yet, then today's classes with any cancelled ones.</p></div></li>
+          <li><div><b>Today</b> <span class="path">/centre</span><p>The welcome band for Pune – Deccan Gymkhana with <i>Mark attendance</i>, <i>Timetable</i>, <i>Send a notice</i> and <i>New admission</i>. <b>Needs your attention</b>: classes not marked, fees overdue at the centre, leave to decide, students to check on, new enquiries and family messages. Then attendance, fees and admissions charts, and today's classes as a timeline.</p></div></li>
           <li><div><b>Admissions</b> <span class="path">/centre/admissions</span><p>Enquiries from the website form. Follow each one up, then admit the student into a batch.</p></div></li>
           <li><div><b>Timetable</b> and <b>Attendance</b><p>The week's classes: cancel one, give it a cover mentor or add an extra class. See who has been missing classes.</p></div></li>
           <li><div><b>Leave requests</b> and <b>Notices</b><p>Approve or decline leave asked by students, parents and mentors; approved days count as excused. Send a notice to the centre or one batch.</p></div></li>
@@ -656,7 +669,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
           <div class="mg"><span class="eyebrow">Avatar menu</span><span>Profile · My requests</span></div>
         </div>
         <ol class="screens">
-          <li><div><b>Dashboard</b> <span class="path">/today</span><p>Today's classes, students who need attention, what's waiting to be checked, and how the batch's scores are trending.</p></div></li>
+          <li><div><b>Dashboard</b> <span class="path">/today</span><p>The welcome band with <i>Create</i>, <i>Message a batch</i> and <i>Shout-out</i>. <b>Needs your attention</b>: classes to mark, work to review, open doubts, family messages from their students' parents, items sent back and students who need attention. Then attendance and quiz score, quick create, today's classes and how the batch's scores are trending.</p></div></li>
           <li><div><b>Create</b> <span class="path">/create</span><p>One place to make a question, an explanation, a quiz or mock test, an assignment, a notice to a batch, the daily quiz, a shout-out or a student report.</p></div></li>
           <li><div><b>My content</b> and <b>Daily quiz</b><p>Your questions, quizzes and mocks, assignments, and what's waiting for admin review. Mock tests, daily quizzes and assignments go live straight away; lessons and fixed content go to the admin first. The daily quiz calendar holds one quiz per course per day.</p></div></li>
           <li><div><b>Batches</b> <span class="path">/cohorts</span><p>Your batches with their students, attendance and notices. Mark each class Present, Absent, Late or Excused; download attendance in Excel.</p></div></li>
@@ -681,7 +694,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
           <div class="mg"><span class="eyebrow">Avatar menu</span><span>Quizzes · Analytics · Notifications · Recommendations</span></div>
         </div>
         <ol class="screens">
-          <li><div><b>Learn</b> <span class="path">/learn</span><p>The course at a glance: each topic completed, in progress or not started, what to continue with, and XP this week. Mark topics favourite or on hold. A topic holds lessons (mark complete), practice questions and a topic quiz whose XP doubles for a perfect score.</p></div></li>
+          <li><div><b>Learn</b> <span class="path">/learn</span><p>Opens with the welcome band (streak and quiz points, and buttons for today's quiz, Learn, Practice and Assignments) and <b>Today's focus</b>: a fee overdue, assignments due within 3 days, parent–teacher meetings this week and today's quiz until it's played. Then the course at a glance: each topic completed, in progress or not started, what to continue with, and XP this week. Mark topics favourite or on hold. A topic holds lessons (mark complete), practice questions and a topic quiz whose XP doubles for a perfect score.</p></div></li>
           <li><div><b>Practice</b> <span class="path">/practice</span><p>Mock tests and past papers by tab. Part A is the timed aptitude test, with a timer per section. In Part B you upload a sketch, revise it up to three times and rate yourself, and classmates' sketches open once you've uploaded. The report shows score anatomy, your answers with explanations and the leaderboard; post a doubt on any question.</p></div></li>
           <li><div><b>Daily Quiz</b> <span class="path">/daily-quiz</span><p>Ten general-knowledge questions, ten seconds each, one try a day. Streaks, leaderboards and awards; catch up a day missed in the last week for half XP.</p></div></li>
           <li><div><b>Assignments</b> and <b>Discuss</b><p>New, due-soon and overdue work; submit it, read the mentor's review and redo it if changes are asked. Discuss is the community forum: ask, reply, clap and share.</p></div></li>
@@ -702,7 +715,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
           <div class="mg"><span class="eyebrow">Me</span><span>Notifications · Settings · Help</span></div>
         </div>
         <ol class="screens">
-          <li><div><b>My children</b> <span class="path">/parent</span><p>A card per child: attendance, latest test, fees due and the next meeting. <i>Add a child</i> takes an invite code from that child's centre, even a different centre.</p></div></li>
+          <li><div><b>My children</b> <span class="path">/parent</span><p>The welcome band, then <b>Needs your attention</b> for every child: a fee overdue or due this week, absences this week, meetings to book and the next meeting. Then a card per child: an attendance ring, latest test, fees due and the next meeting. <i>Add a child</i> takes an invite code from that child's centre, even a different centre.</p></div></li>
           <li><div><b>Attendance &amp; tests</b> <span class="path">/parent/&lt;child&gt;</span><p>The child's attendance and recent test results.</p></div></li>
           <li><div><b>Fees</b><p>What's due and paid, <i>Pay online</i>, and every receipt or tax invoice.</p></div></li>
           <li><div><b>Meetings</b><p>Book a slot with each mentor on a PTM day, and read the notes the mentor shares afterwards.</p></div></li>

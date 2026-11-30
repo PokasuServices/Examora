@@ -59,6 +59,7 @@ import { SketchesModule } from "./sketches/sketches.module";
 import { QuestionFeedbackModule } from "./question-feedback/question-feedback.module";
 import { StudentDashboardsModule } from "./student-dashboards/student-dashboards.module";
 import { DeletionRequestsModule } from "./deletion-requests/deletion-requests.module";
+import { HomeModule } from "./home/home.module";
 import { PracticeModule } from "./practice/practice.module";
 import { StaffModule } from "./staff/staff.module";
 import { MentorDeskModule } from "./mentor-desk/mentor-desk.module";
@@ -147,6 +148,7 @@ import { StaffScopeGuard } from "./staff/staff-scope.guard";
     StaffModule,
     MentorDeskModule,
     DeletionRequestsModule,
+    HomeModule,
     PracticeModule,
   ],
   providers: [

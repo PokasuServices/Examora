@@ -12,6 +12,8 @@ import { ErrorPanel, LoadingPanel } from "@/components/student/load-panels";
 import { LearnDashboardPanel } from "@/components/student/learn-dashboard";
 import { KindChip, SubjectIcon } from "@/components/student/subject-visual";
 import { SyllabusHeatmap } from "@/components/student/syllabus-heatmap";
+import { StudentBand } from "@/components/dashboard/student-band";
+import { HomeLinks, StudentAttention } from "@/components/home/attention";
 import { useLoad } from "@/components/student/use-load";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
@@ -140,7 +142,19 @@ function LearnContent() {
 
   return (
     <main className="flex flex-col gap-6">
-      {header}
+      {/* The student's home (STUDENT_HOME): band and Today's focus first (1.1, ADR-0036). */}
+      <HomeLinks>
+        <StudentBand />
+        <StudentAttention />
+      </HomeLinks>
+      <div>
+        <h2 className="font-heading text-lg font-bold text-neutral-800 dark:text-white/90">
+          Learn
+        </h2>
+        <p className="text-sm text-neutral-500 dark:text-neutral-400">
+          Work through each subject topic by topic: read the lessons, then test yourself.
+        </p>
+      </div>
 
       <Card density="compact" className="flex flex-wrap items-end gap-4">
         {courses.data && courseId ? (

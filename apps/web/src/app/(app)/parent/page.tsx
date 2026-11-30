@@ -6,18 +6,25 @@ import { AlertTriangle, CalendarCheck, ChevronRight, HeartHandshake, Wallet } fr
 import { ApiError, useAuth } from "@examora/auth-client";
 import {
   formatRupees,
+  sortAttention,
   GUARDIAN_RELATIONS,
   type GuardianRelation,
   type ParentChildSummary,
   type ParentHomeView,
   type ParentJoinResult,
 } from "@examora/types";
-import { Button, FieldError, Input, Label } from "@examora/ui";
+import { AttentionStrip, Button, FieldError, HomeBand, Input, Label, Ring } from "@examora/ui";
+import {
+  greeting,
+  HomeLinks,
+  todayLabel,
+  toCard,
+  type LocalAttention,
+} from "@/components/home/attention";
 import { RequireAuth } from "@/components/require-auth";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
-import { PageHeader } from "@/components/ui/page-header";
 import { RetryInline } from "@/components/ui/retry-inline";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -86,15 +93,15 @@ function ChildCard({ c, modules }: { c: ParentChildSummary; modules: ParentHomeV
           </ul>
         ) : null}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <Fact label="Attendance (30 days)">
-            {c.attendanceRate === null ? (
-              "—"
-            ) : (
-              <span className={c.attendanceRate < 75 ? "text-danger-700 dark:text-danger-400" : ""}>
-                {c.attendanceRate}%
-              </span>
-            )}
-          </Fact>
+          <div className="flex items-center gap-3">
+            <Ring
+              percent={c.attendanceRate}
+              size={56}
+              label={`Attendance ${c.attendanceRate ?? "not available"}% over 30 days`}
+              tone={c.attendanceRate !== null && c.attendanceRate < 75 ? "URGENT" : undefined}
+            />
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">Attendance (30 days)</p>
+          </div>
           <Fact label="Latest test">
             {c.latestResult ? `${c.latestResult.percentage}%` : "—"}
             {c.latestResult ? (
@@ -221,6 +228,72 @@ function AddChild({ onAdded }: { onAdded: (name: string) => void }) {
   );
 }
 
+/** Each child's alerts as attention cards, most urgent first. */
+function parentAttention(data: ParentHomeView): LocalAttention[] {
+  const week = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+  const many = data.children.length > 1;
+  const who = (c: ParentChildSummary) => (many ? ` · ${c.firstName}` : "");
+  return data.children.flatMap((c): LocalAttention[] => {
+    const out: LocalAttention[] = [];
+    if (c.fees?.overdue)
+      out.push({
+        key: `child.fees.overdue.${c.id}`,
+        tone: "URGENT",
+        count: 1,
+        amount: c.fees.overdue,
+        label: `fee overdue${who(c)}`,
+        detail: "Pay online or at the centre",
+        href: `/parent/${c.id}`,
+        action: "See fees",
+        word: "Overdue",
+      });
+    else if (c.fees?.nextDue && c.fees.nextDue.date <= week)
+      out.push({
+        key: `child.fees.due.${c.id}`,
+        tone: "WAITING",
+        count: 1,
+        amount: c.fees.nextDue.amount,
+        label: `fee due ${short(c.fees.nextDue.date)}${who(c)}`,
+        detail: "Due within a week",
+        href: `/parent/${c.id}`,
+        action: "See fees",
+        word: "Due soon",
+      });
+    if (c.recentAbsences)
+      out.push({
+        key: `child.absent.${c.id}`,
+        tone: "WAITING",
+        count: c.recentAbsences,
+        label: `${c.recentAbsences === 1 ? "absence" : "absences"} this week${who(c)}`,
+        detail: "Talk to the mentor if something is wrong",
+        href: `/parent/${c.id}`,
+        action: "See attendance",
+      });
+    if (c.meetingsToBook)
+      out.push({
+        key: `child.ptm.book.${c.id}`,
+        tone: "UPCOMING",
+        count: c.meetingsToBook,
+        label: `parent–teacher ${c.meetingsToBook === 1 ? "meeting" : "meetings"} to book${who(c)}`,
+        detail: "Pick a time that suits you",
+        href: `/parent/${c.id}`,
+        action: "Book a slot",
+      });
+    if (c.nextMeeting)
+      out.push({
+        key: `child.ptm.next.${c.id}`,
+        tone: "UPCOMING",
+        count: 1,
+        value: short(c.nextMeeting.date),
+        label: `meeting at ${c.nextMeeting.time}${who(c)}`,
+        detail: `With ${c.nextMeeting.hostName}`,
+        href: `/parent/${c.id}`,
+        action: "See details",
+      });
+    return out;
+  });
+}
+
 function ParentHome() {
   const { request, user } = useAuth();
   const [data, setData] = React.useState<ParentHomeView | null>(null);
@@ -238,47 +311,56 @@ function ParentHome() {
   React.useEffect(() => load(), [load]);
 
   return (
-    <main className="flex flex-col gap-6">
-      <PageHeader
-        title={`Hello${user?.firstName ? `, ${user.firstName}` : ""}`}
-        subtitle="How your children are doing: attendance, tests, fees and meetings."
-      />
-      {status === "loading" ? (
-        <Skeleton className="h-48 w-full" />
-      ) : status === "error" || !data ? (
-        <RetryInline message="Couldn't load your children's details" onRetry={load} />
-      ) : data.children.length === 0 ? (
-        <Card>
-          <EmptyState
-            icon={HeartHandshake}
-            heading="No children linked yet"
-            body="Add your child below with the invite code from their centre, or ask the centre to link you."
-          />
-        </Card>
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {data.children.map((c) => (
-            <ChildCard key={c.id} c={c} modules={data.modules} />
-          ))}
-        </div>
-      )}
-      {added ? (
-        <p
-          role="status"
-          className="rounded-md bg-success-50 px-4 py-3 text-sm text-success-800 dark:bg-success-500/10 dark:text-success-300"
-        >
-          {added} is now linked to your login.
-        </p>
-      ) : null}
-      {status === "ready" ? (
-        <AddChild
-          onAdded={(name) => {
-            setAdded(name);
-            load();
-          }}
+    <HomeLinks>
+      <main className="flex flex-col gap-6">
+        <HomeBand
+          eyebrow={todayLabel()}
+          title={`${greeting()}${user?.firstName ? `, ${user.firstName}` : ""}`}
+          subtitle="How your children are doing: attendance, tests, fees and meetings."
         />
-      ) : null}
-    </main>
+        {status === "ready" && data && data.children.length ? (
+          <AttentionStrip
+            items={sortAttention(parentAttention(data)).map(toCard)}
+            allClear="All good — nothing needs you right now."
+          />
+        ) : null}
+        {status === "loading" ? (
+          <Skeleton className="h-48 w-full" />
+        ) : status === "error" || !data ? (
+          <RetryInline message="Couldn't load your children's details" onRetry={load} />
+        ) : data.children.length === 0 ? (
+          <Card>
+            <EmptyState
+              icon={HeartHandshake}
+              heading="No children linked yet"
+              body="Add your child below with the invite code from their centre, or ask the centre to link you."
+            />
+          </Card>
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {data.children.map((c) => (
+              <ChildCard key={c.id} c={c} modules={data.modules} />
+            ))}
+          </div>
+        )}
+        {added ? (
+          <p
+            role="status"
+            className="rounded-md bg-success-50 px-4 py-3 text-sm text-success-800 dark:bg-success-500/10 dark:text-success-300"
+          >
+            {added} is now linked to your login.
+          </p>
+        ) : null}
+        {status === "ready" ? (
+          <AddChild
+            onAdded={(name) => {
+              setAdded(name);
+              load();
+            }}
+          />
+        ) : null}
+      </main>
+    </HomeLinks>
   );
 }
 
