@@ -90,6 +90,6 @@ the child's first name ("Kavya: Fee overdue"). It sends nothing unless the clien
 - New student-facing features should ask whether parents need a copy, and use `tell()`.
 - Not done:
   - parents signing themselves up, or claiming a child with a code;
-  - online fee payment by parents (ADR-0028);
+  - online fee payment by parents (since added: ADR-0031);
   - messaging mentors directly;
   - SMS or WhatsApp reminders (they need a provider).

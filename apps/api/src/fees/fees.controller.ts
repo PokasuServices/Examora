@@ -1,4 +1,20 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+} from "@nestjs/common";
+import type { RawBodyRequest } from "@nestjs/common";
+import { ApiExcludeController } from "@nestjs/swagger";
+import type { Request } from "express";
 import { Type } from "class-transformer";
 import {
   ArrayMaxSize,
@@ -25,16 +41,19 @@ import {
   type FeeCustomValues,
   type FeeFieldTarget,
   type FeeFieldType,
+  type FeeOnlineProvider,
   type FeeStanding,
   type PaymentMode,
 } from "@examora/types";
 import type { RequestUser } from "../auth/types/request-user";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
-import { LicensedModule } from "../common/decorators/licensed-module.decorator";
+import { LicensedModule, SkipLicence } from "../common/decorators/licensed-module.decorator";
+import { Public } from "../common/decorators/public.decorator";
 import { RequirePermissions } from "../common/decorators/require-permissions.decorator";
 // NOTE: injected services must stay VALUE imports, see TD-011.
 import { FeeAccountsService } from "./fee-accounts.service";
 import { FeeConfigService } from "./fee-config.service";
+import { FeeOnlineService } from "./fee-online.service";
 import { FeePaymentsService } from "./fee-payments.service";
 import { todayIndia } from "./fees.util";
 
@@ -171,6 +190,29 @@ class SettingsDto {
   @IsOptional() @IsString() @MaxLength(500) receiptNote?: string | null;
 }
 
+class OnlineSettingsDto {
+  @IsOptional() @IsIn(["OFF", "RAZORPAY", "TEST"]) provider?: FeeOnlineProvider;
+  @IsOptional() @IsBoolean() anyAmount?: boolean;
+  @IsOptional() @ValidateIf((_o, v) => v !== null) @IsString() @MaxLength(60) razorpayKeyId?:
+    string | null;
+  @IsOptional() @IsString() @MaxLength(200) razorpayKeySecret?: string;
+  @IsOptional() @IsString() @MaxLength(200) razorpayWebhookSecret?: string;
+}
+
+class PayOnlineDto {
+  @IsInt() @Min(1) @Max(10_000_000) amount!: number;
+}
+
+export class ConfirmOnlineDto {
+  @IsOptional() @IsString() @MaxLength(80) gatewayPaymentId?: string;
+  @IsOptional() @IsString() @MaxLength(200) signature?: string;
+}
+
+class OnlineQueryDto {
+  @IsOptional() @IsIn(["ALL", "PAID", "CREATED", "FAILED", "REFUND"]) status?: string;
+  @IsOptional() @IsUUID("4") instituteId?: string;
+}
+
 class AccountQueryDto {
   @IsOptional() @IsIn(STANDINGS) standing?: FeeStanding | "ALL";
   @IsOptional() @IsString() @MaxLength(80) q?: string;
@@ -194,7 +236,18 @@ export class FeesController {
   constructor(
     private readonly accounts: FeeAccountsService,
     private readonly payments: FeePaymentsService,
+    private readonly online: FeeOnlineService,
   ) {}
+
+  @Get("online")
+  onlineList(@Query() q: OnlineQueryDto) {
+    return this.online.list(q);
+  }
+
+  @Post("online/:id/check")
+  onlineCheck(@CurrentUser() user: RequestUser, @Param("id", ParseUUIDPipe) id: string) {
+    return this.online.check(user.id, id);
+  }
 
   @Get("overview")
   overview(@Query("instituteId") instituteId?: string) {
@@ -280,7 +333,18 @@ export class FeeConfigController {
   constructor(
     private readonly config: FeeConfigService,
     private readonly payments: FeePaymentsService,
+    private readonly online: FeeOnlineService,
   ) {}
+
+  @Get("settings/online")
+  onlineSettings() {
+    return this.online.settings();
+  }
+
+  @Patch("settings/online")
+  updateOnlineSettings(@CurrentUser() user: RequestUser, @Body() dto: OnlineSettingsDto) {
+    return this.online.updateSettings(user.id, dto);
+  }
 
   @Get("plans")
   plans(@Query("all") all?: string) {
@@ -348,15 +412,73 @@ export class MyFeesController {
   constructor(
     private readonly accounts: FeeAccountsService,
     private readonly payments: FeePaymentsService,
+    private readonly online: FeeOnlineService,
   ) {}
 
   @Get()
-  mine(@CurrentUser() user: RequestUser) {
-    return this.accounts.mine(user.id);
+  async mine(@CurrentUser() user: RequestUser) {
+    const [mine, online] = await Promise.all([
+      this.accounts.mine(user.id),
+      this.online.availability(),
+    ]);
+    return { ...mine, online };
+  }
+
+  @Post("accounts/:id/pay-online")
+  payOnline(
+    @CurrentUser() user: RequestUser,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: PayOnlineDto,
+  ) {
+    return this.online.start(user.id, user.id, id, dto.amount);
+  }
+
+  @Get("online/:id")
+  onlineResult(@CurrentUser() user: RequestUser, @Param("id", ParseUUIDPipe) id: string) {
+    return this.online.result(user.id, id);
+  }
+
+  @Post("online/:id/confirm")
+  confirm(
+    @CurrentUser() user: RequestUser,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: ConfirmOnlineDto,
+  ) {
+    return this.online.confirm(user.id, id, dto);
+  }
+
+  @Post("online/:id/decline")
+  decline(@CurrentUser() user: RequestUser, @Param("id", ParseUUIDPipe) id: string) {
+    return this.online.decline(user.id, id);
   }
 
   @Get("receipts/:id")
   receipt(@CurrentUser() user: RequestUser, @Param("id", ParseUUIDPipe) id: string) {
     return this.payments.receipt(id, user.id);
+  }
+}
+
+/**
+ * Razorpay calls this for a client's own account (ADR-0031). No session: the
+ * signature under that client's webhook secret is the only authorisation.
+ * It works even if the client's licence has since lost fees, since the money
+ * was already taken.
+ */
+@ApiExcludeController()
+@SkipLicence()
+@Controller("fees/online")
+export class FeeWebhookController {
+  constructor(private readonly online: FeeOnlineService) {}
+
+  @Post("webhook/:clientId")
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  async webhook(
+    @Param("clientId") clientId: string,
+    @Req() req: RawBodyRequest<Request>,
+    @Headers("x-razorpay-signature") signature?: string,
+  ): Promise<{ received: boolean }> {
+    await this.online.webhook(clientId, req.rawBody ?? Buffer.from(""), signature);
+    return { received: true };
   }
 }

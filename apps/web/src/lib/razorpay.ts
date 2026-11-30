@@ -1,4 +1,4 @@
-import type { CheckoutSession } from "@examora/types";
+import type { CheckoutSession, FeeCheckoutView } from "@examora/types";
 
 interface RazorpayCheckoutOptions {
   key: string;
@@ -7,13 +7,20 @@ interface RazorpayCheckoutOptions {
   order_id: string;
   name: string;
   description?: string;
-  handler: (response: { razorpay_payment_id: string; razorpay_order_id: string }) => void;
+  handler: (response: {
+    razorpay_payment_id: string;
+    razorpay_order_id: string;
+    razorpay_signature?: string;
+  }) => void;
+  prefill?: { name?: string; email?: string; contact?: string };
+  notes?: Record<string, string>;
   modal?: { ondismiss?: () => void };
   theme?: { color: string };
 }
 
 interface RazorpayInstance {
   open: () => void;
+  on?: (event: "payment.failed", cb: (r: { error?: { description?: string } }) => void) => void;
 }
 
 declare global {
@@ -69,5 +76,45 @@ export async function openRazorpayCheckout(
     modal: { ondismiss: handlers.onDismiss },
     theme: { color: "#4f46e5" },
   });
+  checkout.open();
+}
+
+/**
+ * Opens Razorpay for a fee payment (ADR-0031), on the client's own account.
+ * `onPaid` hands back the ids and signature for the server to check; the
+ * receipt is issued only once the server has verified them (or the webhook
+ * has arrived).
+ */
+export async function openFeeCheckout(
+  c: FeeCheckoutView,
+  handlers: {
+    onPaid: (r: { paymentId: string; signature: string }) => void;
+    onDismiss: () => void;
+    onFailed: (reason: string) => void;
+  },
+): Promise<void> {
+  await loadCheckoutScript();
+  if (!window.Razorpay || !c.keyId) {
+    throw new Error("Payment gateway failed to load");
+  }
+  const checkout = new window.Razorpay({
+    key: c.keyId,
+    amount: c.amount * 100,
+    currency: c.currency,
+    order_id: c.gatewayOrderId,
+    name: c.organisation,
+    description: c.description,
+    prefill: {
+      name: c.prefill.name,
+      email: c.prefill.email,
+      ...(c.prefill.phone ? { contact: c.prefill.phone } : {}),
+    },
+    handler: (r) =>
+      handlers.onPaid({ paymentId: r.razorpay_payment_id, signature: r.razorpay_signature ?? "" }),
+    modal: { ondismiss: handlers.onDismiss },
+  });
+  checkout.on?.("payment.failed", (r) =>
+    handlers.onFailed(r.error?.description ?? "The payment didn't go through"),
+  );
   checkout.open();
 }

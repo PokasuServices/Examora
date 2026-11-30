@@ -7,6 +7,7 @@ import {
   PAYMENT_MODES,
   rupeesInWords,
   type FeeCollectionView,
+  type FeeCustomValues,
   type FeeDueRow,
   type FeeDuesView,
   type FeeOverview,
@@ -37,6 +38,19 @@ import {
 } from "./fees.util";
 
 const MODES = new Set<string>(PAYMENT_MODES.map((m) => m.key));
+
+/** What saving a payment against an account needs to know about it. */
+export const PAYABLE_SELECT = {
+  id: true,
+  status: true,
+  gross: true,
+  discount: true,
+  title: true,
+  studentId: true,
+  instituteId: true,
+  institute: { select: { code: true } },
+} as const;
+export type PayableAccount = Prisma.StudentFeeGetPayload<{ select: typeof PAYABLE_SELECT }>;
 const DAY = 86_400_000;
 
 function byMode(rows: { mode: string; amount: number }[]) {
@@ -73,16 +87,7 @@ export class FeePaymentsService {
   ): Promise<FeePaymentView> {
     const account = await this.prisma.studentFee.findFirst({
       where: { id: accountId },
-      select: {
-        id: true,
-        status: true,
-        gross: true,
-        discount: true,
-        title: true,
-        studentId: true,
-        instituteId: true,
-        institute: { select: { code: true } },
-      },
+      select: PAYABLE_SELECT,
     });
     if (!account) throw new NotFoundException("Fee account not found");
     if (account.status !== "ACTIVE") throw new BadRequestException("This fee account is cancelled");
@@ -99,61 +104,101 @@ export class FeePaymentsService {
 
     const fields = await this.config.fields();
     const customFields = cleanCustomValues(fields, "PAYMENT", input.customFields);
-    const year = financialYear(paidOn);
+
+    const { id } = await this.prisma.$transaction((tx) =>
+      this.insertPayment(tx, account, {
+        amount: input.amount,
+        mode: input.mode,
+        reference: input.reference?.trim() || null,
+        paidOn,
+        notes: input.notes?.trim() || null,
+        customFields,
+        recordedById: actorId,
+        allowExcess: false,
+      }),
+    );
+    return this.afterRecorded(actorId, id, account);
+  }
+
+  /**
+   * Numbers and saves a receipt inside the caller's transaction. Staff can't
+   * take more than is owed; an online payment (money already taken) records
+   * the whole amount and reports what was beyond the balance, to refund.
+   */
+  async insertPayment(
+    tx: Prisma.TransactionClient,
+    account: PayableAccount,
+    p: {
+      amount: number;
+      mode: PaymentMode;
+      reference: string | null;
+      paidOn: string;
+      notes: string | null;
+      customFields: FeeCustomValues;
+      recordedById: string | null;
+      allowExcess: boolean;
+    },
+  ): Promise<{ id: string; receiptNo: string; excess: number }> {
+    const year = financialYear(p.paidOn);
     const net = account.gross - account.discount;
     const clientId = currentClientId();
-
-    const id = await this.prisma.$transaction(async (tx) => {
-      // The counter row is locked until this commits, so payments at one
-      // centre go one at a time: no duplicate numbers, no overpaying.
-      let receiptNo = "";
-      for (let tries = 0; tries < 50 && !receiptNo; tries++) {
-        const counter = await tx.feeReceiptCounter.upsert({
-          where: { instituteId_year: { instituteId: account.instituteId, year } },
-          create: { instituteId: account.instituteId, year, last: 1 },
-          update: { last: { increment: 1 } },
-        });
-        const candidate = receiptNumber(account.institute.code, year, counter.last);
-        // Another centre may once have had this code: skip numbers it used.
-        const clash = await runAsSystem(() =>
-          tx.feePayment.count({ where: { clientId, receiptNo: candidate } }),
-        );
-        if (!clash) receiptNo = candidate;
-      }
-      if (!receiptNo) throw new BadRequestException("Couldn't number the receipt; try again");
-      const paid = await tx.feePayment.aggregate({
-        where: { studentFeeId: account.id, status: "PAID" },
-        _sum: { amount: true },
+    // The counter row is locked until this commits, so payments at one
+    // centre go one at a time: no duplicate numbers, no overpaying.
+    let receiptNo = "";
+    for (let tries = 0; tries < 50 && !receiptNo; tries++) {
+      const counter = await tx.feeReceiptCounter.upsert({
+        where: { instituteId_year: { instituteId: account.instituteId, year } },
+        create: { instituteId: account.instituteId, year, last: 1 },
+        update: { last: { increment: 1 } },
       });
-      const balance = net - (paid._sum.amount ?? 0);
-      if (input.amount > balance)
-        throw new BadRequestException(
-          balance <= 0
-            ? "This fee is already paid in full"
-            : `That's more than the ${formatRupees(balance)} still owed`,
-        );
-      const row = await tx.feePayment.create({
-        data: {
-          instituteId: account.instituteId,
-          studentFeeId: account.id,
-          studentId: account.studentId,
-          receiptNo,
-          amount: input.amount,
-          mode: input.mode,
-          reference: input.reference?.trim() || null,
-          paidOn: dateOnly(paidOn),
-          notes: input.notes?.trim() || null,
-          customFields: customFields as Prisma.InputJsonValue,
-          recordedById: actorId,
-        },
-        select: { id: true },
-      });
-      return row.id;
+      const candidate = receiptNumber(account.institute.code, year, counter.last);
+      // Another centre may once have had this code: skip numbers it used.
+      const clash = await runAsSystem(() =>
+        tx.feePayment.count({ where: { clientId, receiptNo: candidate } }),
+      );
+      if (!clash) receiptNo = candidate;
+    }
+    if (!receiptNo) throw new BadRequestException("Couldn't number the receipt; try again");
+    const paid = await tx.feePayment.aggregate({
+      where: { studentFeeId: account.id, status: "PAID" },
+      _sum: { amount: true },
     });
+    const balance = account.status === "ACTIVE" ? Math.max(0, net - (paid._sum.amount ?? 0)) : 0;
+    if (p.amount > balance && !p.allowExcess)
+      throw new BadRequestException(
+        balance <= 0
+          ? "This fee is already paid in full"
+          : `That's more than the ${formatRupees(balance)} still owed`,
+      );
+    const row = await tx.feePayment.create({
+      data: {
+        instituteId: account.instituteId,
+        studentFeeId: account.id,
+        studentId: account.studentId,
+        receiptNo,
+        amount: p.amount,
+        mode: p.mode,
+        reference: p.reference,
+        paidOn: dateOnly(p.paidOn),
+        notes: p.notes,
+        customFields: p.customFields as Prisma.InputJsonValue,
+        recordedById: p.recordedById,
+      },
+      select: { id: true },
+    });
+    return { id: row.id, receiptNo, excess: Math.max(0, p.amount - balance) };
+  }
 
+  /** Audit, then tell the student and their parents. */
+  async afterRecorded(
+    actorId: string | null,
+    id: string,
+    account: Pick<PayableAccount, "id" | "title" | "studentId">,
+  ): Promise<FeePaymentView> {
+    const accountId = account.id;
     const view = await this.payment(id);
     await this.audit.record({
-      actorId,
+      actorId: actorId ?? undefined,
       action: "fees.payment_recorded",
       entityType: "FeePayment",
       entityId: id,

@@ -1065,11 +1065,12 @@ export async function seedPeople(
   const fees = await seedFees(prisma, idOf);
   const ptm = await seedPtm(prisma, idOf);
   const parents = await seedParents(prisma, idOf, roleIdByName, passwordHash);
+  const online = await seedOnlineFees(prisma, idOf);
 
   return (
     `${INSTITUTE_NAME}: ${PEOPLE.length} people (1 admin, 2 coordinators, 4 mentors, ${students.length} students), ` +
     `4 batches, ${sessions} classes / ${marks} new attendance marks, ${progress.length} lesson-progress rows, ` +
-    `${attempts.length} quiz attempts, ${daily.length} daily-quiz plays, ${ops}, ${fees}, ${ptm}, ${parents}`
+    `${attempts.length} quiz attempts, ${daily.length} daily-quiz plays, ${ops}, ${fees}, ${ptm}, ${parents}, ${online}`
   );
 }
 
@@ -1999,4 +2000,61 @@ async function seedParents(
     });
   }
   return `${made} parent logins`;
+}
+
+// ---------------------------------------------------- online fee payment
+
+/**
+ * Practice-mode online payment for VDS (phase 8, ADR-0031), so students and
+ * parents can try paying without a Razorpay account, plus two payments that
+ * didn't finish for the staff list. Left alone once real keys are saved.
+ */
+async function seedOnlineFees(prisma: PrismaClient, idOf: Map<string, string>): Promise<string> {
+  const settings = await prisma.feeSettings.findUnique({ where: { clientId: DEMO_CLIENT_ID } });
+  if (settings?.razorpayKeyId) return "online payment already set up";
+  await prisma.feeSettings.update({
+    where: { clientId: DEMO_CLIENT_ID },
+    data: { onlineProvider: "TEST", onlineAnyAmount: true },
+  });
+
+  const unfinished = [
+    // Kavya's father started paying her overdue fee yesterday and closed the window.
+    { key: "kavya.menon", by: "parent", amount: 15000, hoursAgo: 20, failed: null },
+    // Aarav's UPI payment was declined by his bank.
+    {
+      key: "aarav.shah",
+      by: "student",
+      amount: 10000,
+      hoursAgo: 52,
+      failed: "Payment declined by the bank",
+    },
+  ] as const;
+  let made = 0;
+  for (const u of unfinished) {
+    const studentId = idOf.get(u.key);
+    const account = await prisma.studentFee.findUnique({ where: { id: sid(`fee:${u.key}`) } });
+    if (!studentId || !account) continue;
+    const payerId = u.by === "parent" ? sid(`parent:${u.key}`) : studentId;
+    await prisma.feeOnlinePayment.createMany({
+      data: [
+        {
+          id: sid(`fee-online:${u.key}`),
+          clientId: DEMO_CLIENT_ID,
+          instituteId: account.instituteId,
+          studentFeeId: account.id,
+          studentId,
+          payerId,
+          amount: u.amount,
+          provider: "TEST",
+          gatewayOrderId: `test_order_seed_${u.key.replace(".", "_")}`,
+          status: u.failed ? "FAILED" : "CREATED",
+          failureReason: u.failed,
+          createdAt: new Date(Date.now() - u.hoursAgo * 60 * MINUTE),
+        },
+      ],
+      skipDuplicates: true,
+    });
+    made++;
+  }
+  return `online payment in practice mode, ${made} unfinished online payments`;
 }

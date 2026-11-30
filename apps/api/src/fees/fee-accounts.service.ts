@@ -315,7 +315,7 @@ export class FeeAccountsService {
   }
 
   /** A student's own fees: active accounts, then closed ones. */
-  async mine(userId: string): Promise<MyFeesView> {
+  async mine(userId: string): Promise<Omit<MyFeesView, "online">> {
     const rows = await this.prisma.studentFee.findMany({
       where: { studentId: userId },
       include: ACCOUNT_INCLUDE,

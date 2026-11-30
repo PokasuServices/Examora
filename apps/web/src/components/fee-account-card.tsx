@@ -1,5 +1,6 @@
 "use client";
 
+import type * as React from "react";
 import Link from "next/link";
 import {
   formatRupees,
@@ -32,9 +33,12 @@ const STATUS: Record<
 export function FeeAccountCard({
   a,
   receiptHref,
+  action,
 }: {
   a: FeeAccountView;
   receiptHref: (paymentId: string) => string;
+  /** E.g. "Pay online". */
+  action?: React.ReactNode;
 }) {
   const pct = a.net ? Math.round((a.paid / a.net) * 100) : 0;
   return (
@@ -47,15 +51,18 @@ export function FeeAccountCard({
             {a.cohort ? ` · ${a.cohort.name}` : ""}
           </p>
         </div>
-        {a.status === "CANCELLED" ? (
-          <Chip tone="neutral">Cancelled</Chip>
-        ) : a.standing === "PAID_UP" ? (
-          <Chip tone="success">Paid in full</Chip>
-        ) : a.standing === "OVERDUE" ? (
-          <Chip tone="danger">{formatRupees(a.overdue)} overdue</Chip>
-        ) : (
-          <Chip tone="primary">On track</Chip>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {a.status === "CANCELLED" ? (
+            <Chip tone="neutral">Cancelled</Chip>
+          ) : a.standing === "PAID_UP" ? (
+            <Chip tone="success">Paid in full</Chip>
+          ) : a.standing === "OVERDUE" ? (
+            <Chip tone="danger">{formatRupees(a.overdue)} overdue</Chip>
+          ) : (
+            <Chip tone="primary">On track</Chip>
+          )}
+          {action}
+        </div>
       </div>
 
       <div>

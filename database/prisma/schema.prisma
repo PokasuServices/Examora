@@ -562,6 +562,9 @@ model User {
   guardians                 GuardianLink[]         @relation("GuardiansOfStudent")
   guardianLinksMade         GuardianLink[]         @relation("GuardianLinksMade")
   leaveRequestedFor         LeaveRequest[]         @relation("LeaveRequestedBy")
+  // Online fee payment (phase 8)
+  feeOnlinePayments         FeeOnlinePayment[]     @relation("FeeOnlineOfStudent")
+  feeOnlinePaid             FeeOnlinePayment[]     @relation("FeeOnlinePaidBy")
   deletionRequestsMade      DeletionRequest[]      @relation("DeletionRequestsMade")
   deletionRequestsDecided   DeletionRequest[]      @relation("DeletionRequestsDecided")
   staffRequestsMade         StaffRequest[]         @relation("StaffRequestsMade")
@@ -3568,6 +3571,7 @@ model Institute {
   feeAccounts StudentFee[]
   feePayments FeePayment[]
   feeCounters FeeReceiptCounter[]
+  feeOnline   FeeOnlinePayment[]
   ptmEvents   PtmEvent[]
 
   @@unique([clientId, code])
@@ -3727,13 +3731,14 @@ model StudentFee {
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
-  institute   Institute       @relation(fields: [instituteId], references: [id], onDelete: Restrict)
-  student     User            @relation("StudentFees", fields: [studentId], references: [id], onDelete: Cascade)
-  plan        FeePlan?        @relation(fields: [planId], references: [id], onDelete: SetNull)
-  cohort      Cohort?         @relation(fields: [cohortId], references: [id], onDelete: SetNull)
-  createdBy   User?           @relation("FeeAccountsCreated", fields: [createdById], references: [id], onDelete: SetNull)
+  institute   Institute          @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  student     User               @relation("StudentFees", fields: [studentId], references: [id], onDelete: Cascade)
+  plan        FeePlan?           @relation(fields: [planId], references: [id], onDelete: SetNull)
+  cohort      Cohort?            @relation(fields: [cohortId], references: [id], onDelete: SetNull)
+  createdBy   User?              @relation("FeeAccountsCreated", fields: [createdById], references: [id], onDelete: SetNull)
   instalments FeeInstalment[]
   payments    FeePayment[]
+  online      FeeOnlinePayment[]
 
   @@index([clientId])
   @@index([instituteId, status])
@@ -3789,11 +3794,12 @@ model FeePayment {
   voidReason   String?   @map("void_reason")
   createdAt    DateTime  @default(now()) @map("created_at")
 
-  institute  Institute  @relation(fields: [instituteId], references: [id], onDelete: Restrict)
-  studentFee StudentFee @relation(fields: [studentFeeId], references: [id], onDelete: Cascade)
-  student    User       @relation("FeePaymentsOfStudent", fields: [studentId], references: [id], onDelete: Cascade)
-  recordedBy User?      @relation("FeePaymentsRecorded", fields: [recordedById], references: [id], onDelete: SetNull)
-  voidedBy   User?      @relation("FeePaymentsVoided", fields: [voidedById], references: [id], onDelete: SetNull)
+  institute  Institute         @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  studentFee StudentFee        @relation(fields: [studentFeeId], references: [id], onDelete: Cascade)
+  student    User              @relation("FeePaymentsOfStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  recordedBy User?             @relation("FeePaymentsRecorded", fields: [recordedById], references: [id], onDelete: SetNull)
+  voidedBy   User?             @relation("FeePaymentsVoided", fields: [voidedById], references: [id], onDelete: SetNull)
+  online     FeeOnlinePayment?
 
   @@unique([clientId, receiptNo])
   @@index([instituteId, paidOn])
@@ -3846,17 +3852,64 @@ model FeeCustomField {
 /// A client's fee settings: reminders and the receipt's small print.
 model FeeSettings {
   /// Tenant (licensing): the client these settings belong to.
-  clientId         String   @id @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
-  autoReminders    Boolean  @default(true) @map("auto_reminders")
+  clientId              String   @id @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  autoReminders         Boolean  @default(true) @map("auto_reminders")
   /// Remind this many days before an instalment is due (0 = not before).
-  remindDaysBefore Int      @default(3) @map("remind_days_before")
+  remindDaysBefore      Int      @default(3) @map("remind_days_before")
   /// Remind again about an overdue instalment every this many days.
-  overdueEveryDays Int      @default(7) @map("overdue_every_days")
+  overdueEveryDays      Int      @default(7) @map("overdue_every_days")
   /// Printed at the foot of every receipt, e.g. "Fees once paid are not refundable."
-  receiptNote      String?  @map("receipt_note")
-  updatedAt        DateTime @updatedAt @map("updated_at")
+  receiptNote           String?  @map("receipt_note")
+  /// Online payment (phase 8, ADR-0031): OFF | RAZORPAY | TEST (practice mode, never in production).
+  onlineProvider        String   @default("OFF") @map("online_provider")
+  /// Payers may type their own amount (otherwise: what's due now, or the whole balance).
+  onlineAnyAmount       Boolean  @default(true) @map("online_any_amount")
+  /// The client's own Razorpay account: fees go straight to the client.
+  razorpayKeyId         String?  @map("razorpay_key_id")
+  /// Encrypted with SECRETS_KEY (AES-256-GCM).
+  razorpayKeySecret     String?  @map("razorpay_key_secret")
+  /// Encrypted with SECRETS_KEY (AES-256-GCM).
+  razorpayWebhookSecret String?  @map("razorpay_webhook_secret")
+  updatedAt             DateTime @updatedAt @map("updated_at")
 
   @@map("fee_settings")
+}
+
+/// A student or parent paying a fee online (phase 8, ADR-0031). A paid one has its receipt.
+model FeeOnlinePayment {
+  /// Tenant (licensing): the client this row belongs to. Set by the tenancy guard.
+  clientId         String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  instituteId      String    @map("institute_id") @db.Uuid
+  id               String    @id @default(uuid()) @db.Uuid
+  studentFeeId     String    @map("student_fee_id") @db.Uuid
+  studentId        String    @map("student_id") @db.Uuid
+  /// The student, or the parent who paid for them.
+  payerId          String?   @map("payer_id") @db.Uuid
+  amount           Int
+  /// RAZORPAY | TEST
+  provider         String
+  gatewayOrderId   String    @unique @map("gateway_order_id")
+  gatewayPaymentId String?   @map("gateway_payment_id")
+  /// CREATED | PAID | FAILED
+  status           String    @default("CREATED")
+  failureReason    String?   @map("failure_reason")
+  /// The receipt it became.
+  feePaymentId     String?   @unique @map("fee_payment_id") @db.Uuid
+  /// Paid beyond what was still owed (e.g. also paid at the office): to refund.
+  excess           Int       @default(0)
+  createdAt        DateTime  @default(now()) @map("created_at")
+  paidAt           DateTime? @map("paid_at")
+
+  institute  Institute   @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  studentFee StudentFee  @relation(fields: [studentFeeId], references: [id], onDelete: Cascade)
+  student    User        @relation("FeeOnlineOfStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  payer      User?       @relation("FeeOnlinePaidBy", fields: [payerId], references: [id], onDelete: SetNull)
+  feePayment FeePayment? @relation(fields: [feePaymentId], references: [id], onDelete: SetNull)
+
+  @@index([clientId])
+  @@index([studentFeeId])
+  @@index([instituteId, createdAt])
+  @@map("fee_online_payments")
 }
 
 // ---------------------------------------------------------------------------

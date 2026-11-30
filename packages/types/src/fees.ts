@@ -291,6 +291,98 @@ export interface FeeOptions {
 
 export interface MyFeesView {
   accounts: FeeAccountView[];
+  /** Online payment, when the client has turned it on (phase 8). */
+  online: FeeOnlineAvailability | null;
+}
+
+// ------------------------------------------------- online payment (phase 8)
+
+/** OFF, the client's own Razorpay account, or a practice mode (never in production). */
+export type FeeOnlineProvider = "OFF" | "RAZORPAY" | "TEST";
+
+export interface FeeOnlineAvailability {
+  provider: Exclude<FeeOnlineProvider, "OFF">;
+  /** The payer may type their own amount. */
+  anyAmount: boolean;
+}
+
+export interface FeeOnlineSettingsView {
+  provider: FeeOnlineProvider;
+  anyAmount: boolean;
+  razorpayKeyId: string | null;
+  hasKeySecret: boolean;
+  hasWebhookSecret: boolean;
+  /** Paste this into the Razorpay dashboard's webhooks. */
+  webhookUrl: string;
+  /** Practice mode is offered outside production only. */
+  testAvailable: boolean;
+}
+
+export interface FeeOnlineSettingsInput {
+  provider?: FeeOnlineProvider;
+  anyAmount?: boolean;
+  razorpayKeyId?: string | null;
+  /** Left out or blank: keep the saved one. */
+  razorpayKeySecret?: string;
+  razorpayWebhookSecret?: string;
+}
+
+/** What the browser needs to open the payment window. */
+export interface FeeCheckoutView {
+  id: string;
+  provider: Exclude<FeeOnlineProvider, "OFF">;
+  keyId: string | null;
+  gatewayOrderId: string;
+  amount: number;
+  currency: "INR";
+  organisation: string;
+  description: string;
+  prefill: { name: string; email: string; phone: string | null };
+}
+
+export interface FeeOnlineConfirmInput {
+  gatewayPaymentId?: string;
+  signature?: string;
+}
+
+export type FeeOnlineStatus = "CREATED" | "PAID" | "FAILED";
+
+export interface FeeOnlineResult {
+  id: string;
+  status: FeeOnlineStatus;
+  amount: number;
+  /** The receipt, once paid. */
+  paymentId: string | null;
+  receiptNo: string | null;
+  /** Paid beyond what was owed: the centre refunds it. */
+  excess: number;
+  failureReason: string | null;
+}
+
+export interface FeeOnlineRow {
+  id: string;
+  status: FeeOnlineStatus;
+  provider: Exclude<FeeOnlineProvider, "OFF">;
+  amount: number;
+  excess: number;
+  gatewayOrderId: string;
+  gatewayPaymentId: string | null;
+  failureReason: string | null;
+  student: { id: string; name: string };
+  payer: { id: string; name: string; isParent: boolean } | null;
+  accountId: string;
+  accountTitle: string;
+  instituteName: string;
+  receipt: { id: string; receiptNo: string } | null;
+  createdAt: string;
+  paidAt: string | null;
+}
+
+export interface FeeOnlineList {
+  rows: FeeOnlineRow[];
+  /** Totals over the rows shown. */
+  paid: number;
+  toRefund: number;
 }
 
 // ------------------------------------------------------------------ helpers

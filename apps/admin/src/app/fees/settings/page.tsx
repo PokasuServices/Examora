@@ -11,6 +11,7 @@ import {
   type FeeSettingsView,
 } from "@examora/types";
 import { Button, FieldError, Input, Label } from "@examora/ui";
+import { FeeOnlineSettings } from "@/components/fee-online-settings";
 import { useAsync } from "@/components/fees-ui";
 import { RequirePermission } from "@/components/require-permission";
 import { Card } from "@/components/ui/card";
@@ -322,6 +323,7 @@ function SettingsContent() {
   const canEdit = !user?.institute;
   const fields = useAsync(() => api.fields(), []);
   const settings = useAsync(() => api.settings(), []);
+  const online = useAsync(() => api.onlineSettings(), []);
 
   return (
     <main className="flex flex-col gap-6">
@@ -329,21 +331,26 @@ function SettingsContent() {
         title="Fee settings"
         subtitle={
           canEdit
-            ? "Your own fields on fee accounts and payments, reminders and the receipt's small print — the same for every centre."
+            ? "Online payment, your own fields on fee accounts and payments, reminders and the receipt's small print — the same for every centre."
             : "Set by head office for every centre. Ask them to change these."
         }
       />
-      {fields.status === "loading" || settings.status === "loading" ? (
+      {fields.status === "loading" ||
+      settings.status === "loading" ||
+      online.status === "loading" ? (
         <Skeleton className="h-48 w-full" />
       ) : fields.status === "error" ||
         settings.status === "error" ||
+        online.status === "error" ||
         !fields.data ||
-        !settings.data ? (
+        !settings.data ||
+        !online.data ? (
         <RetryInline
           message="Couldn't load fee settings"
           onRetry={() => {
             fields.reload();
             settings.reload();
+            online.reload();
           }}
         />
       ) : (
@@ -366,6 +373,7 @@ function SettingsContent() {
               onChanged={fields.reload}
             />
           </div>
+          <FeeOnlineSettings initial={online.data} canEdit={canEdit} />
           <ReminderSettings initial={settings.data} canEdit={canEdit} />
         </>
       )}

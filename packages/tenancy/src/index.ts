@@ -28,6 +28,8 @@ export const INSTITUTE_SCOPED_MODELS = [
   "StudentFee",
   "FeePayment",
   "FeeReceiptCounter",
+  // Online fee payment (phase 8, ADR-0031)
+  "FeeOnlinePayment",
   // Parent–teacher meetings (phase 6, ADR-0029)
   "PtmEvent",
 ] as const;

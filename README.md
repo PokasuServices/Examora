@@ -76,8 +76,8 @@ reports look different for each.
 **Admin** — runs both centres. Under **Organisation** in the staff workspace: the licence and how
 much of it is used, the centres (add, close, move people and batches between them, add centre
 staff) and **Branding** (short name, colour, logo). Under **Fees**, besides everything
-coordinators do: **Fee plans**, **Fee settings** (your own fields on fees and payments, reminders,
-the receipt's small print) and voiding a wrong or bounced receipt.
+coordinators do: **Fee plans**, **Fee settings** (online payment, your own fields on fees and
+payments, reminders, the receipt's small print) and voiding a wrong or bounced receipt.
 
 | Name           | Email                     | Log in as |
 | -------------- | ------------------------- | --------- |
@@ -88,7 +88,7 @@ new enquiries, leave to decide, attendance concerns), **Admissions** (enquiries 
 form, walk-ins and calls, then **Admit** into a batch), **Timetable** (cancel a class, give it a
 cover mentor, add an extra one), **Attendance**, **Leave requests** and **Notices**. Under
 **Fees** they apply fees, take payments and print receipts, follow up dues and count the day's
-collection. **Parents** gives parents their logins. **Parent meetings** plans PTM days: invite batches, choose who meets parents,
+collection, and follow up **Online payments** that didn't finish. **Parents** gives parents their logins. **Parent meetings** plans PTM days: invite batches, choose who meets parents,
 publish, see who has booked, book for a family that phones, remind the rest.
 
 | Name            | Email                      | Centre |
@@ -140,6 +140,13 @@ the chosen centre's Admissions list.
 Menon's cheque bounced). Students see theirs, with printable receipts, under **Fees** on the
 website. Receipts are numbered per centre and financial year, e.g. `PUNE-DG/26-27/0007`.
 Reminders go out every morning at 9 to students with something due.
+
+**Online fee payment:** students and parents can pay a fee from their own login (**Pay online**
+on the fee card). VDS is set up in **practice mode**, so no money moves: pick an amount, then
+**Pay** or **Make it fail**. The receipt appears straight away. A real client enters its own
+Razorpay keys under **Fees → Fee settings**, and fees go straight to its account. **Fees → Online
+payments** shows every online payment, including two that didn't finish (Kavya's father closed the
+window; Aarav's bank declined).
 
 **Parent–teacher meetings:** Pune has a PTM coming up on Saturday, with 7 families booked and 5
 not yet. Students book their parents a time under **Parent meetings** on the website. Mentors see

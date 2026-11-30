@@ -8,7 +8,10 @@ import {
   IsUUID,
   Length,
   Matches,
+  Max,
   MaxLength,
+  Min,
+  IsInt,
   MinLength,
   ValidateIf,
 } from "class-validator";
@@ -26,7 +29,9 @@ import { RequirePermissions } from "../common/decorators/require-permissions.dec
 // NOTE: injected services must stay VALUE imports, see TD-011.
 import { LeaveService } from "../centre/leave.service";
 import { FeeAccountsService } from "../fees/fee-accounts.service";
+import { FeeOnlineService } from "../fees/fee-online.service";
 import { FeePaymentsService } from "../fees/fee-payments.service";
+import { ConfirmOnlineDto } from "../fees/fees.controller";
 import { GuardiansService } from "../guardians/guardians.service";
 import { PtmBookingsService } from "../ptm/ptm-bookings.service";
 import { LicenceService } from "../tenancy/licence.service";
@@ -48,6 +53,10 @@ class ParentAddDto {
   @IsIn(RELATIONS) relation!: GuardianRelation;
   @IsOptional() @ValidateIf((_o, v) => !!v) @IsString() @MinLength(12) @MaxLength(128) password?:
     string | null;
+}
+
+class PayOnlineDto {
+  @IsInt() @Min(1) @Max(10_000_000) amount!: number;
 }
 
 class BookDto {
@@ -96,6 +105,7 @@ export class ParentPortalController {
     private readonly licences: LicenceService,
     private readonly fees: FeeAccountsService,
     private readonly payments: FeePaymentsService,
+    private readonly online: FeeOnlineService,
     private readonly ptm: PtmBookingsService,
     private readonly leave: LeaveService,
   ) {}
@@ -118,7 +128,50 @@ export class ParentPortalController {
   @Get("children/:id/fees")
   async childFees(@CurrentUser() user: RequestUser, @Param("id", ParseUUIDPipe) id: string) {
     await this.child(user, id, "fees");
-    return this.fees.mine(id);
+    const [mine, online] = await Promise.all([this.fees.mine(id), this.online.availability()]);
+    return { ...mine, online };
+  }
+
+  @Post("children/:id/fees/accounts/:accountId/pay-online")
+  async payOnline(
+    @CurrentUser() user: RequestUser,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("accountId", ParseUUIDPipe) accountId: string,
+    @Body() dto: PayOnlineDto,
+  ) {
+    await this.child(user, id, "fees");
+    return this.online.start(user.id, id, accountId, dto.amount);
+  }
+
+  @Get("children/:id/fees/online/:onlineId")
+  async onlineResult(
+    @CurrentUser() user: RequestUser,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("onlineId", ParseUUIDPipe) onlineId: string,
+  ) {
+    await this.child(user, id, "fees");
+    return this.online.result(id, onlineId);
+  }
+
+  @Post("children/:id/fees/online/:onlineId/confirm")
+  async confirmOnline(
+    @CurrentUser() user: RequestUser,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("onlineId", ParseUUIDPipe) onlineId: string,
+    @Body() dto: ConfirmOnlineDto,
+  ) {
+    await this.child(user, id, "fees");
+    return this.online.confirm(id, onlineId, dto);
+  }
+
+  @Post("children/:id/fees/online/:onlineId/decline")
+  async declineOnline(
+    @CurrentUser() user: RequestUser,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Param("onlineId", ParseUUIDPipe) onlineId: string,
+  ) {
+    await this.child(user, id, "fees");
+    return this.online.decline(id, onlineId);
   }
 
   @Get("children/:id/receipts/:paymentId")

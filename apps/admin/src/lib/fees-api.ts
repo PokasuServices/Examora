@@ -10,6 +10,10 @@ import type {
   FeeCustomFieldInput,
   FeeCustomFieldView,
   FeeDuesView,
+  FeeOnlineList,
+  FeeOnlineRow,
+  FeeOnlineSettingsInput,
+  FeeOnlineSettingsView,
   FeeOptions,
   FeeOverview,
   FeePaymentInput,
@@ -67,6 +71,13 @@ export function useFeesApi() {
     receipt: (id: string) => get<FeeReceiptView>(`/fees/receipts/${id}`),
     dues: (instituteId?: string, cohortId?: string) =>
       get<FeeDuesView>(`/fees/dues${qs({ instituteId, cohortId })}`),
+    online: (f: { status?: string; instituteId?: string }) =>
+      get<FeeOnlineList>(`/fees/online${qs(f)}`),
+    checkOnline: (id: string) =>
+      request<FeeOnlineRow>(`/fees/online/${id}/check`, { method: "POST" }),
+    onlineSettings: () => get<FeeOnlineSettingsView>("/fees/settings/online"),
+    updateOnlineSettings: (body: FeeOnlineSettingsInput) =>
+      request<FeeOnlineSettingsView>("/fees/settings/online", { method: "PATCH", body }),
     remind: (accountIds: string[]) =>
       request<FeeReminderResult>("/fees/reminders", { method: "POST", body: { accountIds } }),
 

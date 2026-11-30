@@ -15,6 +15,7 @@ import {
 } from "@examora/types";
 import { Button, FieldError, Input, Label } from "@examora/ui";
 import { FeeAccountCard } from "@/components/fee-account-card";
+import { PayOnlineButton } from "@/components/pay-online";
 import { PtmBookingCard, ptmDayLong } from "@/components/ptm-booking-card";
 import { RequireAuth } from "@/components/require-auth";
 import { Card } from "@/components/ui/card";
@@ -171,13 +172,26 @@ function Fees({ childId }: { childId: string }) {
   return (
     <div className="flex flex-col gap-6">
       <p className="text-sm text-neutral-600 dark:text-neutral-400">
-        Pay at the centre office; every receipt appears here.
+        {data.online
+          ? "Pay online or at the centre office; every receipt appears here."
+          : "Pay at the centre office; every receipt appears here."}
       </p>
       {data.accounts.map((a) => (
         <FeeAccountCard
           key={a.id}
           a={a}
           receiptHref={(id) => `/parent/${childId}/receipts/${id}`}
+          action={
+            data.online && a.status === "ACTIVE" && a.balance > 0 ? (
+              <PayOnlineButton
+                a={a}
+                online={data.online}
+                apiBase={`/parent/children/${childId}/fees`}
+                receiptHref={(id) => `/parent/${childId}/receipts/${id}`}
+                onPaid={load}
+              />
+            ) : null
+          }
         />
       ))}
     </div>

@@ -116,6 +116,17 @@ class EnvironmentVariables {
   @IsString()
   RAZORPAY_KEY_ID?: string;
 
+  // Each client's own gateway keys are stored encrypted with this (ADR-0031).
+  // Optional outside production, where a key is derived from JWT_ACCESS_SECRET.
+  @IsOptional()
+  @IsString()
+  @MinLength(32, { message: "SECRETS_KEY must be at least 32 characters" })
+  SECRETS_KEY?: string;
+
+  @IsOptional()
+  @IsString()
+  API_PUBLIC_URL?: string;
+
   @IsOptional()
   @IsString()
   RAZORPAY_KEY_SECRET?: string;

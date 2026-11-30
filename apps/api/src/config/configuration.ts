@@ -4,6 +4,10 @@ export interface AppConfig {
   globalPrefix: string;
   corsOrigins: string[];
   webOrigin: string;
+  /** Where the outside world reaches this API, e.g. for gateway webhooks. */
+  apiPublicUrl: string;
+  /** Encrypts secrets stored in the database, e.g. a client's gateway keys (ADR-0031). */
+  secretsKey: string;
   database: { url: string };
   /** Client used for signed-out requests that don't name one (X-Examora-Client). */
   tenancy: { defaultClientSlug: string };
@@ -91,6 +95,8 @@ export default (): { app: AppConfig } => {
         .map((origin) => origin.trim())
         .filter(Boolean),
       webOrigin: process.env.NEXT_PUBLIC_WEB_ORIGIN ?? "http://localhost:3000",
+      apiPublicUrl: (process.env.API_PUBLIC_URL || "http://localhost:3001").replace(/\/+$/, ""),
+      secretsKey: process.env.SECRETS_KEY ?? "",
       database: {
         url: process.env.DATABASE_URL ?? "",
       },

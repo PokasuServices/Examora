@@ -12,9 +12,17 @@ import {
   FeeRemindersProcessor,
   FeeRemindersScheduler,
 } from "./fee-reminders.processor";
-import { FeeConfigController, FeesController, MyFeesController } from "./fees.controller";
+import { SecretBoxService } from "../common/crypto/secret-box";
+import { FeeGatewayService } from "./fee-gateway.service";
+import { FeeOnlineService } from "./fee-online.service";
+import {
+  FeeConfigController,
+  FeesController,
+  FeeWebhookController,
+  MyFeesController,
+} from "./fees.controller";
 
-/** Fees & payments (licensing phase 5, ADR-0028). */
+/** Fees & payments (licensing phase 5, ADR-0028); online payment (phase 8, ADR-0031). */
 @Module({
   imports: [
     AuditModule,
@@ -23,14 +31,17 @@ import { FeeConfigController, FeesController, MyFeesController } from "./fees.co
     NotificationModule,
     BullModule.registerQueue({ name: FEE_REMINDER_QUEUE }),
   ],
-  controllers: [FeesController, FeeConfigController, MyFeesController],
+  controllers: [FeesController, FeeConfigController, MyFeesController, FeeWebhookController],
   providers: [
     FeeConfigService,
     FeeAccountsService,
     FeePaymentsService,
+    FeeOnlineService,
+    FeeGatewayService,
+    SecretBoxService,
     FeeRemindersProcessor,
     FeeRemindersScheduler,
   ],
-  exports: [FeeAccountsService, FeePaymentsService],
+  exports: [FeeAccountsService, FeePaymentsService, FeeOnlineService],
 })
 export class FeesModule {}

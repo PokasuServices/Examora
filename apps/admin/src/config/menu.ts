@@ -11,6 +11,7 @@ import {
   ReceiptIndianRupee,
   SlidersHorizontal,
   Wallet,
+  CreditCard,
   ClipboardCheck,
   Megaphone,
   PlaneTakeoff,
@@ -253,6 +254,7 @@ export const MENU_GROUPS: MenuGroup[] = [
         path: "/fees/payments",
         module: "fees",
       },
+      { name: "Online payments", icon: CreditCard, path: "/fees/online", module: "fees" },
       {
         name: "Fee plans",
         icon: HandCoins,

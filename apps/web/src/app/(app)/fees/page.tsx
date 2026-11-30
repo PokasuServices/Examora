@@ -5,6 +5,7 @@ import { Wallet } from "lucide-react";
 import { useAuth } from "@examora/auth-client";
 import type { MyFeesView } from "@examora/types";
 import { FeeAccountCard } from "@/components/fee-account-card";
+import { PayOnlineButton } from "@/components/pay-online";
 import { RequireAuth } from "@/components/require-auth";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -32,7 +33,11 @@ function FeesContent() {
     <main className="flex flex-col gap-6">
       <PageHeader
         title="Fees"
-        subtitle="Your fee, what you've paid and what's due next. Pay at your centre's office; your receipt appears here."
+        subtitle={
+          data?.online
+            ? "Your fee, what you've paid and what's due next. Pay online or at your centre's office; your receipt appears here."
+            : "Your fee, what you've paid and what's due next. Pay at your centre's office; your receipt appears here."
+        }
       />
       {status === "loading" ? (
         <Skeleton className="h-48 w-full" />
@@ -48,7 +53,22 @@ function FeesContent() {
         </Card>
       ) : (
         data.accounts.map((a) => (
-          <FeeAccountCard key={a.id} a={a} receiptHref={(id) => `/fees/receipts/${id}`} />
+          <FeeAccountCard
+            key={a.id}
+            a={a}
+            receiptHref={(id) => `/fees/receipts/${id}`}
+            action={
+              data.online && a.status === "ACTIVE" && a.balance > 0 ? (
+                <PayOnlineButton
+                  a={a}
+                  online={data.online}
+                  apiBase="/me/fees"
+                  receiptHref={(id) => `/fees/receipts/${id}`}
+                  onPaid={load}
+                />
+              ) : null
+            }
+          />
         ))
       )}
     </main>
