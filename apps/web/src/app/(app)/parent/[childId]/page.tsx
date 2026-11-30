@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { ArrowLeft, Handshake, Wallet } from "lucide-react";
 import { ApiError, useAuth } from "@examora/auth-client";
 import {
+  type FamilyInbox,
   LEAVE_TYPES,
   type LeaveStatus,
   type LeaveView,
@@ -14,6 +15,7 @@ import {
   type ParentChildView,
 } from "@examora/types";
 import { Button, FieldError, Input, Label } from "@examora/ui";
+import { FamilyMessages } from "@/components/family-messages";
 import { FeeAccountCard } from "@/components/fee-account-card";
 import { PayOnlineButton } from "@/components/pay-online";
 import { PtmBookingCard, ptmDayLong } from "@/components/ptm-booking-card";
@@ -415,8 +417,19 @@ function ChildContent() {
     ...(modules.includes("fees") ? [["fees", "Fees"]] : []),
     ...(modules.includes("ptm") ? [["meetings", "Meetings"]] : []),
     ["leave", "Leave"],
+    ["messages", "Messages"],
   ] as [string, string][];
   const [tab, setTab] = React.useState("overview");
+  const [openThread, setOpenThread] = React.useState<string | null>(null);
+  const inbox = useLoad<FamilyInbox>(`/parent/children/${childId}/messages`);
+  // A notification links here with ?tab=messages&thread=<id>.
+  React.useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const wanted = q.get("tab");
+    if (wanted && ["overview", "fees", "meetings", "leave", "messages"].includes(wanted))
+      setTab(wanted);
+    if (q.get("thread")) setOpenThread(q.get("thread"));
+  }, []);
 
   if (status === "loading" || status === "idle") return <Skeleton className="h-96 w-full" />;
   if (status === "error" || !c)
@@ -453,6 +466,12 @@ function ChildContent() {
             {key === "meetings" && c.meetingsToBook ? (
               <span className="ml-1 rounded-full bg-warning-500 px-1.5 text-xs text-white">!</span>
             ) : null}
+            {key === "messages" && inbox.data?.unread ? (
+              <span className="ml-1 rounded-full bg-primary-600 px-1.5 text-xs text-white">
+                {inbox.data.unread}
+                <span className="sr-only"> new</span>
+              </span>
+            ) : null}
           </button>
         ))}
       </div>
@@ -460,6 +479,14 @@ function ChildContent() {
       {tab === "fees" ? <Fees childId={c.id} /> : null}
       {tab === "meetings" ? <Meetings childId={c.id} guardianName={guardian} /> : null}
       {tab === "leave" ? <Leave childId={c.id} firstName={c.firstName} /> : null}
+      {tab === "messages" ? (
+        <FamilyMessages
+          childId={c.id}
+          firstName={c.firstName}
+          initialThread={openThread}
+          onUnreadChange={inbox.load}
+        />
+      ) : null}
     </main>
   );
 }

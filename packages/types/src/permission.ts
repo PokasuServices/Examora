@@ -160,6 +160,9 @@ export const PERMISSION_CODES = [
   // (coordinators and admins).
   "parent:access",
   "parents:manage",
+  // Family messages (phase 11, ADR-0034): answering parents' messages about
+  // their child (mentors, coordinators, admins).
+  "family:reply",
 ] as const;
 
 export type PermissionCode = (typeof PERMISSION_CODES)[number];
@@ -220,6 +223,7 @@ export const MENTOR_PERMISSION_CODES: PermissionCode[] = [
   "batches:read",
   "deletion:request",
   "ptm:host",
+  "family:reply",
 ];
 
 /**
@@ -270,4 +274,5 @@ export const COORDINATOR_PERMISSION_CODES: PermissionCode[] = [
   "ptm:manage",
   "ptm:host",
   "parents:manage",
+  "family:reply",
 ];

@@ -30,6 +30,8 @@ export const INSTITUTE_SCOPED_MODELS = [
   "FeeReceiptCounter",
   // Online fee payment (phase 8, ADR-0031)
   "FeeOnlinePayment",
+  // Family messages (phase 11, ADR-0034)
+  "FamilyThread",
   // Parent–teacher meetings (phase 6, ADR-0029)
   "PtmEvent",
 ] as const;
@@ -55,4 +57,6 @@ export const INSTITUTE_VIA_MODELS = {
   PtmEventCohort: ["event"],
   PtmEventHost: ["event"],
   PtmSlot: ["event"],
+  FamilyMessage: ["thread"],
+  FamilyThreadRead: ["thread"],
 } as const;

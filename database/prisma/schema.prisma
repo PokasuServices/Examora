@@ -562,6 +562,11 @@ model User {
   guardians                 GuardianLink[]         @relation("GuardiansOfStudent")
   guardianLinksMade         GuardianLink[]         @relation("GuardianLinksMade")
   leaveRequestedFor         LeaveRequest[]         @relation("LeaveRequestedBy")
+  // Family messages (phase 11)
+  familyThreadsAbout        FamilyThread[]         @relation("FamilyThreadStudent")
+  familyThreadsStarted      FamilyThread[]         @relation("FamilyThreadParent")
+  familyMessages            FamilyMessage[]        @relation("FamilyMessageAuthor")
+  familyReads               FamilyThreadRead[]     @relation("FamilyThreadReader")
   // Online fee payment (phase 8)
   feeOnlinePayments         FeeOnlinePayment[]     @relation("FeeOnlineOfStudent")
   feeOnlinePaid             FeeOnlinePayment[]     @relation("FeeOnlinePaidBy")
@@ -3569,18 +3574,19 @@ model Institute {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
-  client      Client              @relation(fields: [clientId], references: [id], onDelete: Restrict)
-  users       User[]
-  cohorts     Cohort[]
-  enquiries   AdmissionEnquiry[]
-  leaves      LeaveRequest[]
-  notices     CentreNotice[]
-  feePlans    FeePlan[]
-  feeAccounts StudentFee[]
-  feePayments FeePayment[]
-  feeCounters FeeReceiptCounter[]
-  feeOnline   FeeOnlinePayment[]
-  ptmEvents   PtmEvent[]
+  client        Client              @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  users         User[]
+  cohorts       Cohort[]
+  enquiries     AdmissionEnquiry[]
+  leaves        LeaveRequest[]
+  notices       CentreNotice[]
+  feePlans      FeePlan[]
+  feeAccounts   StudentFee[]
+  feePayments   FeePayment[]
+  feeCounters   FeeReceiptCounter[]
+  feeOnline     FeeOnlinePayment[]
+  familyThreads FamilyThread[]
+  ptmEvents     PtmEvent[]
 
   @@unique([clientId, code])
   @@index([clientId])
@@ -4089,4 +4095,76 @@ model MessagingSettings {
   updatedAt     DateTime @updatedAt @map("updated_at")
 
   @@map("messaging_settings")
+}
+
+// ---------------------------------------------------------------------------
+// Family messages: parents and the centre (licensing phase 11, ADR-0034).
+// ---------------------------------------------------------------------------
+
+/**
+ * A conversation a parent starts about one child, answered by the child's mentors and centre.
+ */
+model FamilyThread {
+  /// Tenant (licensing): the client this row belongs to. Set by the tenancy guard.
+  clientId      String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  /// The child's centre.
+  instituteId   String    @map("institute_id") @db.Uuid
+  id            String    @id @default(uuid()) @db.Uuid
+  studentId     String    @map("student_id") @db.Uuid
+  parentId      String    @map("parent_id") @db.Uuid
+  subject       String
+  /// OPEN | CLOSED (a parent's reply reopens it)
+  status        String    @default("OPEN")
+  lastMessageAt DateTime  @default(now()) @map("last_message_at")
+  /// Who wrote the latest message: tells each side whether it has something new.
+  lastAuthorId  String?   @map("last_author_id") @db.Uuid
+  closedAt      DateTime? @map("closed_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  institute Institute          @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  student   User               @relation("FamilyThreadStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  parent    User               @relation("FamilyThreadParent", fields: [parentId], references: [id], onDelete: Cascade)
+  messages  FamilyMessage[]
+  reads     FamilyThreadRead[]
+
+  @@index([clientId])
+  @@index([instituteId, lastMessageAt])
+  @@index([parentId])
+  @@index([studentId])
+  @@map("family_threads")
+}
+
+model FamilyMessage {
+  /// Tenant (licensing): the client this row belongs to. Set by the tenancy guard.
+  clientId  String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  id        String   @id @default(uuid()) @db.Uuid
+  threadId  String   @map("thread_id") @db.Uuid
+  authorId  String   @map("author_id") @db.Uuid
+  body      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  thread FamilyThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  author User         @relation("FamilyMessageAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([threadId, createdAt])
+  @@map("family_messages")
+}
+
+/**
+ * When someone last read a conversation.
+ */
+model FamilyThreadRead {
+  /// Tenant (licensing): the client this row belongs to. Set by the tenancy guard.
+  clientId   String   @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  threadId   String   @map("thread_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  lastReadAt DateTime @default(now()) @map("last_read_at")
+
+  thread FamilyThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  user   User         @relation("FamilyThreadReader", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([threadId, userId])
+  @@index([clientId])
+  @@map("family_thread_reads")
 }

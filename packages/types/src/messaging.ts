@@ -51,6 +51,13 @@ export const MESSAGE_TOPICS = [
     audiences: ["parent", "student"],
   },
   {
+    key: "family_replies",
+    label: "Replies to their messages",
+    hint: "When a mentor or the centre answers a parent's message",
+    events: ["family.reply"],
+    audiences: ["parent"],
+  },
+  {
     key: "notices",
     label: "Centre notices",
     hint: "Notices the centre sends to students (and their parents)",

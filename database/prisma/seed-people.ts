@@ -1068,11 +1068,12 @@ export async function seedPeople(
   const online = await seedOnlineFees(prisma, idOf);
   const texts = await seedMessaging(prisma);
   const gst = await seedGst(prisma);
+  const family = await seedFamilyMessages(prisma, idOf);
 
   return (
     `${INSTITUTE_NAME}: ${PEOPLE.length} people (1 admin, 2 coordinators, 4 mentors, ${students.length} students), ` +
     `4 batches, ${sessions} classes / ${marks} new attendance marks, ${progress.length} lesson-progress rows, ` +
-    `${attempts.length} quiz attempts, ${daily.length} daily-quiz plays, ${ops}, ${fees}, ${ptm}, ${parents}, ${online}, ${texts}, ${gst}`
+    `${attempts.length} quiz attempts, ${daily.length} daily-quiz plays, ${ops}, ${fees}, ${ptm}, ${parents}, ${online}, ${texts}, ${gst}, ${family}`
   );
 }
 
@@ -2075,7 +2076,14 @@ async function seedMessaging(prisma: PrismaClient): Promise<string> {
     create: {
       clientId: DEMO_CLIENT_ID,
       channel: "SMS",
-      parentTopics: ["absence", "fee_reminders", "fee_receipts", "meetings", "leave"],
+      parentTopics: [
+        "absence",
+        "fee_reminders",
+        "fee_receipts",
+        "meetings",
+        "leave",
+        "family_replies",
+      ],
       studentTopics: ["fee_reminders"],
     },
   });
@@ -2106,4 +2114,131 @@ async function seedGst(prisma: PrismaClient): Promise<string> {
     data: { gstEnabled: true, gstRate: 18, gstLegalName: "Vijay Design Studio LLP" },
   });
   return "GST on at 18% for both centres";
+}
+
+// --------------------------------------------------------- family messages
+
+/**
+ * Parents writing to the centre (phase 11, ADR-0034): Kavya's father about
+ * her tests (answered, then he wrote back), Arjun's mother about his
+ * absence (not yet answered) and a closed one at Nashik.
+ */
+async function seedFamilyMessages(
+  prisma: PrismaClient,
+  idOf: Map<string, string>,
+): Promise<string> {
+  const at = (daysAgo: number, hour: number) =>
+    new Date(todayIndia().getTime() - daysAgo * DAY + (hour - 5.5) * 60 * MINUTE);
+  const threads = [
+    {
+      key: "kavya",
+      student: "kavya.menon",
+      subject: "Her test scores",
+      status: "OPEN",
+      messages: [
+        {
+          by: "parent",
+          at: at(5, 20),
+          body: "Kavya has been upset about her last two tests. She says she runs out of time on the drawing section. Is there anything we can do at home?",
+        },
+        {
+          by: "ananya.iyer",
+          at: at(4, 10),
+          body: "Thank you for writing. Kavya understands the questions well; it is the timing. I have given her three timed sketch drills a week, 20 minutes each. Please help her keep to the timer at home.",
+        },
+        {
+          by: "parent",
+          at: at(4, 21),
+          body: "That makes sense. We will set the timer with her. Should she bring the drills to Saturday's class?",
+        },
+      ],
+    },
+    {
+      key: "arjun",
+      student: "arjun.bhat",
+      subject: "Arjun has been unwell",
+      status: "OPEN",
+      messages: [
+        {
+          by: "parent",
+          at: at(1, 19),
+          body: "Arjun had typhoid and has missed the last three weeks. The doctor says he can come back from next Monday. How can he catch up on what he missed?",
+        },
+      ],
+    },
+    {
+      key: "reyansh",
+      student: "reyansh.pawar",
+      subject: "Portfolio review dates",
+      status: "CLOSED",
+      messages: [
+        {
+          by: "parent",
+          at: at(12, 18),
+          body: "When is the portfolio review for UCEED? We want to plan a family trip around it.",
+        },
+        {
+          by: "farah.sheikh",
+          at: at(11, 11),
+          body: "The first review is on the 14th and the second on the 28th. Anything outside those dates is fine.",
+        },
+        { by: "parent", at: at(11, 19), body: "Perfect, thank you!" },
+      ],
+    },
+  ];
+  let made = 0;
+  for (const t of threads) {
+    const studentId = idOf.get(t.student);
+    const parentId = sid(`parent:${t.student}`);
+    const student = studentId
+      ? await prisma.user.findUnique({ where: { id: studentId }, select: { instituteId: true } })
+      : null;
+    if (!studentId || !student?.instituteId) continue;
+    const id = sid(`family-thread:${t.key}`);
+    if (await prisma.familyThread.findUnique({ where: { id } })) continue;
+    const authorOf = (by: string) => (by === "parent" ? parentId : idOf.get(by)!);
+    const last = t.messages[t.messages.length - 1]!;
+    await prisma.familyThread.create({
+      data: {
+        id,
+        clientId: DEMO_CLIENT_ID,
+        instituteId: student.instituteId,
+        studentId,
+        parentId,
+        subject: t.subject,
+        status: t.status,
+        lastMessageAt: last.at,
+        lastAuthorId: authorOf(last.by),
+        closedAt: t.status === "CLOSED" ? last.at : null,
+        createdAt: t.messages[0]!.at,
+      },
+    });
+    await prisma.familyMessage.createMany({
+      data: t.messages.map((m, i) => ({
+        id: sid(`family-message:${t.key}:${i}`),
+        clientId: DEMO_CLIENT_ID,
+        threadId: id,
+        authorId: authorOf(m.by),
+        body: m.body,
+        createdAt: m.at,
+      })),
+    });
+    // The parent has read everything; staff have read up to their own reply.
+    await prisma.familyThreadRead.createMany({
+      data: [
+        { clientId: DEMO_CLIENT_ID, threadId: id, userId: parentId, lastReadAt: last.at },
+        ...t.messages
+          .filter((m) => m.by !== "parent")
+          .map((m) => ({
+            clientId: DEMO_CLIENT_ID,
+            threadId: id,
+            userId: authorOf(m.by),
+            lastReadAt: m.at,
+          })),
+      ],
+      skipDuplicates: true,
+    });
+    made++;
+  }
+  return `${made} family conversations`;
 }

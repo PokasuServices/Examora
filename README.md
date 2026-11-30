@@ -172,6 +172,11 @@ important news: absences, fee receipts and reminders, PTM invitations and remind
 and centre notices sent to parents. Try `suresh.menon@vds.test` (Kavya Menon's father: overdue fee,
 bounced cheque, a PTM booked). Coordinators give parents logins under **Centre → Parents**.
 
+**Family messages:** parents write to the centre from their child's page (**Messages** tab). The
+child's mentors and the centre's coordinators answer under **Family messages** in the staff
+workspace; the parent is told, by text too. Try it as Ananya Iyer: Kavya's father wrote back about her
+tests, and Arjun's mother is waiting for an answer.
+
 **Examora team (platform owner)** — `owner@examora.test`, signs in at http://localhost:3002/login.
 Manages clients, plans, licences, branding and each client's own web address.
 
