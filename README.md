@@ -3,6 +3,13 @@
 AI-powered exam preparation and mentoring platform for design/fashion/architecture/aptitude
 entrance exams. Governed by [`documents/00_Master_Development_Guide_Examora_Platform_MDG-00.docx`](documents/00_Master_Development_Guide_Examora_Platform_MDG-00.docx).
 
+> **Version 1.0.0 — frozen on 30 November 2026** (git tag `v1.0.0`). No new features go into 1.0;
+> fixes ship as 1.0.x and new work is planned for the next version. What's in it:
+> [release notes](docs/release/v1.0.0/RELEASE_NOTES.md). Before deploying:
+> [deployment checklist](docs/release/v1.0.0/DEPLOYMENT_CHECKLIST.md) and
+> [known limitations](docs/release/v1.0.0/KNOWN_LIMITATIONS.md). For a tour of every role, module and
+> sample login: [the guide (PDF)](docs/guide/Examora-System-Map.pdf).
+
 ## Quick Start — run Examora on your computer
 
 > The simple version. Developers wanting the details (native setup without Docker, single-app

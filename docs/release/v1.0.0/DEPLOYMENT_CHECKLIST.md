@@ -6,8 +6,8 @@ Ordered so each section's prerequisites are satisfied by the ones above it. Cros
 
 ## 1. Before you start
 
-- [ ] Read `KNOWN_LIMITATIONS.md` in full — in particular, TD-049 (blank `NEXT_PUBLIC_*` in Docker
-      builds) blocks a working web/admin deployment until closed.
+- [ ] Read `KNOWN_LIMITATIONS.md` in full. Nothing in it blocks a deployment (TD-049, the old
+      blocker, was fixed 2026-08-18), but it lists what isn't done yet.
 - [ ] Decide on a target environment (cloud provider, container orchestration) — none is assumed or
       pre-configured anywhere in this repo.
 
@@ -29,6 +29,16 @@ Ordered so each section's prerequisites are satisfied by the ones above it. Cros
       integration like the others above; setting these env vars has no effect. VIDEO-type lessons
       currently just store an arbitrary `contentUrl` string. Do not plan a launch assuming video
       streaming works out of the box.
+- [ ] Set `SECRETS_KEY` (32+ characters, required in production). It encrypts each client's
+      Razorpay key secret and webhook secret (ADR-0031). Keep it stable: changing it makes the saved
+      keys unreadable, and every client would have to enter them again.
+- [ ] Set `API_PUBLIC_URL` to the API's public address. Each client's Razorpay webhook URL is built
+      from it: `<API_PUBLIC_URL>/api/v1/fees/online/webhook/<clientId>`.
+- [ ] For each client that takes fees online: under **Fees → Fee settings** they choose Razorpay,
+      save their live key id, key secret and webhook secret, and add the webhook in their Razorpay
+      dashboard (ADR-0031). Practice mode must be off.
+- [ ] Text messages: Twilio credentials, plus SMS templates registered on India's DLT system before
+      texts will be delivered (ADR-0032). Set each plan's monthly allowance in the owner console.
 - [ ] Point `DATABASE_URL`, `REDIS_URL`, `S3_*`, `CLAMAV_HOST`/`CLAMAV_PORT` at your real
       infrastructure, not the docker-compose local defaults.
 - [ ] Never commit the real `.env` — confirmed already excluded via `.gitignore` and `.dockerignore`.
@@ -42,8 +52,11 @@ Ordered so each section's prerequisites are satisfied by the ones above it. Cros
       administrator account — review `database/prisma/seed.ts` first, since self-registration always
       assigns the STUDENT role only (by design, ADR-0006) and every other role must be provisioned
       manually.
-- [ ] Confirm the six new Sprint 13 indexes applied (migration
-      `20260801154404_sprint13_performance_indexes`).
+- [ ] Confirm all 48 migrations applied (`prisma migrate status`), the last being
+      `20261201120000_parent_invites`.
+- [ ] With `NODE_ENV=production` the seed creates roles and permissions only, never the sample
+      accounts. Create the Examora owner account, then make each client, its plan and its first
+      admin from the owner console (`/platform/clients`).
 
 ## 4. Redis
 
@@ -131,6 +144,7 @@ Ordered so each section's prerequisites are satisfied by the ones above it. Cros
 ## 10. Final sign-off
 
 - [ ] Full automated suite green in your CI environment: `pnpm lint && pnpm typecheck && pnpm build
-  && pnpm test && pnpm --filter @examora/api test:e2e` (676 tests as of v1.0.0).
+&& pnpm test && pnpm --filter @examora/api test:e2e` (884 tests at the v1.0.0 freeze: 627 unit and
+      integration, 257 end-to-end).
 - [ ] Every item above either checked off or consciously accepted as a known gap — cross-reference
       `docs/release/v1.0.0/KNOWN_LIMITATIONS.md` one more time before declaring launch-ready.

@@ -244,7 +244,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
       <a href="#modules">Modules</a>
       <a href="#flows">Flows</a>
       <a href="#logins">All logins</a>
-      <a href="#status">Build status</a>
+      <a href="#status">Version 1.0</a>
       <a href="#walkthrough">Walkthrough</a>
     </nav>
   </div>
@@ -252,7 +252,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
 
 <main class="wrap">
   <div class="hero">
-    <div class="eyebrow">Local development · sample client Vijay Design Studio (VDS)</div>
+    <div class="eyebrow">Version 1.0.0 · frozen 30 Nov 2026 · sample client Vijay Design Studio (VDS)</div>
     <h1>How Examora fits together</h1>
     <p class="lede">Examora is a licensed coaching platform for design entrance exams (NID, NIFT, UCEED). The Examora team sells it to clients; each client runs centres, batches, mentors, students and parents. This page shows where every person signs in, what they can do, and how the main work flows from one person to the next.</p>
     <div class="keys">
@@ -517,8 +517,9 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
   <!-- 7. Status -->
   <section id="status">
     <div class="section-head">
-      <div class="eyebrow">7 · Build status</div>
-      <h2>Licensing phases</h2>
+      <div class="eyebrow">7 · Version 1.0</div>
+      <h2>Version 1.0 is frozen</h2>
+      <p class="muted">Everything on this page is in version 1.0.0 (git tag <code>v1.0.0</code>, 30 November 2026): the platform foundation, the student app, the mentor workspace and the thirteen licensing phases below. No new features go into 1.0; fixes ship as 1.0.x. Release notes, the deployment checklist and known limitations are in <code>docs/release/v1.0.0/</code>.</p>
     </div>
     <div class="grid2">
       <ol class="phases">
@@ -537,11 +538,12 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
         <li><span class="n">13</span><span>Tests clean up after themselves; every test passes</span><span class="state">Done</span></li>
       </ol>
       <div style="display:grid;gap:12px;align-content:start">
-        <h3>Ideas for next</h3>
+        <h3>Planned after 1.0</h3>
         <ol class="phases">
-          <li><span class="n">→</span><span>Send invite codes to parents by text or WhatsApp</span><span class="state next">Suggested</span></li>
+          <li><span class="n">→</span><span>Send invite codes to parents by text or WhatsApp</span><span class="state next">Idea</span></li>
           <li><span class="n">→</span><span>QR codes on invite slips</span><span class="state next">Idea</span></li>
           <li><span class="n">→</span><span>Interstate GST (IGST) and credit notes</span><span class="state next">Idea</span></li>
+          <li><span class="n">→</span><span>Discuss in the new student look; video upload for lessons</span><span class="state next">Idea</span></li>
         </ol>
         <p class="note">Before taking real fees online: set <code>SECRETS_KEY</code> and <code>API_PUBLIC_URL</code> on the server, then the client saves its live Razorpay keys and webhook under <b>Fees → Fee settings</b>.</p>
       </div>
@@ -713,7 +715,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
     </div>
   </section>
 
-  <footer>Examora · system map for local development. Sample data: Vijay Design Studio, Pune and Nashik centres.</footer>
+  <footer>Examora 1.0.0 · system map for local development. Sample data: Vijay Design Studio, Pune and Nashik centres.</footer>
 </main>
 
 <script>

@@ -6,22 +6,25 @@ programmatically from the register's actual table structure, not estimated.
 
 ## Headline numbers
 
-- **45 entries** in the active register (`TD-001`–`TD-049`, accounting for gaps where an ID was
-  retired), of which **39 are Open** and **6 are Resolved**
+Counted again at the 1.0 freeze (2026-11-30):
+
+- **46 entries** in the active register (`TD-001`–`TD-050`, accounting for gaps where an ID was
+  retired), of which **39 are Open** and **7 are Resolved**
 - A separate, smaller **4-entry historical "Resolved" log** (`TD-008`, `TD-009`, `TD-011`, `TD-012`)
   predates the current register format and is kept for record-keeping
-- Priority split of the 45 active entries: **2 P1** (blocks release), **18 P2** (address before
-  general availability), **25 P3** (address opportunistically)
+- Open items by priority: **0 P1** (blocks release), **13 P2** (address before general
+  availability), **26 P3** (address opportunistically)
+- Eight more fixes are logged as `TD-R01`–`TD-R08`; the latest, TD-R08, removed test data that had
+  leaked into the demo client and made every test run check for leftovers
 
 ## The 2 P1 items — one open, one already resolved
 
-Only **one P1 item is currently open**: everything else in the register, including the platform's
-only other-ever P1 (TD-024, a `@Global()`-module unhandled-rejection crash bug from Sprint 5), has
-already been fixed.
+**No P1 item is open.** Both P1 items ever recorded have been fixed. TD-049 was fixed on 2026-08-18
+but the register still said Open until the 1.0 freeze.
 
 | ID     | Status              | Summary                                                                                                    | Why it matters                                                                                                                                                             |
 | ------ | ------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| TD-049 | **Open**            | Docker images for `apps/web`/`apps/admin` bake `NEXT_PUBLIC_*` values in blank (no build-arg plumbing yet) | The images build and run, but a browser loading one would call the wrong/empty API origin — genuinely blocks using these specific images in a real deployment until closed |
+| TD-049 | Resolved (08-18)    | Docker images for `apps/web`/`apps/admin` bake `NEXT_PUBLIC_*` values in blank (no build-arg plumbing yet) | The images build and run, but a browser loading one would call the wrong/empty API origin — genuinely blocks using these specific images in a real deployment until closed |
 | TD-024 | Resolved (Sprint 5) | `ClamAvScannerService.onModuleInit()`'s unhandled background-init rejection could crash the whole process  | Fixed with a `.catch()` + cache-clear-on-failure; kept here as the register's only other P1, for context                                                                   |
 
 ## What Sprint 13 changed

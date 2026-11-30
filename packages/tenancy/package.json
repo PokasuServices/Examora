@@ -1,6 +1,6 @@
 {
   "name": "@examora/tenancy",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Client / institute isolation: per-request tenant context and the Prisma extension that enforces it",
   "main": "./dist/index.js",

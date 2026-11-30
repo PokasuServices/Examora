@@ -18,7 +18,9 @@ production. Each item names why it wasn't addressed and what would need to happe
   reading, guard logic tracing, dependency/config auditing) — real value, but not a substitute for
   an external party actually attempting to break in.
 - **Manual UAT sign-off**. The "QA-15 regression pass" requirement was satisfied via the full
-  automated suite (676 tests), not a human Product Owner's manual walkthrough and sign-off.
+  automated suite (884 tests at the 1.0 freeze), not a human Product Owner's manual walkthrough and
+  sign-off. The guide's per-role walkthrough (`docs/guide/Examora-System-Map.pdf`) is a ready script
+  for that sign-off.
 
 ## Infrastructure not yet in place
 
@@ -44,8 +46,9 @@ run correctly, verified via real `docker build`/`docker run` against docker-comp
 MinIO. That verification also surfaced what's still missing before these specific images could serve
 real traffic:
 
-- `apps/web`/`apps/admin`'s Docker builds bake `NEXT_PUBLIC_*` config in blank (TD-049, the release's
-  one open P1) — no build-arg plumbing exists yet to pass real values at image-build time.
+- ~~`apps/web`/`apps/admin`'s Docker builds bake `NEXT_PUBLIC_*` config in blank (TD-049)~~. Fixed
+  2026-08-18: both Dockerfiles take every `NEXT_PUBLIC_*` value as a `--build-arg`
+  (DEPLOYMENT_CHECKLIST §6). No P1 item is open at the 1.0 freeze.
 - No image includes a supply-chain/vulnerability scan (Trivy, Snyk, or similar) — not run, not
   wired into any pipeline.
 
@@ -86,3 +89,26 @@ first production deployment:
   (TD-042).
 - No CMS content-editor/reviewer role distinct from the publisher — the same administrator can
   author and approve their own content (TD-045).
+
+## Gaps from the student, mentor and licensing work (carried into the next version)
+
+Found while building the features added after the August draft; each is described in its ADR.
+
+- **Parent centre change mid-session** (ADR-0035): when a coordinator links a parent to a child at a
+  different centre, that parent sees the new child only after their access token renews (at most
+  15 minutes) or after signing in again. A parent who adds a child with an invite code is refreshed
+  at once.
+- **Text messages in India need DLT registration** (ADR-0032): SMS templates must be registered on
+  the DLT system before an Indian operator delivers them. Without Twilio keys, texts are only logged.
+- **GST**: intrastate tax (CGST + SGST) only. No IGST for students in another state and no credit
+  notes for refunds or voided tax invoices (ADR-0033).
+- **Invite codes** go out on paper or by hand: not yet sent by text or WhatsApp, and slips have no QR
+  code (ADR-0035).
+- **Discuss** still uses the original community forum look, unlike the redesigned student screens.
+- **Lesson videos** are pasted links (YouTube, Vimeo); the lesson editor has no video upload button.
+  Uploaded videos, where used, aren't virus-scanned (staff-only by design).
+- **Profile**: a student's city isn't stored.
+- **Course store refunds** don't call Razorpay to return money (TD-037), and checkout isn't one
+  transaction (TD-039). Fee payments (phase 8) aren't affected; they use their own flow.
+- **No automated browser tests** (TD-006): screens are checked by API tests, end-to-end API tests and
+  manual walkthroughs.

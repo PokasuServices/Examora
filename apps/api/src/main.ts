@@ -76,7 +76,7 @@ async function bootstrap(): Promise<void> {
   const swaggerConfig = new DocumentBuilder()
     .setTitle("Examora API")
     .setDescription("Examora platform API contract — authoritative source per ADR-0002")
-    .setVersion("0.0.0")
+    .setVersion("1.0.0")
     .addBearerAuth()
     .build();
   const document = SwaggerModule.createDocument(app, swaggerConfig);
