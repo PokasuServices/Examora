@@ -1,7 +1,7 @@
 # ADR-0034: Family messages (licensing phase 11)
 
 Status: Accepted
-Date: 2026-12-01
+Date: 2026-11-30
 Deciders: Engineering, product owner
 
 ## Context

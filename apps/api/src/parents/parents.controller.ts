@@ -1,4 +1,8 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from "@nestjs/common";
+import { Throttle } from "@nestjs/throttler";
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, Equals } from "class-validator";
+import { Public } from "../common/decorators/public.decorator";
+import { ParentInvitesService } from "./parent-invites.service";
 import {
   IsDateString,
   IsEmail,
@@ -59,6 +63,29 @@ class PayOnlineDto {
   @IsInt() @Min(1) @Max(10_000_000) amount!: number;
 }
 
+class InvitesDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(200) @IsUUID("4", { each: true }) studentIds!: string[];
+}
+
+class CodeDto {
+  @IsString() @Length(4, 20) code!: string;
+}
+
+class AddChildDto extends CodeDto {
+  @IsIn(GUARDIAN_RELATIONS.map((r) => r.key)) relation!: GuardianRelation;
+}
+
+class JoinDto extends AddChildDto {
+  @IsString() @Length(1, 80) firstName!: string;
+  @IsOptional() @IsString() @MaxLength(80) lastName?: string | null;
+  @IsEmail() @MaxLength(200) email!: string;
+  @IsOptional() @IsString() @MaxLength(20) phone?: string | null;
+  @IsString() @MinLength(12) @MaxLength(200) password!: string;
+  @IsBoolean()
+  @Equals(true, { message: "Please accept the terms to continue" })
+  acceptTerms!: boolean;
+}
+
 class BookDto {
   @IsOptional() @IsString() @MaxLength(120) attendees?: string | null;
   @IsOptional() @IsString() @MaxLength(500) agenda?: string | null;
@@ -76,11 +103,30 @@ class LeaveDto {
 @LicensedModule("parents")
 @RequirePermissions("parents:manage")
 export class ParentLinksController {
-  constructor(private readonly links: ParentLinksService) {}
+  constructor(
+    private readonly links: ParentLinksService,
+    private readonly invites: ParentInvitesService,
+  ) {}
 
   @Get()
-  list(@Query("q") q?: string) {
-    return this.links.list(q);
+  async list(@Query("q") q?: string) {
+    const rows = await this.links.list(q);
+    const states = await this.invites.states(rows.map((r) => r.student.id));
+    return rows.map((r) => ({ ...r, invite: states.get(r.student.id) ?? null }));
+  }
+
+  /** New invite codes, shown once (phase 12, ADR-0035). */
+  @Post("invites")
+  makeInvites(@CurrentUser() user: RequestUser, @Body() dto: InvitesDto) {
+    return this.invites.make(user.id, dto.studentIds);
+  }
+
+  @Post("invites/:studentId/cancel")
+  cancelInvite(
+    @CurrentUser() user: RequestUser,
+    @Param("studentId", ParseUUIDPipe) studentId: string,
+  ) {
+    return this.invites.cancel(user.id, studentId);
   }
 
   @Post()
@@ -108,7 +154,14 @@ export class ParentPortalController {
     private readonly online: FeeOnlineService,
     private readonly ptm: PtmBookingsService,
     private readonly leave: LeaveService,
+    private readonly invites: ParentInvitesService,
   ) {}
+
+  /** A parent adds another child with the code the centre gave them (phase 12). */
+  @Post("children/add")
+  addChild(@CurrentUser() user: RequestUser, @Body() dto: AddChildDto) {
+    return this.invites.addChild(user.id, dto.code, dto.relation);
+  }
 
   private async child(user: RequestUser, childId: string, module?: "fees" | "ptm") {
     await this.guardians.mustBeChild(user.id, childId);
@@ -235,5 +288,28 @@ export class ParentPortalController {
   ) {
     await this.child(user, id);
     return this.leave.cancel(id, leaveId);
+  }
+}
+
+/**
+ * Signing up as a parent with a code (phase 12, ADR-0035). No session; the
+ * code is the proof, so both routes are throttled hard.
+ */
+@Controller("public/parent-invites")
+export class ParentJoinController {
+  constructor(private readonly invites: ParentInvitesService) {}
+
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post("check")
+  check(@Body() dto: CodeDto) {
+    return this.invites.check(dto.code);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post("join")
+  join(@Body() dto: JoinDto) {
+    return this.invites.join(dto);
   }
 }

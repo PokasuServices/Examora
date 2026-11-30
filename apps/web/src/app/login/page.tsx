@@ -238,6 +238,15 @@ function LoginForm() {
         </Button>
       </form>
 
+      {role === "parent" ? (
+        <p className="mt-6 text-center text-sm text-neutral-600 dark:text-neutral-400">
+          New here?{" "}
+          <Link href="/join" className="text-primary-600 hover:underline dark:text-primary-400">
+            Join with your child&rsquo;s invite code
+          </Link>
+        </p>
+      ) : null}
+
       {role === "student" ? (
         <>
           <div className="mt-6 flex items-center gap-3 text-xs uppercase text-neutral-400 dark:text-neutral-500">

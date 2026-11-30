@@ -3,8 +3,16 @@
 import * as React from "react";
 import Link from "next/link";
 import { AlertTriangle, CalendarCheck, ChevronRight, HeartHandshake, Wallet } from "lucide-react";
-import { useAuth } from "@examora/auth-client";
-import { formatRupees, type ParentChildSummary, type ParentHomeView } from "@examora/types";
+import { ApiError, useAuth } from "@examora/auth-client";
+import {
+  formatRupees,
+  GUARDIAN_RELATIONS,
+  type GuardianRelation,
+  type ParentChildSummary,
+  type ParentHomeView,
+  type ParentJoinResult,
+} from "@examora/types";
+import { Button, FieldError, Input, Label } from "@examora/ui";
 import { RequireAuth } from "@/components/require-auth";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
@@ -134,10 +142,90 @@ function ChildCard({ c, modules }: { c: ParentChildSummary; modules: ParentHomeV
 }
 
 /** A parent's home (phase 7, ADR-0030): each child at a glance. */
+/** Another child, with the code their centre gave (phase 12, ADR-0035). */
+function AddChild({ onAdded }: { onAdded: (name: string) => void }) {
+  const { request, refreshSession } = useAuth();
+  const [code, setCode] = React.useState("");
+  const [relation, setRelation] = React.useState<GuardianRelation>("MOTHER");
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await request<ParentJoinResult>("/parent/children/add", {
+        method: "POST",
+        body: { code, relation },
+      });
+      setCode("");
+      // A child at another centre changes which centres this login covers.
+      await refreshSession();
+      onAdded(r.child);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn't add your child");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Card>
+      <form onSubmit={add} className="flex flex-col gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-neutral-800 dark:text-white/90">
+            Add a child
+          </h2>
+          <p className="text-sm text-neutral-500 dark:text-neutral-400">
+            Enter the invite code from your child&rsquo;s centre.
+          </p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
+          <div>
+            <Label htmlFor="add-code">Invite code</Label>
+            <Input
+              id="add-code"
+              value={code}
+              autoComplete="off"
+              placeholder="KV7Q-M2XD"
+              className="font-mono uppercase tracking-widest"
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+            />
+          </div>
+          <div>
+            <Label htmlFor="add-relation">You are their</Label>
+            <select
+              id="add-relation"
+              value={relation}
+              onChange={(e) => setRelation(e.target.value as GuardianRelation)}
+              className="h-10 w-full rounded-md border border-neutral-300 bg-white px-3 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            >
+              {GUARDIAN_RELATIONS.map((r) => (
+                <option key={r.key} value={r.key}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Button
+            type="submit"
+            size="sm"
+            loading={busy}
+            disabled={code.replace(/[^A-Z0-9]/g, "").length !== 8}
+          >
+            Add
+          </Button>
+        </div>
+        {error ? <FieldError>{error}</FieldError> : null}
+      </form>
+    </Card>
+  );
+}
+
 function ParentHome() {
   const { request, user } = useAuth();
   const [data, setData] = React.useState<ParentHomeView | null>(null);
   const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
+  const [added, setAdded] = React.useState<string | null>(null);
   const load = React.useCallback(() => {
     setStatus("loading");
     request<ParentHomeView>("/parent", { method: "GET" })
@@ -164,7 +252,7 @@ function ParentHome() {
           <EmptyState
             icon={HeartHandshake}
             heading="No children linked yet"
-            body="Ask your child's centre to link your login to them."
+            body="Add your child below with the invite code from their centre, or ask the centre to link you."
           />
         </Card>
       ) : (
@@ -174,6 +262,22 @@ function ParentHome() {
           ))}
         </div>
       )}
+      {added ? (
+        <p
+          role="status"
+          className="rounded-md bg-success-50 px-4 py-3 text-sm text-success-800 dark:bg-success-500/10 dark:text-success-300"
+        >
+          {added} is now linked to your login.
+        </p>
+      ) : null}
+      {status === "ready" ? (
+        <AddChild
+          onAdded={(name) => {
+            setAdded(name);
+            load();
+          }}
+        />
+      ) : null}
     </main>
   );
 }

@@ -33,7 +33,7 @@ export class ParentLinksService {
   ) {}
 
   /** Students of the caller's centre (all centres for head office) and their parents. */
-  async list(q?: string): Promise<ParentLinkRow[]> {
+  async list(q?: string): Promise<Omit<ParentLinkRow, "invite">[]> {
     const term = q?.trim();
     const students = await this.prisma.user.findMany({
       where: {

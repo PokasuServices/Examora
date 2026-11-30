@@ -567,6 +567,9 @@ model User {
   familyThreadsStarted      FamilyThread[]         @relation("FamilyThreadParent")
   familyMessages            FamilyMessage[]        @relation("FamilyMessageAuthor")
   familyReads               FamilyThreadRead[]     @relation("FamilyThreadReader")
+  // Parent invites (phase 12)
+  parentInvitesFor          ParentInvite[]         @relation("ParentInviteStudent")
+  parentInvitesMade         ParentInvite[]         @relation("ParentInviteCreatedBy")
   // Online fee payment (phase 8)
   feeOnlinePayments         FeeOnlinePayment[]     @relation("FeeOnlineOfStudent")
   feeOnlinePaid             FeeOnlinePayment[]     @relation("FeeOnlinePaidBy")
@@ -3586,6 +3589,7 @@ model Institute {
   feeCounters   FeeReceiptCounter[]
   feeOnline     FeeOnlinePayment[]
   familyThreads FamilyThread[]
+  parentInvites ParentInvite[]
   ptmEvents     PtmEvent[]
 
   @@unique([clientId, code])
@@ -4167,4 +4171,40 @@ model FamilyThreadRead {
   @@id([threadId, userId])
   @@index([clientId])
   @@map("family_thread_reads")
+}
+
+// ---------------------------------------------------------------------------
+// Parent invites: parents sign themselves up with a code (phase 12, ADR-0035).
+// ---------------------------------------------------------------------------
+
+/**
+ * A code a coordinator hands a family; a parent signs up with it and is linked to the child.
+ */
+model ParentInvite {
+  /// Tenant (licensing): the client this row belongs to. Set by the tenancy guard.
+  clientId    String    @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  /// The child's centre.
+  instituteId String    @map("institute_id") @db.Uuid
+  id          String    @id @default(uuid()) @db.Uuid
+  studentId   String    @map("student_id") @db.Uuid
+  /// SHA-256 of the code; the code itself is shown once, when it is made.
+  codeHash    String    @unique @map("code_hash")
+  /// The code's last 4 characters, so staff can tell slips apart.
+  hint        String
+  expiresAt   DateTime  @map("expires_at")
+  /// How many parents may join with it (both parents, usually).
+  maxUses     Int       @default(2) @map("max_uses")
+  uses        Int       @default(0)
+  /// Set when a newer code replaces it, or staff cancel it.
+  revokedAt   DateTime? @map("revoked_at")
+  createdById String?   @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  institute Institute @relation(fields: [instituteId], references: [id], onDelete: Restrict)
+  student   User      @relation("ParentInviteStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  createdBy User?     @relation("ParentInviteCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([clientId])
+  @@index([studentId])
+  @@map("parent_invites")
 }

@@ -77,6 +77,8 @@ export interface ParentLinkRow {
     /** Other children of theirs. */
     otherChildren: string[];
   }[];
+  /** The code families can still join with, if any (phase 12). */
+  invite: ParentInviteState | null;
 }
 
 export interface ParentAddInput {
@@ -94,4 +96,52 @@ export interface ParentAddResult {
   parentId: string;
   /** False when an existing parent account was linked. */
   created: boolean;
+}
+
+// ------------------------------------------------- parent invites (phase 12)
+
+/** Days a parent invite code works for. */
+export const PARENT_INVITE_DAYS = 30;
+
+/** A freshly made code: the only time it is shown. */
+export interface ParentInviteCode {
+  studentId: string;
+  studentName: string;
+  batches: string[];
+  instituteName: string;
+  code: string;
+  expiresAt: string;
+}
+
+/** What a coordinator sees about a student's current code. */
+export interface ParentInviteState {
+  hint: string;
+  expiresAt: string;
+  uses: number;
+  maxUses: number;
+}
+
+/** What a code tells the family before they sign up (no more than they need). */
+export interface ParentInviteCheck {
+  /** "Kavya M." */
+  child: string;
+  centre: string;
+  organisation: string;
+  /** Joining links this many more parents. */
+  placesLeft: number;
+}
+
+export interface ParentJoinInput {
+  code: string;
+  firstName: string;
+  lastName?: string | null;
+  email: string;
+  phone?: string | null;
+  relation: GuardianRelation;
+  password: string;
+}
+
+export interface ParentJoinResult {
+  email: string;
+  child: string;
 }

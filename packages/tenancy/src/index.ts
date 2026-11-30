@@ -32,6 +32,8 @@ export const INSTITUTE_SCOPED_MODELS = [
   "FeeOnlinePayment",
   // Family messages (phase 11, ADR-0034)
   "FamilyThread",
+  // Parent invites (phase 12, ADR-0035)
+  "ParentInvite",
   // Parent–teacher meetings (phase 6, ADR-0029)
   "PtmEvent",
 ] as const;

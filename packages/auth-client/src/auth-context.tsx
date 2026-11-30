@@ -29,6 +29,12 @@ export interface AuthContextValue {
   register: (payload: RegisterPayload) => Promise<void>;
   logout: () => Promise<void>;
   refetchUser: () => Promise<void>;
+  /**
+   * A new access token from the refresh cookie, then the user again. For
+   * when what the token says has changed, e.g. a parent's centre after they
+   * add a child at another one (ADR-0035).
+   */
+  refreshSession: () => Promise<void>;
   completeOAuthCallback: (accessToken: string) => Promise<void>;
   /**
    * Why the session ended on its own, e.g. the institute's licence was
@@ -250,6 +256,11 @@ export function AuthProvider({
     [baseUrl, app, accessToken, refreshAccessToken],
   );
 
+  const refreshSession = React.useCallback(async () => {
+    const fresh = await refreshAccessToken();
+    if (fresh) await fetchMe(fresh);
+  }, [refreshAccessToken, fetchMe]);
+
   const value = React.useMemo<AuthContextValue>(
     () => ({
       status,
@@ -259,6 +270,7 @@ export function AuthProvider({
       register,
       logout,
       refetchUser,
+      refreshSession,
       completeOAuthCallback,
       signedOutReason,
       request: requestFn,
@@ -271,6 +283,7 @@ export function AuthProvider({
       register,
       logout,
       refetchUser,
+      refreshSession,
       completeOAuthCallback,
       signedOutReason,
       requestFn,

@@ -18,6 +18,7 @@
  * Everyone shares the local demo password (DEV_SEED_PASSWORD). Re-runnable:
  * deterministic ids, upserts and skip-duplicates throughout.
  */
+import { createHash } from "node:crypto";
 import { DEMO_CLIENT_ID, DEMO_INSTITUTE_ID } from "@examora/tenancy";
 import type { Prisma, PrismaClient, RoleName } from "../generated/client/index.js";
 import { deterministicUuid } from "./seed-id.js";
@@ -1069,11 +1070,12 @@ export async function seedPeople(
   const texts = await seedMessaging(prisma);
   const gst = await seedGst(prisma);
   const family = await seedFamilyMessages(prisma, idOf);
+  const invite = await seedParentInvite(prisma, idOf);
 
   return (
     `${INSTITUTE_NAME}: ${PEOPLE.length} people (1 admin, 2 coordinators, 4 mentors, ${students.length} students), ` +
     `4 batches, ${sessions} classes / ${marks} new attendance marks, ${progress.length} lesson-progress rows, ` +
-    `${attempts.length} quiz attempts, ${daily.length} daily-quiz plays, ${ops}, ${fees}, ${ptm}, ${parents}, ${online}, ${texts}, ${gst}, ${family}`
+    `${attempts.length} quiz attempts, ${daily.length} daily-quiz plays, ${ops}, ${fees}, ${ptm}, ${parents}, ${online}, ${texts}, ${gst}, ${family}, ${invite}`
   );
 }
 
@@ -2241,4 +2243,53 @@ async function seedFamilyMessages(
     made++;
   }
   return `${made} family conversations`;
+}
+
+// ----------------------------------------------------------- parent invites
+
+/** The demo invite code: Navya's father can join with it (phase 12, ADR-0035). */
+export const DEMO_PARENT_CODE = "NAVY-A234";
+
+/**
+ * A known invite code for Navya Gaikwad (Nashik), so her father can sign up
+ * himself at /join. Only its hash is stored, as for every code. Renewed when
+ * it has run out.
+ */
+async function seedParentInvite(prisma: PrismaClient, idOf: Map<string, string>): Promise<string> {
+  const studentId = idOf.get("navya.gaikwad");
+  if (!studentId) return "no parent invite";
+  const codeHash = createHash("sha256")
+    .update(`${DEMO_CLIENT_ID}:${DEMO_PARENT_CODE.replace("-", "")}`)
+    .digest("hex");
+  const existing = await prisma.parentInvite.findUnique({ where: { codeHash } });
+  const live =
+    existing &&
+    !existing.revokedAt &&
+    existing.uses < existing.maxUses &&
+    existing.expiresAt > new Date();
+  if (live) return `parent invite code ${DEMO_PARENT_CODE}`;
+  if (existing) await prisma.parentInvite.delete({ where: { codeHash } });
+  await prisma.parentInvite.updateMany({
+    where: { studentId, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+  const student = await prisma.user.findUniqueOrThrow({
+    where: { id: studentId },
+    select: { instituteId: true },
+  });
+  await prisma.parentInvite.create({
+    data: {
+      clientId: DEMO_CLIENT_ID,
+      instituteId: student.instituteId ?? NASHIK,
+      studentId,
+      codeHash,
+      hint: DEMO_PARENT_CODE.slice(-4),
+      expiresAt: new Date(Date.now() + 30 * DAY),
+      maxUses: 2,
+      // Navya's mother already has a login; one place is left, for her father.
+      uses: 1,
+      createdById: idOf.get("sneha.patil") ?? null,
+    },
+  });
+  return `parent invite code ${DEMO_PARENT_CODE}`;
 }

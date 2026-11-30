@@ -1,16 +1,19 @@
 "use client";
 
 import * as React from "react";
-import { Search, UserPlus, Users, X } from "lucide-react";
+import { KeyRound, Printer, Search, UserPlus, Users, X } from "lucide-react";
 import { ApiError, useAuth } from "@examora/auth-client";
 import {
   GUARDIAN_RELATIONS,
   type GuardianRelation,
   type ParentAddResult,
+  type ParentInviteCode,
   type ParentLinkRow,
 } from "@examora/types";
 import { Button, FieldError, Input, Label } from "@examora/ui";
+import { ParentInviteSlips } from "@/components/parent-invite-slips";
 import { RequirePermission } from "@/components/require-permission";
+import { WEB_ORIGIN } from "@/config/menu";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -18,6 +21,9 @@ import { PageHeader } from "@/components/ui/page-header";
 import { RetryInline } from "@/components/ui/retry-inline";
 import { SelectField } from "@/components/ui/select-field";
 import { Skeleton } from "@/components/ui/skeleton";
+
+const until = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
 const relationLabel = (r: GuardianRelation) =>
   GUARDIAN_RELATIONS.find((x) => x.key === r)?.label ?? r;
@@ -156,7 +162,10 @@ function AddParent({
 }
 
 function ParentsContent() {
-  const { request } = useAuth();
+  const { request, user } = useAuth();
+  const [fresh, setFresh] = React.useState<Record<string, ParentInviteCode>>({});
+  const [slips, setSlips] = React.useState<ParentInviteCode[] | null>(null);
+  const [making, setMaking] = React.useState<string | null>(null);
   const [q, setQ] = React.useState("");
   const [search, setSearch] = React.useState("");
   const [rows, setRows] = React.useState<ParentLinkRow[] | null>(null);
@@ -193,6 +202,43 @@ function ParentsContent() {
     }
   }
 
+  /** New codes; one student's shows in their row, several become slips. */
+  async function makeCodes(studentIds: string[], asSlips: boolean) {
+    setError(null);
+    setNote(null);
+    setMaking(asSlips ? "slips" : studentIds[0]!);
+    try {
+      const made = await request<ParentInviteCode[]>("/centre/parents/invites", {
+        method: "POST",
+        body: { studentIds },
+      });
+      setFresh((f) => ({ ...f, ...Object.fromEntries(made.map((m) => [m.studentId, m])) }));
+      if (asSlips) setSlips(made);
+      load();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn't make the codes");
+    } finally {
+      setMaking(null);
+    }
+  }
+
+  async function cancelCode(studentId: string, name: string) {
+    setError(null);
+    try {
+      await request(`/centre/parents/invites/${studentId}/cancel`, { method: "POST" });
+      setFresh((f) => {
+        const next = { ...f };
+        delete next[studentId];
+        return next;
+      });
+      setNote(`${name}'s invite code no longer works.`);
+      load();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn't cancel the code");
+    }
+  }
+
+  const joinUrl = `${WEB_ORIGIN.replace(/^https?:\/\//, "")}/join`;
   const shown = (rows ?? []).filter((r) => filter === "all" || r.parents.length === 0);
   const missing = (rows ?? []).filter((r) => r.parents.length === 0).length;
 
@@ -200,140 +246,203 @@ function ParentsContent() {
     <main className="flex flex-col gap-6">
       <PageHeader
         title="Parents"
-        subtitle="Give parents their own login. They see their child's attendance, tests, fees and meetings, book PTM slots and ask for leave."
-      />
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex gap-1" role="tablist" aria-label="Show">
-          {(
-            [
-              ["all", "All students"],
-              ["missing", `No parent login${rows ? ` (${missing})` : ""}`],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={filter === key}
-              onClick={() => setFilter(key)}
-              className={
-                filter === key
-                  ? "rounded-full bg-primary-600 px-3 py-1.5 text-sm font-medium text-white"
-                  : "rounded-full px-3 py-1.5 text-sm font-medium text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-white/5"
+        subtitle="Give parents their own login, or an invite code to sign up themselves. They see their child's attendance, tests, fees and meetings, book PTM slots, ask for leave and message the centre."
+        actions={
+          slips ? undefined : (
+            <Button
+              size="sm"
+              variant="normal"
+              loading={making === "slips"}
+              disabled={!missing}
+              onClick={() =>
+                void makeCodes(
+                  (rows ?? []).filter((r) => r.parents.length === 0).map((r) => r.student.id),
+                  true,
+                )
               }
             >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="relative sm:w-72">
-          <Search
-            size={16}
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-          />
-          <Input
-            aria-label="Search students or parents"
-            placeholder="Search students or parents"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            className="pl-9"
-          />
-        </div>
-      </div>
-      {note ? (
-        <p
-          role="status"
-          className="rounded-md bg-success-50 px-4 py-3 text-sm text-success-800 dark:bg-success-500/10 dark:text-success-300"
-        >
-          {note}
-        </p>
-      ) : null}
-      {error ? <FieldError>{error}</FieldError> : null}
-      <Card>
-        {status === "loading" ? (
-          <Skeleton className="h-40 w-full" />
-        ) : status === "error" ? (
-          <RetryInline message="Couldn't load students" onRetry={load} />
-        ) : shown.length === 0 ? (
-          <EmptyState
-            icon={Users}
-            tone="success"
-            heading={
-              filter === "missing" ? "Every student has a parent login" : "No students found"
-            }
-          />
-        ) : (
-          <ul className="divide-y divide-neutral-100 dark:divide-neutral-800">
-            {shown.map((r) => (
-              <li key={r.student.id} className="py-4">
-                <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
-                  <div className="min-w-0">
-                    <p className="font-medium text-neutral-800 dark:text-white/90">
-                      {r.student.name}
-                    </p>
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                      {r.student.batches.join(", ") || "No batch"}
-                      {r.student.instituteName ? ` · ${r.student.instituteName}` : ""}
-                    </p>
-                  </div>
-                  <div className="flex flex-col gap-2 md:items-end">
-                    {r.parents.length === 0 ? (
-                      <Chip tone="warning">No parent login</Chip>
-                    ) : (
-                      r.parents.map((p) => (
-                        <div key={p.linkId} className="flex flex-wrap items-center gap-2 text-sm">
-                          <span className="text-neutral-800 dark:text-white/90">
-                            {p.name}{" "}
-                            <span className="text-xs text-neutral-500">
-                              · {relationLabel(p.relation)}
+              <Printer size={15} aria-hidden="true" /> Invite slips for {missing} without a login
+            </Button>
+          )
+        }
+      />
+      {slips ? (
+        <ParentInviteSlips
+          slips={slips}
+          organisation={user?.client?.name ?? ""}
+          joinUrl={joinUrl}
+          onClose={() => setSlips(null)}
+        />
+      ) : (
+        <>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex gap-1" role="tablist" aria-label="Show">
+              {(
+                [
+                  ["all", "All students"],
+                  ["missing", `No parent login${rows ? ` (${missing})` : ""}`],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={filter === key}
+                  onClick={() => setFilter(key)}
+                  className={
+                    filter === key
+                      ? "rounded-full bg-primary-600 px-3 py-1.5 text-sm font-medium text-white"
+                      : "rounded-full px-3 py-1.5 text-sm font-medium text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-white/5"
+                  }
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="relative sm:w-72">
+              <Search
+                size={16}
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+              />
+              <Input
+                aria-label="Search students or parents"
+                placeholder="Search students or parents"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+          </div>
+          {note ? (
+            <p
+              role="status"
+              className="rounded-md bg-success-50 px-4 py-3 text-sm text-success-800 dark:bg-success-500/10 dark:text-success-300"
+            >
+              {note}
+            </p>
+          ) : null}
+          {error ? <FieldError>{error}</FieldError> : null}
+          <Card>
+            {status === "loading" ? (
+              <Skeleton className="h-40 w-full" />
+            ) : status === "error" ? (
+              <RetryInline message="Couldn't load students" onRetry={load} />
+            ) : shown.length === 0 ? (
+              <EmptyState
+                icon={Users}
+                tone="success"
+                heading={
+                  filter === "missing" ? "Every student has a parent login" : "No students found"
+                }
+              />
+            ) : (
+              <ul className="divide-y divide-neutral-100 dark:divide-neutral-800">
+                {shown.map((r) => (
+                  <li key={r.student.id} className="py-4">
+                    <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+                      <div className="min-w-0">
+                        <p className="font-medium text-neutral-800 dark:text-white/90">
+                          {r.student.name}
+                        </p>
+                        <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                          {r.student.batches.join(", ") || "No batch"}
+                          {r.student.instituteName ? ` · ${r.student.instituteName}` : ""}
+                        </p>
+                      </div>
+                      <div className="flex flex-col gap-2 md:items-end">
+                        {r.parents.length === 0 ? (
+                          <Chip tone="warning">No parent login</Chip>
+                        ) : (
+                          r.parents.map((p) => (
+                            <div
+                              key={p.linkId}
+                              className="flex flex-wrap items-center gap-2 text-sm"
+                            >
+                              <span className="text-neutral-800 dark:text-white/90">
+                                {p.name}{" "}
+                                <span className="text-xs text-neutral-500">
+                                  · {relationLabel(p.relation)}
+                                </span>
+                              </span>
+                              <span className="text-xs text-neutral-500">{p.email}</span>
+                              {p.otherChildren.length ? (
+                                <Chip>also {p.otherChildren.join(", ")}</Chip>
+                              ) : null}
+                              <Button
+                                size="xss"
+                                variant="ghost"
+                                aria-label={`Unlink ${p.name}`}
+                                onClick={() => void unlink(p.linkId, p.name, r.student.name)}
+                              >
+                                <X size={14} aria-hidden="true" />
+                              </Button>
+                            </div>
+                          ))
+                        )}
+                        {fresh[r.student.id] ? (
+                          <p className="flex flex-wrap items-center gap-2 text-sm">
+                            <span className="text-xs text-neutral-500">New code, shown once:</span>
+                            <span className="font-mono text-base font-semibold tracking-widest">
+                              {fresh[r.student.id]!.code}
                             </span>
-                          </span>
-                          <span className="text-xs text-neutral-500">{p.email}</span>
-                          {p.otherChildren.length ? (
-                            <Chip>also {p.otherChildren.join(", ")}</Chip>
-                          ) : null}
+                          </p>
+                        ) : r.invite ? (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Chip tone="primary">
+                              Code …{r.invite.hint} · {r.invite.uses} of {r.invite.maxUses} used ·
+                              until {until(r.invite.expiresAt)}
+                            </Chip>
+                            <Button
+                              size="xss"
+                              variant="ghost"
+                              onClick={() => void cancelCode(r.student.id, r.student.name)}
+                            >
+                              Cancel code
+                            </Button>
+                          </div>
+                        ) : null}
+                        <Button
+                          size="xss"
+                          variant="ghost"
+                          loading={making === r.student.id}
+                          onClick={() => void makeCodes([r.student.id], false)}
+                        >
+                          <KeyRound size={14} aria-hidden="true" />{" "}
+                          {r.invite || fresh[r.student.id] ? "New code" : "Invite code"}
+                        </Button>
+                        {open !== r.student.id ? (
                           <Button
                             size="xss"
                             variant="ghost"
-                            aria-label={`Unlink ${p.name}`}
-                            onClick={() => void unlink(p.linkId, p.name, r.student.name)}
+                            onClick={() => {
+                              setOpen(r.student.id);
+                              setNote(null);
+                            }}
                           >
-                            <X size={14} aria-hidden="true" />
+                            <UserPlus size={14} aria-hidden="true" /> Add parent
                           </Button>
-                        </div>
-                      ))
-                    )}
-                    {open !== r.student.id ? (
-                      <Button
-                        size="xss"
-                        variant="ghost"
-                        onClick={() => {
-                          setOpen(r.student.id);
-                          setNote(null);
+                        ) : null}
+                      </div>
+                    </div>
+                    {open === r.student.id ? (
+                      <AddParent
+                        row={r}
+                        onClose={() => setOpen(null)}
+                        onDone={(msg) => {
+                          setOpen(null);
+                          setNote(msg);
+                          load();
                         }}
-                      >
-                        <UserPlus size={14} aria-hidden="true" /> Add parent
-                      </Button>
+                      />
                     ) : null}
-                  </div>
-                </div>
-                {open === r.student.id ? (
-                  <AddParent
-                    row={r}
-                    onClose={() => setOpen(null)}
-                    onDone={(msg) => {
-                      setOpen(null);
-                      setNote(msg);
-                      load();
-                    }}
-                  />
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </>
+      )}
     </main>
   );
 }

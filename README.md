@@ -172,6 +172,12 @@ important news: absences, fee receipts and reminders, PTM invitations and remind
 and centre notices sent to parents. Try `suresh.menon@vds.test` (Kavya Menon's father: overdue fee,
 bounced cheque, a PTM booked). Coordinators give parents logins under **Centre → Parents**.
 
+**Parents can also sign themselves up** with an invite code from the centre: at
+http://localhost:3000/join, or **Join with your child's invite code** on the Parent sign-in. Try the
+code `NAVY-A234` (Navya Gaikwad's father, Nashik). Coordinators make codes, one at a time or as
+printable slips, under **Centre → Parents**; a parent who already has a login adds another child
+from **My children**.
+
 **Family messages:** parents write to the centre from their child's page (**Messages** tab). The
 child's mentors and the centre's coordinators answer under **Family messages** in the staff
 workspace; the parent is told, by text too. Try it as Ananya Iyer: Kavya's father wrote back about her
