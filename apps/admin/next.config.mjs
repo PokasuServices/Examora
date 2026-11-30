@@ -1,6 +1,13 @@
+import { readFileSync } from "node:fs";
+
+// The release version (e.g. 1.0.0) shown in the "Powered by Examora" mark.
+// Every workspace package.json carries the same version; bump them together.
+const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  env: { NEXT_PUBLIC_EXAMORA_VERSION: version },
   // "standalone" is required for apps/admin/Dockerfile's runner stage, which
   // copies .next/standalone (see TD-010) — but its build-trace step symlinks
   // node_modules, which fails with EPERM on a Windows host without Developer

@@ -91,6 +91,9 @@ sees after signing in.
 - Notifications in-app, email, SMS, WhatsApp and push, with preferences, templates and broadcasts.
 - Analytics, a report builder with CSV/PDF export and scheduled reports; a rule-based recommendation
   engine; a CMS with a publishing workflow.
+- **Version in the product**: both apps show "Powered by Examora v1.0.0" at the foot of the
+  sidebar, on the sign-in pages and in the website footer. The number comes from `package.json` at
+  build time, so a version bump updates it everywhere.
 - Production hardening: rate limits, fail-closed CORS, job retries, indexes, Docker images that take
   their public addresses as build arguments.
 

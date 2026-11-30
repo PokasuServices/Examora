@@ -1,5 +1,6 @@
 "use client";
 
+import { EXAMORA_RELEASE } from "@/lib/version";
 import * as React from "react";
 import Link from "next/link";
 import { cn } from "@examora/ui";
@@ -29,7 +30,7 @@ export function DashboardFooter() {
       className="mt-4 border-t border-neutral-200 dark:border-neutral-800 py-6"
     >
       <div className="flex flex-col items-center justify-between gap-3 text-xs text-neutral-400 dark:text-neutral-500 sm:flex-row">
-        <span>Examora v1.0.0</span>
+        <span>{EXAMORA_RELEASE}</span>
         <div className="flex items-center gap-4">
           <Link
             href="/faq"

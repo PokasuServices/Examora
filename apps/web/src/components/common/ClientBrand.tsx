@@ -2,6 +2,7 @@
 
 import { brandInitials, useBranding } from "@examora/auth-client";
 import { cn } from "@examora/ui";
+import { EXAMORA_RELEASE, EXAMORA_VERSION } from "@/lib/version";
 import { AppLogo } from "./AppLogo";
 
 /**
@@ -60,7 +61,7 @@ export function ClientBrand({
   );
 }
 
-/** Small "Powered by Examora" mark for the foot of the sidebar. */
+/** Small "Powered by Examora v1.0.0" mark for the foot of the sidebar and sign-in panel. */
 export function PoweredByExamora({
   compact = false,
   tone = "dark",
@@ -70,6 +71,7 @@ export function PoweredByExamora({
 }) {
   return (
     <span
+      title={EXAMORA_RELEASE}
       className={cn(
         "flex items-center justify-center gap-1.5 text-xs",
         tone === "light" ? "text-white/70" : "text-neutral-500 dark:text-neutral-400",
@@ -88,6 +90,9 @@ export function PoweredByExamora({
         >
           Examora
         </span>
+      )}
+      {compact || !EXAMORA_VERSION ? null : (
+        <span className="tabular-nums">v{EXAMORA_VERSION}</span>
       )}
     </span>
   );

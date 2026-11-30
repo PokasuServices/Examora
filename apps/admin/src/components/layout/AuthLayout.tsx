@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AppLogo } from "@/components/common/AppLogo";
+import { PoweredByExamora } from "@/components/common/ClientBrand";
 import { CommonGridShape } from "@/components/common/CommonGridShape";
 import { FullScreenLayout } from "./FullScreenLayout";
 
@@ -31,6 +32,9 @@ export function AuthLayout({
                 <p className="text-sm text-white/70">
                   Platform administration — staff access only.
                 </p>
+                <div className="mt-6">
+                  <PoweredByExamora tone="light" />
+                </div>
               </div>
             </div>
           </div>
@@ -51,6 +55,9 @@ export function AuthLayout({
                 ) : null}
               </div>
               {children}
+              <div className="mt-10 lg:hidden">
+                <PoweredByExamora />
+              </div>
             </div>
           </div>
         </div>
