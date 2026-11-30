@@ -37,6 +37,7 @@ async function ensurePlans(prisma: PrismaClient): Promise<void> {
       maxInstitutes: 1,
       maxStaffPerInstitute: 5,
       maxStudentsPerInstitute: 150,
+      maxMessagesPerMonth: null,
       modules: ["practice", "assignments"],
     },
     {
@@ -48,6 +49,8 @@ async function ensurePlans(prisma: PrismaClient): Promise<void> {
       maxInstitutes: 5,
       maxStaffPerInstitute: 15,
       maxStudentsPerInstitute: 500,
+      // For when SMS & WhatsApp is added on.
+      maxMessagesPerMonth: 1000,
       modules: ["practice", "assignments", "community", "colleges", "reports"],
     },
     {
@@ -59,6 +62,7 @@ async function ensurePlans(prisma: PrismaClient): Promise<void> {
       maxInstitutes: null,
       maxStaffPerInstitute: null,
       maxStudentsPerInstitute: null,
+      maxMessagesPerMonth: 5000,
       modules: [
         "practice",
         "assignments",
@@ -69,6 +73,7 @@ async function ensurePlans(prisma: PrismaClient): Promise<void> {
         "fees",
         "ptm",
         "parents",
+        "messaging",
       ],
     },
   ];

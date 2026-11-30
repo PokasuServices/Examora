@@ -3496,6 +3496,8 @@ model Client {
   maxInstitutes           Int?      @map("max_institutes")
   maxStaffPerInstitute    Int?      @map("max_staff_per_institute")
   maxStudentsPerInstitute Int?      @map("max_students_per_institute")
+  /// Text messages a month (phase 9, ADR-0032); null = the plan's.
+  maxMessagesPerMonth     Int?      @map("max_messages_per_month")
   /// Add-on module keys on top of the plan's (LICENCE_MODULES in @examora/types).
   extraModules            String[]  @default([]) @map("extra_modules")
 
@@ -3535,6 +3537,8 @@ model Plan {
   maxInstitutes           Int?     @map("max_institutes")
   maxStaffPerInstitute    Int?     @map("max_staff_per_institute")
   maxStudentsPerInstitute Int?     @map("max_students_per_institute")
+  /// Text messages a month for the whole client (phase 9, ADR-0032); null = no limit.
+  maxMessagesPerMonth     Int?     @map("max_messages_per_month")
   /// Module keys included (LICENCE_MODULES in @examora/types).
   modules                 String[] @default([])
   /// Retired plans stay on existing clients but can't be chosen for new ones.
@@ -4051,4 +4055,23 @@ model GuardianLink {
   @@index([studentId])
   @@index([clientId])
   @@map("guardian_links")
+}
+
+// ---------------------------------------------------------------------------
+// Text messages: SMS and WhatsApp (licensing phase 9, ADR-0032).
+// ---------------------------------------------------------------------------
+
+/// Which notifications a client also sends by text, and to whom.
+model MessagingSettings {
+  /// Tenant (licensing): the client these settings belong to.
+  clientId      String   @id @default(dbgenerated("(current_setting('app.client_id'::text))::uuid")) @map("client_id") @db.Uuid
+  /// SMS | WHATSAPP (WhatsApp falls back to SMS when it can't be delivered).
+  channel       String   @default("SMS")
+  /// MESSAGE_TOPICS keys sent to parents.
+  parentTopics  String[] @default([]) @map("parent_topics")
+  /// MESSAGE_TOPICS keys sent to students.
+  studentTopics String[] @default([]) @map("student_topics")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("messaging_settings")
 }

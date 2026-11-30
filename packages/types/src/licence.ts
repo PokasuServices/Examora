@@ -61,6 +61,12 @@ export const LICENCE_MODULES = [
     description: "Parent logins with progress, attendance and fees",
     available: true,
   },
+  {
+    key: "messaging",
+    name: "SMS & WhatsApp",
+    description: "Text and WhatsApp alerts to parents and students, with a monthly allowance",
+    available: true,
+  },
 ] as const;
 
 export type LicenceModuleKey = (typeof LICENCE_MODULES)[number]["key"];
@@ -74,6 +80,8 @@ export interface LicenceLimits {
   institutes: number | null;
   staffPerInstitute: number | null;
   studentsPerInstitute: number | null;
+  /** Text messages (SMS and WhatsApp) a month, for the whole client. */
+  messagesPerMonth: number | null;
 }
 
 export interface PlanView {
@@ -98,6 +106,7 @@ export interface PlanInput {
   maxInstitutes?: number | null;
   maxStaffPerInstitute?: number | null;
   maxStudentsPerInstitute?: number | null;
+  maxMessagesPerMonth?: number | null;
   modules: LicenceModuleKey[];
   isActive?: boolean;
 }
@@ -185,6 +194,7 @@ export interface LicenceUpdateInput {
   maxInstitutes?: number | null;
   maxStaffPerInstitute?: number | null;
   maxStudentsPerInstitute?: number | null;
+  maxMessagesPerMonth?: number | null;
   extraModules?: LicenceModuleKey[];
 }
 

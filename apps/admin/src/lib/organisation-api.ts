@@ -6,7 +6,10 @@ import type {
   CentreDetailView,
   CentreStaffInput,
   InstituteInput,
+  MessagingSettingsInput,
+  MessagingSettingsView,
   OrganisationView,
+  TextMessageLog,
 } from "@examora/types";
 
 /** A client's own organisation (/admin/organisation, ADR-0026). Head-office admins only. */
@@ -14,6 +17,15 @@ export function useOrganisationApi() {
   const { request } = useAuth();
   return {
     view: () => request<OrganisationView>("/admin/organisation", { method: "GET" }),
+    messaging: () =>
+      request<MessagingSettingsView>("/admin/organisation/messages", { method: "GET" }),
+    updateMessaging: (body: MessagingSettingsInput) =>
+      request<MessagingSettingsView>("/admin/organisation/messages", { method: "PATCH", body }),
+    messageLog: (status?: string) =>
+      request<TextMessageLog>(
+        `/admin/organisation/messages/log${status ? `?status=${status}` : ""}`,
+        { method: "GET" },
+      ),
     updateBranding: (body: BrandingInput) =>
       request<OrganisationView>("/admin/organisation/branding", { method: "PATCH", body }),
     addCentre: (body: InstituteInput) =>

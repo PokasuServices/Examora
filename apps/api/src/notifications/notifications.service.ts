@@ -1,9 +1,10 @@
-import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { ForbiddenException, Injectable, NotFoundException, Optional } from "@nestjs/common";
 import type { NotificationChannel } from "@examora/types";
 import type { Prisma } from "@examora/database";
 import { PrismaService } from "../prisma/prisma.service";
 import { NotificationQueueService } from "./notification-queue.service";
 import { NotificationPreferencesService } from "./notification-preferences.service";
+import { TextMessagePolicy } from "./text-message-policy.service";
 
 const NOTIFICATION_DETAIL_INCLUDE = {
   user: { select: { email: true } },
@@ -51,6 +52,8 @@ export class NotificationsService {
     private readonly prisma: PrismaService,
     private readonly queue: NotificationQueueService,
     private readonly preferences: NotificationPreferencesService,
+    // Optional so tests that build this service by hand needn't provide it.
+    @Optional() private readonly textPolicy?: TextMessagePolicy,
   ) {}
 
   async enqueue(params: EnqueueNotificationParams) {
@@ -90,6 +93,29 @@ export class NotificationsService {
         preference,
         isTransactional,
       );
+    }
+
+    // Some alerts also go by SMS or WhatsApp, as the client chose (ADR-0032).
+    const text = await this.textPolicy?.decide(params.userId, params.eventType, params.data);
+    if (text && !externalChannels.includes(text.channel)) {
+      if (text.suppressed) {
+        await this.prisma.notificationDelivery.create({
+          data: {
+            notificationId: notification.id,
+            channel: text.channel,
+            status: "SUPPRESSED",
+            suppressedReason: text.suppressed,
+          },
+        });
+      } else {
+        await this.enqueueChannel(
+          notification.id,
+          params.userId,
+          text.channel,
+          preference,
+          isTransactional,
+        );
+      }
     }
 
     return notification;

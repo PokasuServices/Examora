@@ -83,6 +83,7 @@ function LicenceCard({
       institutes: fromLimit(client.overrides.institutes),
       staff: fromLimit(client.overrides.staffPerInstitute),
       students: fromLimit(client.overrides.studentsPerInstitute),
+      messages: fromLimit(client.overrides.messagesPerMonth),
       extra: client.extraModules,
     }),
     [client],
@@ -110,6 +111,7 @@ function LicenceCard({
         maxInstitutes: toLimit(f.institutes),
         maxStaffPerInstitute: toLimit(f.staff),
         maxStudentsPerInstitute: toLimit(f.students),
+        maxMessagesPerMonth: toLimit(f.messages),
         // Modules the plan already has needn't be stored as add-ons.
         extraModules: f.extra.filter((k) => !planModules.includes(k)),
       });
@@ -158,7 +160,7 @@ function LicenceCard({
             hint="Empty: no end date. After this day, nobody at the client can sign in."
           />
         </div>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <NumberField
             id="lim-inst"
             label="Franchisees"
@@ -179,6 +181,13 @@ function LicenceCard({
             value={f.students}
             placeholder={planLimit(plan?.limits.studentsPerInstitute)}
             onChange={(students) => setF({ ...f, students })}
+          />
+          <NumberField
+            id="lim-messages"
+            label="Texts a month (SMS & WhatsApp)"
+            value={f.messages}
+            placeholder={planLimit(plan?.limits.messagesPerMonth)}
+            onChange={(messages) => setF({ ...f, messages })}
           />
         </div>
         <div>

@@ -27,6 +27,7 @@ import {
   LayoutDashboard,
   ListChecks,
   MessageSquare,
+  Smartphone,
   ShieldCheck,
   ShoppingBag,
   UserCog,
@@ -286,6 +287,12 @@ export const MENU_GROUPS: MenuGroup[] = [
         also: ["/organisation/centres"],
       },
       { name: "Branding", icon: Palette, path: "/organisation/branding" },
+      {
+        name: "Text messages",
+        icon: Smartphone,
+        path: "/organisation/messages",
+        module: "messaging",
+      },
     ],
   },
   {

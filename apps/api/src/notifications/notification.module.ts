@@ -16,6 +16,7 @@ import { NotificationScheduleProcessor } from "./notification-schedule.processor
 import { NotificationTemplatesService } from "./notification-templates.service";
 import { NotificationsController } from "./notifications.controller";
 import { NotificationsService } from "./notifications.service";
+import { TextMessagePolicy } from "./text-message-policy.service";
 import {
   EMAIL_CHANNEL_PORT,
   MOBILE_PUSH_CHANNEL_PORT,
@@ -56,6 +57,7 @@ import { WebPushSubscriptionsService } from "./web-push-subscriptions.service";
   providers: [
     NotificationsService,
     NotificationQueueService,
+    TextMessagePolicy,
     NotificationTemplatesService,
     NotificationPreferencesService,
     WebPushSubscriptionsService,

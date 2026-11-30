@@ -10,6 +10,7 @@ import {
 } from "./notification.constants";
 import { NotificationQueueService } from "./notification-queue.service";
 import { NotificationTemplatesService } from "./notification-templates.service";
+import { textBody, toE164 } from "./text-format";
 import {
   EMAIL_CHANNEL_PORT,
   SMS_CHANNEL_PORT,
@@ -28,6 +29,7 @@ type DeliveryWithContext = {
   channel: string;
   webPushSubscription: unknown;
   notification: {
+    clientId: string | null;
     eventType: string;
     title: string;
     body: string;
@@ -99,9 +101,12 @@ export class NotificationDeliveryProcessor extends WorkerHost {
       const subject = template?.subject
         ? this.templates.render(template.subject, data)
         : notification.title;
+      const isText = delivery.channel === "SMS" || delivery.channel === "WHATSAPP";
       const body = template
         ? this.templates.render(template.bodyTemplate, data)
-        : notification.body;
+        : isText
+          ? textBody(await this.senderName(notification.clientId), subject, notification.body)
+          : notification.body;
 
       const result = await this.send(delivery, subject, body, data);
       if (!result.success) {
@@ -142,6 +147,16 @@ export class NotificationDeliveryProcessor extends WorkerHost {
     }
   }
 
+  /** Who a text says it's from: the client's short name, e.g. "VDS". */
+  private async senderName(clientId: string | null): Promise<string> {
+    if (!clientId) return "";
+    const client = await this.prisma.client.findUnique({
+      where: { id: clientId },
+      select: { shortName: true, name: true },
+    });
+    return client?.shortName || client?.name || "";
+  }
+
   /** DLQ + fallback + admin alerting, all foundation-level (ADR-0019 §7, COMM-MERGED §8). */
   private async onSustainedFailure(delivery: DeliveryWithContext, error: string): Promise<void> {
     await this.auditService.record({
@@ -176,12 +191,18 @@ export class NotificationDeliveryProcessor extends WorkerHost {
     switch (delivery.channel) {
       case "EMAIL":
         return this.emailPort.send({ to: user.email, subject, body });
-      case "SMS":
+      case "SMS": {
         if (!user.phone) return { success: false, error: "No phone number on file" };
-        return this.smsPort.send({ to: user.phone, body });
-      case "WHATSAPP":
+        const to = toE164(user.phone);
+        if (!to) return { success: false, error: "Not a usable mobile number" };
+        return this.smsPort.send({ to, body });
+      }
+      case "WHATSAPP": {
         if (!user.phone) return { success: false, error: "No phone number on file" };
-        return this.whatsappPort.send({ to: user.phone, body });
+        const to = toE164(user.phone);
+        if (!to) return { success: false, error: "Not a usable mobile number" };
+        return this.whatsappPort.send({ to, body });
+      }
       case "WEB_PUSH": {
         const subscription = delivery.webPushSubscription as {
           endpoint: string;

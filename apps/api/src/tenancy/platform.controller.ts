@@ -49,6 +49,7 @@ class PlanDto {
   @Limit(10_000) maxInstitutes?: number | null;
   @Limit(100_000) maxStaffPerInstitute?: number | null;
   @Limit(1_000_000) maxStudentsPerInstitute?: number | null;
+  @Limit(10_000_000) maxMessagesPerMonth?: number | null;
   @IsArray() @ArrayUnique() @IsIn(LICENCE_MODULE_KEYS, { each: true }) modules!: LicenceModuleKey[];
   @IsOptional() @IsBoolean() isActive?: boolean;
 }
@@ -61,6 +62,7 @@ class PlanUpdateDto {
   @Limit(10_000) maxInstitutes?: number | null;
   @Limit(100_000) maxStaffPerInstitute?: number | null;
   @Limit(1_000_000) maxStudentsPerInstitute?: number | null;
+  @Limit(10_000_000) maxMessagesPerMonth?: number | null;
   @IsOptional()
   @IsArray()
   @ArrayUnique()
@@ -121,6 +123,7 @@ class LicenceDto {
   @Limit(10_000) maxInstitutes?: number | null;
   @Limit(100_000) maxStaffPerInstitute?: number | null;
   @Limit(1_000_000) maxStudentsPerInstitute?: number | null;
+  @Limit(10_000_000) maxMessagesPerMonth?: number | null;
   @IsOptional()
   @IsArray()
   @ArrayUnique()

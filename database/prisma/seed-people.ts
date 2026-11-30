@@ -1066,11 +1066,12 @@ export async function seedPeople(
   const ptm = await seedPtm(prisma, idOf);
   const parents = await seedParents(prisma, idOf, roleIdByName, passwordHash);
   const online = await seedOnlineFees(prisma, idOf);
+  const texts = await seedMessaging(prisma);
 
   return (
     `${INSTITUTE_NAME}: ${PEOPLE.length} people (1 admin, 2 coordinators, 4 mentors, ${students.length} students), ` +
     `4 batches, ${sessions} classes / ${marks} new attendance marks, ${progress.length} lesson-progress rows, ` +
-    `${attempts.length} quiz attempts, ${daily.length} daily-quiz plays, ${ops}, ${fees}, ${ptm}, ${parents}, ${online}`
+    `${attempts.length} quiz attempts, ${daily.length} daily-quiz plays, ${ops}, ${fees}, ${ptm}, ${parents}, ${online}, ${texts}`
   );
 }
 
@@ -2057,4 +2058,25 @@ async function seedOnlineFees(prisma: PrismaClient, idOf: Map<string, string>): 
     made++;
   }
   return `online payment in practice mode, ${made} unfinished online payments`;
+}
+
+// ------------------------------------------------------------ text messages
+
+/**
+ * SMS for VDS (phase 9, ADR-0032): parents hear about absences, fees,
+ * meetings and leave by text; students get fee reminders. Without Twilio
+ * keys the texts are written to the API log. Left alone once changed.
+ */
+async function seedMessaging(prisma: PrismaClient): Promise<string> {
+  await prisma.messagingSettings.upsert({
+    where: { clientId: DEMO_CLIENT_ID },
+    update: {},
+    create: {
+      clientId: DEMO_CLIENT_ID,
+      channel: "SMS",
+      parentTopics: ["absence", "fee_reminders", "fee_receipts", "meetings", "leave"],
+      studentTopics: ["fee_reminders"],
+    },
+  });
+  return "texts to parents by SMS";
 }

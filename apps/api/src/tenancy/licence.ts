@@ -19,6 +19,7 @@ export interface LicenceSource {
   maxInstitutes: number | null;
   maxStaffPerInstitute: number | null;
   maxStudentsPerInstitute: number | null;
+  maxMessagesPerMonth: number | null;
   extraModules: string[];
   plan: {
     id: string;
@@ -26,6 +27,7 @@ export interface LicenceSource {
     maxInstitutes: number | null;
     maxStaffPerInstitute: number | null;
     maxStudentsPerInstitute: number | null;
+    maxMessagesPerMonth: number | null;
     modules: string[];
   } | null;
 }
@@ -54,6 +56,7 @@ export function effectiveLicence(c: LicenceSource, now = new Date()): EffectiveL
       institutes: c.maxInstitutes ?? c.plan?.maxInstitutes ?? null,
       staffPerInstitute: c.maxStaffPerInstitute ?? c.plan?.maxStaffPerInstitute ?? null,
       studentsPerInstitute: c.maxStudentsPerInstitute ?? c.plan?.maxStudentsPerInstitute ?? null,
+      messagesPerMonth: c.maxMessagesPerMonth ?? c.plan?.maxMessagesPerMonth ?? null,
     },
     modules: known([...(c.plan?.modules ?? []), ...c.extraModules]),
   };

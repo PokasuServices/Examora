@@ -78,6 +78,7 @@ export class PlatformService {
         institutes: p.maxInstitutes,
         staffPerInstitute: p.maxStaffPerInstitute,
         studentsPerInstitute: p.maxStudentsPerInstitute,
+        messagesPerMonth: p.maxMessagesPerMonth,
       },
       modules: modules(p.modules),
       isActive: p.isActive,
@@ -127,6 +128,9 @@ export class PlatformService {
         : {}),
       ...(input.maxStudentsPerInstitute !== undefined
         ? { maxStudentsPerInstitute: input.maxStudentsPerInstitute }
+        : {}),
+      ...(input.maxMessagesPerMonth !== undefined
+        ? { maxMessagesPerMonth: input.maxMessagesPerMonth }
         : {}),
       ...(input.modules !== undefined ? { modules: modules(input.modules) } : {}),
       ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
@@ -182,6 +186,7 @@ export class PlatformService {
         institutes: row.maxInstitutes,
         staffPerInstitute: row.maxStaffPerInstitute,
         studentsPerInstitute: row.maxStudentsPerInstitute,
+        messagesPerMonth: row.maxMessagesPerMonth,
       },
       extraModules: modules(row.extraModules),
       branding: toBranding(row),
@@ -321,6 +326,9 @@ export class PlatformService {
           : {}),
         ...(input.maxStudentsPerInstitute !== undefined
           ? { maxStudentsPerInstitute: input.maxStudentsPerInstitute }
+          : {}),
+        ...(input.maxMessagesPerMonth !== undefined
+          ? { maxMessagesPerMonth: input.maxMessagesPerMonth }
           : {}),
         ...(input.extraModules !== undefined ? { extraModules: modules(input.extraModules) } : {}),
       },

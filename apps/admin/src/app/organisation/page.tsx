@@ -64,6 +64,14 @@ function LicenceCard({ org }: { org: OrganisationView }) {
             {formatLimit(l.limits.studentsPerInstitute)} students
           </dd>
         </div>
+        {l.modules.includes("messaging") ? (
+          <div>
+            <dt className="text-xs text-neutral-500 dark:text-neutral-400">Texts a month</dt>
+            <dd className="text-lg font-semibold text-neutral-800 dark:text-white/90">
+              {formatLimit(l.limits.messagesPerMonth)}
+            </dd>
+          </div>
+        ) : null}
       </dl>
       <div className="mt-5">
         <p className="mb-2 text-sm font-medium text-neutral-700 dark:text-neutral-300">Modules</p>

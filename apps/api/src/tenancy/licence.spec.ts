@@ -6,6 +6,7 @@ const plan = {
   maxInstitutes: 5,
   maxStaffPerInstitute: 15,
   maxStudentsPerInstitute: 500,
+  maxMessagesPerMonth: 1000,
   modules: ["community", "practice"],
 };
 
@@ -16,6 +17,7 @@ const base: LicenceSource = {
   maxInstitutes: null,
   maxStaffPerInstitute: null,
   maxStudentsPerInstitute: null,
+  maxMessagesPerMonth: null,
   extraModules: [],
   plan,
 };
@@ -27,14 +29,27 @@ describe("effectiveLicence", () => {
     const lic = effectiveLicence(base, now);
     expect(lic.block).toBeNull();
     expect(lic.planName).toBe("Growth");
-    expect(lic.limits).toEqual({ institutes: 5, staffPerInstitute: 15, studentsPerInstitute: 500 });
+    expect(lic.limits).toEqual({
+      institutes: 5,
+      staffPerInstitute: 15,
+      studentsPerInstitute: 500,
+      messagesPerMonth: 1000,
+    });
     // Catalogue order, not the stored order.
     expect(lic.modules).toEqual(["practice", "community"]);
   });
 
   it("lets the client's own limits override the plan, including zero", () => {
-    const lic = effectiveLicence({ ...base, maxInstitutes: 8, maxStaffPerInstitute: 0 }, now);
-    expect(lic.limits).toEqual({ institutes: 8, staffPerInstitute: 0, studentsPerInstitute: 500 });
+    const lic = effectiveLicence(
+      { ...base, maxInstitutes: 8, maxStaffPerInstitute: 0, maxMessagesPerMonth: 0 },
+      now,
+    );
+    expect(lic.limits).toEqual({
+      institutes: 8,
+      staffPerInstitute: 0,
+      studentsPerInstitute: 500,
+      messagesPerMonth: 0,
+    });
   });
 
   it("adds add-on modules and ignores unknown keys", () => {
@@ -48,6 +63,7 @@ describe("effectiveLicence", () => {
       institutes: null,
       staffPerInstitute: null,
       studentsPerInstitute: null,
+      messagesPerMonth: null,
     });
     expect(lic.modules).toEqual([]);
   });

@@ -23,6 +23,7 @@ import { CentreModule } from "./centre/centre.module";
 import { FeesModule } from "./fees/fees.module";
 import { PtmModule } from "./ptm/ptm.module";
 import { ParentsModule } from "./parents/parents.module";
+import { MessagingModule } from "./messaging/messaging.module";
 import { LicenceGuard } from "./tenancy/licence.guard";
 import { TenantContextMiddleware } from "./tenancy/tenant-context.middleware";
 import { RedisModule } from "./redis/redis.module";
@@ -110,6 +111,7 @@ import { StaffScopeGuard } from "./staff/staff-scope.guard";
     FeesModule,
     PtmModule,
     ParentsModule,
+    MessagingModule,
     RedisModule,
     StorageModule,
     MalwareScanModule,

@@ -28,3 +28,4 @@ export * from "./centre";
 export * from "./fees";
 export * from "./ptm";
 export * from "./parents";
+export * from "./messaging";

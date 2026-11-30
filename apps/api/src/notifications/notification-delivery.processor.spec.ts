@@ -254,6 +254,20 @@ describe("NotificationDeliveryProcessor", () => {
     expect(smsSend).not.toHaveBeenCalled();
   });
 
+  it("texts an Indian number in E.164, starting with who it's from (ADR-0032)", async () => {
+    smsSend.mockResolvedValue({ success: true, providerMessageId: "SM1" });
+    await prisma.user.update({ where: { id: userId }, data: { phone: "098220 41870" } });
+    try {
+      const delivery = await makeDelivery({ eventType: "proc.test.sms-ok", channel: "SMS" });
+      await processor.process(job({ deliveryId: delivery.id }, { attempts: 1, attemptsMade: 0 }));
+      const sent = smsSend.mock.calls[0]![0] as { to: string; body: string };
+      expect(sent.to).toBe("+919822041870");
+      expect(sent.body).toMatch(/Raw title\. Raw body$/);
+    } finally {
+      await prisma.user.update({ where: { id: userId }, data: { phone: null } });
+    }
+  });
+
   it("sends WEB_PUSH using the delivery's snapshotted subscription", async () => {
     webPushSend.mockResolvedValue({ success: true, providerMessageId: "201" });
     const delivery = await makeDelivery({

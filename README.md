@@ -75,7 +75,8 @@ reports look different for each.
 
 **Admin** — runs both centres. Under **Organisation** in the staff workspace: the licence and how
 much of it is used, the centres (add, close, move people and batches between them, add centre
-staff) and **Branding** (short name, colour, logo). Under **Fees**, besides everything
+staff), **Branding** (short name, colour, logo) and **Text messages** (which alerts also go to
+parents' and students' phones by SMS or WhatsApp). Under **Fees**, besides everything
 coordinators do: **Fee plans**, **Fee settings** (online payment, your own fields on fees and
 payments, reminders, the receipt's small print) and voiding a wrong or bounced receipt.
 
@@ -147,6 +148,11 @@ on the fee card). VDS is set up in **practice mode**, so no money moves: pick an
 Razorpay keys under **Fees → Fee settings**, and fees go straight to its account. **Fees → Online
 payments** shows every online payment, including two that didn't finish (Kavya's father closed the
 window; Aarav's bank declined).
+
+**Text messages:** VDS texts parents about absences, fees, meetings and leave, and texts students
+their fee reminders. Until Twilio keys are set in `.env`, each text is written to the API's log
+(look for `[stub-sms]`) instead of being sent. Meera sees the month's texts and the latest ones
+under **Organisation → Text messages**.
 
 **Parent–teacher meetings:** Pune has a PTM coming up on Saturday, with 7 families booked and 5
 not yet. Students book their parents a time under **Parent meetings** on the website. Mentors see

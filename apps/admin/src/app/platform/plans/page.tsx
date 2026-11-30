@@ -31,6 +31,7 @@ type Form = {
   institutes: string;
   staff: string;
   students: string;
+  messages: string;
   modules: LicenceModuleKey[];
   isActive: boolean;
 };
@@ -43,6 +44,7 @@ const blank: Form = {
   institutes: "1",
   staff: "5",
   students: "150",
+  messages: "",
   modules: [],
   isActive: true,
 };
@@ -55,6 +57,7 @@ const toForm = (p: PlanView): Form => ({
   institutes: fromLimit(p.limits.institutes),
   staff: fromLimit(p.limits.staffPerInstitute),
   students: fromLimit(p.limits.studentsPerInstitute),
+  messages: fromLimit(p.limits.messagesPerMonth),
   modules: p.modules,
   isActive: p.isActive,
 });
@@ -113,6 +116,7 @@ function PlansContent() {
       maxInstitutes: toLimit(form.institutes),
       maxStaffPerInstitute: toLimit(form.staff),
       maxStudentsPerInstitute: toLimit(form.students),
+      maxMessagesPerMonth: toLimit(form.messages),
       modules: form.modules,
       isActive: form.isActive,
     };
@@ -197,10 +201,11 @@ function PlansContent() {
                   {p.description}
                 </p>
               ) : null}
-              <dl className="mt-4 grid grid-cols-3 gap-3 border-y border-neutral-200 py-3 dark:border-neutral-800">
+              <dl className="mt-4 grid grid-cols-2 gap-3 border-y border-neutral-200 py-3 sm:grid-cols-4 dark:border-neutral-800">
                 <Limit label="Franchisees" value={p.limits.institutes} />
                 <Limit label="Staff each" value={p.limits.staffPerInstitute} />
                 <Limit label="Students each" value={p.limits.studentsPerInstitute} />
+                <Limit label="Texts a month" value={p.limits.messagesPerMonth} />
               </dl>
               <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Modules">
                 {LICENCE_MODULES.filter((m) => p.modules.includes(m.key)).map((m) => (
@@ -280,6 +285,13 @@ function PlansContent() {
               value={form.students}
               placeholder="Unlimited"
               onChange={set("students")}
+            />
+            <NumberField
+              id="p-messages"
+              label="Texts a month"
+              value={form.messages}
+              placeholder="Unlimited"
+              onChange={set("messages")}
             />
           </div>
           <p className="-mt-2 text-xs text-neutral-500 dark:text-neutral-400">
