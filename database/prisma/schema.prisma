@@ -3512,8 +3512,10 @@ model Client {
   /// Branding (phase 3, ADR-0026): shown in the apps and on the client's website.
   /// Short name, e.g. "VDS" (null = initials of the name).
   shortName  String? @map("short_name")
-  /// A colour preset key (BRAND_COLORS in @examora/types); null = Examora's default.
+  /// A colour preset key (BRAND_COLORS in @examora/types) or the client's own
+  /// "#rrggbb" (1.1, ADR-0037); null = Examora's default.
   brandColor String? @map("brand_color")
+  /// A web address, or the uploaded logo's (client_logos, ADR-0037).
   logoUrl    String? @map("logo_url")
   /// The client's own web address (host only, e.g. "learn.vds.in"). Requests
   /// from it are this client's, with no header needed.
@@ -3529,8 +3531,24 @@ model Client {
 
   plan       Plan?       @relation(fields: [planId], references: [id], onDelete: Restrict)
   institutes Institute[]
+  logo       ClientLogo?
 
   @@map("clients")
+}
+
+/// A client's uploaded logo (1.1, ADR-0037), served at /public/branding/logo/<clientId>.
+/// Kept apart from `clients` so reading a client never loads the image.
+model ClientLogo {
+  clientId  String   @id @map("client_id") @db.Uuid
+  /// image/png, image/jpeg or image/webp, told by the file's first bytes.
+  mimeType  String   @map("mime_type")
+  data      Bytes
+  sizeBytes Int      @map("size_bytes")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@map("client_logos")
 }
 
 /// A licence plan the Examora owner sells. Limits: null = no limit.

@@ -4,10 +4,17 @@ import { readFileSync } from "node:fs";
 // Every workspace package.json carries the same version; bump them together.
 const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 
+// One address for everyone (1.1, ADR-0038): the staff workspace lives under
+// /staff and the student site (port 3000) passes /staff/* through to it, so
+// staff, students and parents all use one web address. This app still listens
+// on its own port (3002) behind it.
+const basePath = process.env.NEXT_PUBLIC_ADMIN_BASE_PATH ?? "/staff";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  env: { NEXT_PUBLIC_EXAMORA_VERSION: version },
+  basePath,
+  env: { NEXT_PUBLIC_EXAMORA_VERSION: version, NEXT_PUBLIC_ADMIN_BASE_PATH: basePath },
   // "standalone" is required for apps/admin/Dockerfile's runner stage, which
   // copies .next/standalone (see TD-010) — but its build-trace step symlinks
   // node_modules, which fails with EPERM on a Windows host without Developer

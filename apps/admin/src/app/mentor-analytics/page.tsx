@@ -26,6 +26,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { RetryInline } from "@/components/ui/retry-inline";
 import { StatCardSkeleton } from "@/components/ui/skeleton";
 import { useMentorAnalyticsApi } from "@/lib/analytics-api";
+import { ApiError } from "@examora/auth-client";
+import Link from "next/link";
 
 function StatCard({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -47,7 +49,9 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function MentorAnalyticsContent() {
   const api = useMentorAnalyticsApi();
-  const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
+  const [status, setStatus] = React.useState<"loading" | "ready" | "error" | "not-mentor">(
+    "loading",
+  );
   const [students, setStudents] = React.useState<MentorStudentProgressEntry[]>([]);
   const [trends, setTrends] = React.useState<MentorPerformanceTrendPoint[]>([]);
   const [quiz, setQuiz] = React.useState<MentorQuizPerformanceSummary | null>(null);
@@ -74,7 +78,10 @@ function MentorAnalyticsContent() {
         setEngagement(e);
         setStatus("ready");
       })
-      .catch(() => setStatus("error"));
+      // Someone without a mentor profile (e.g. an administrator) has no mentees here.
+      .catch((err: unknown) =>
+        setStatus(err instanceof ApiError && err.status === 404 ? "not-mentor" : "error"),
+      );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -95,7 +102,21 @@ function MentorAnalyticsContent() {
         subtitle="Progress, performance, and engagement across your assigned students."
       />
 
-      {status === "error" ? (
+      {status === "not-mentor" ? (
+        <Card>
+          <p className="text-sm text-neutral-600 dark:text-neutral-400">
+            This page shows a mentor&rsquo;s own students, and you don&rsquo;t have a mentor
+            profile. To compare mentors, open{" "}
+            <Link
+              href="/mentors/performance"
+              className="font-medium text-primary-600 hover:underline dark:text-primary-400"
+            >
+              Mentor performance
+            </Link>
+            .
+          </p>
+        </Card>
+      ) : status === "error" ? (
         <Card>
           <RetryInline message="Couldn't load mentor analytics" onRetry={load} />
         </Card>

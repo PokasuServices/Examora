@@ -3,7 +3,7 @@
 import * as React from "react";
 import { CheckCircle2 } from "lucide-react";
 import { ApiError, brandInitials, useAuth } from "@examora/auth-client";
-import type { BrandColorKey, OrganisationView } from "@examora/types";
+import type { BrandColor, OrganisationView } from "@examora/types";
 import { Button, FieldError } from "@examora/ui";
 import { RequirePermission } from "@/components/require-permission";
 import { Card } from "@/components/ui/card";
@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { RetryInline } from "@/components/ui/retry-inline";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SectionTitle, TextField } from "@/components/platform/platform-ui";
-import { BrandColorPicker, BrandPreview } from "@/components/platform/branding-ui";
+import { BrandColorPicker, BrandPreview, LogoField } from "@/components/platform/branding-ui";
 import { applyBrandColor } from "@/lib/brand-theme";
 import { runsOrganisation, useOrganisationApi } from "@/lib/organisation-api";
 
@@ -22,7 +22,7 @@ function BrandingContent() {
   const [status, setStatus] = React.useState<"loading" | "ready" | "error">("loading");
   const [form, setForm] = React.useState({
     shortName: "",
-    brandColor: null as BrandColorKey | null,
+    brandColor: null as BrandColor | null,
     logoUrl: "",
   });
   const [saving, setSaving] = React.useState(false);
@@ -79,6 +79,13 @@ function BrandingContent() {
     }
   }
 
+  /** The logo saves on its own; keep the form and the menu in step. */
+  async function logoChanged(next: OrganisationView) {
+    setOrg(next);
+    setForm((f) => ({ ...f, logoUrl: next.branding.logoUrl ?? "" }));
+    await refetchUser();
+  }
+
   if (!headOffice) {
     return (
       <main>
@@ -122,13 +129,10 @@ function BrandingContent() {
                 value={form.brandColor}
                 onChange={(brandColor) => setForm((f) => ({ ...f, brandColor }))}
               />
-              <TextField
-                id="b-logo"
-                label="Logo (optional)"
-                value={form.logoUrl}
-                placeholder="https://…/logo.png"
-                onChange={(logoUrl) => setForm((f) => ({ ...f, logoUrl }))}
-                hint="A square image works best. Without one, the short name is shown."
+              <LogoField
+                logoUrl={form.logoUrl || null}
+                onUpload={async (data) => logoChanged(await api.uploadLogo(data))}
+                onRemove={async () => logoChanged(await api.removeLogo())}
               />
             </div>
             <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
@@ -148,6 +152,7 @@ function BrandingContent() {
               name={org.branding.name}
               shortName={form.shortName}
               logoUrl={form.logoUrl}
+              brandColor={form.brandColor}
             />
             <p className="text-xs text-neutral-500 dark:text-neutral-400">
               Students and staff see the change the next time a page loads. &ldquo;Powered by

@@ -15,7 +15,7 @@
  * this must never be hardcoded to "http://localhost:...". Defaults to the
  * local dev admin server when unset.
  */
-export const ADMIN_ORIGIN = process.env.NEXT_PUBLIC_ADMIN_ORIGIN ?? "http://localhost:3002";
+export const ADMIN_ORIGIN = process.env.NEXT_PUBLIC_ADMIN_ORIGIN ?? "http://localhost:3000/staff";
 
 export const ADMIN_LINKS = {
   assignments: `${ADMIN_ORIGIN}/assignments`,

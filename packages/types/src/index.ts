@@ -31,3 +31,5 @@ export * from "./parents";
 export * from "./messaging";
 export * from "./family";
 export * from "./home";
+export * from "./brand-palettes";
+export * from "./brand-color-scale";

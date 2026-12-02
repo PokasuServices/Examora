@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { ApiError } from "@examora/auth-client";
 import { Button, Input } from "@examora/ui";
 import type { CmsAssetDto, CmsBannerDto, CmsContentVersionDto } from "@examora/types";
@@ -144,12 +145,12 @@ function CmsBannersContent() {
             </select>
             <p className="text-xs text-neutral-400 dark:text-neutral-500">
               Upload images in the{" "}
-              <a
+              <Link
                 href="/cms/media"
                 className="text-primary-600 dark:text-primary-400 hover:underline"
               >
                 Media Library
-              </a>{" "}
+              </Link>{" "}
               first.
             </p>
             <Button type="submit" variant="primary">

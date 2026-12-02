@@ -1,3 +1,5 @@
+import type { BrandColor } from "./brand-color-scale";
+
 /**
  * Licensing (phase 2, ADR-0025): plans, what a client may use, and how much.
  *
@@ -182,7 +184,7 @@ export interface ClientDetailsInput {
   contactPhone?: string | null;
   notes?: string | null;
   shortName?: string | null;
-  brandColor?: BrandColorKey | null;
+  brandColor?: BrandColor | null;
   logoUrl?: string | null;
   domain?: string | null;
 }
@@ -248,14 +250,15 @@ export interface ClientBranding {
   name: string;
   /** Short name, e.g. "VDS"; null = initials of the name. */
   shortName: string | null;
-  brandColor: BrandColorKey | null;
+  /** A preset key, or the client's own "#rrggbb" (1.1); null = Examora's indigo. */
+  brandColor: BrandColor | null;
   logoUrl: string | null;
 }
 
 export interface BrandingInput {
   name?: string;
   shortName?: string | null;
-  brandColor?: BrandColorKey | null;
+  brandColor?: BrandColor | null;
   logoUrl?: string | null;
 }
 

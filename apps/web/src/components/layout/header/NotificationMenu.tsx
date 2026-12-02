@@ -54,7 +54,10 @@ export function NotificationMenu() {
   const close = React.useCallback(() => setOpen(false), []);
   useClickOutside(rootRef, close, open);
 
+  const signedIn = !!user;
   React.useEffect(() => {
+    // Wait for the session: asking before it is restored only earns a 401.
+    if (!signedIn) return;
     // Students: first create any pending alerts (deadlines, reviews, replies…), then count.
     const sync = isStudent && syncDue() ? dashboards.syncAlerts().catch(() => null) : null;
     void Promise.resolve(sync)
@@ -62,7 +65,7 @@ export function NotificationMenu() {
       .then((res) => setUnread(res.unread))
       .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isStudent]);
+  }, [isStudent, signedIn]);
 
   function toggle() {
     const next = !open;

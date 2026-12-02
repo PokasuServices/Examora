@@ -40,7 +40,9 @@ RUN touch .env
 #   docker build -f apps/admin/Dockerfile \
 #     --build-arg NEXT_PUBLIC_ADMIN_API_URL=https://api.example.com/api/v1 \
 #     --build-arg NEXT_PUBLIC_API_ORIGIN=https://api.example.com \
-#     --build-arg NEXT_PUBLIC_WEB_ORIGIN=https://app.example.com .
+#     --build-arg NEXT_PUBLIC_WEB_ORIGIN=https://learn.example.com .
+# The app is served under /staff (basePath, ADR-0038); the web app passes
+# /staff/* on to this container, so people only ever see the web address.
 # All three are browser-exposed by design (public API base URLs) — never
 # pass a secret through a NEXT_PUBLIC_* build arg. Unset args default to the
 # local dev values so `docker build` with no --build-arg still produces a

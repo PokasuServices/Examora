@@ -1,14 +1,15 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useAuth } from "@examora/auth-client";
 import {
   ChevronDown,
   CircleHelp,
+  Gauge,
   LogOut,
   Settings,
   ShieldCheck,
-  User as UserIcon,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@examora/ui";
@@ -18,16 +19,16 @@ import { usesMentorDesk } from "@/lib/staff-home";
 
 type MenuLink = { href: string; icon: LucideIcon; text: string; external?: boolean };
 
-// Admins: profile and account settings live in apps/web, opened in a new tab.
+// Everyone's own account is in this workspace (ADR-0038); only Support is on the site.
 const ADMIN_ITEMS: MenuLink[] = [
-  { href: `${WEB_ORIGIN}/profile`, icon: UserIcon, text: "My profile", external: true },
-  { href: `${WEB_ORIGIN}/profile`, icon: Settings, text: "Account settings", external: true },
+  { href: "/account", icon: Settings, text: "My account" },
   { href: `${WEB_ORIGIN}/faq`, icon: CircleHelp, text: "Support", external: true },
 ];
 
-// Mentors work only in this workspace: their profile and requests are here.
+// Mentors also have their workload and their requests.
 const MENTOR_ITEMS: MenuLink[] = [
-  { href: "/profile", icon: UserIcon, text: "My profile" },
+  { href: "/profile", icon: Gauge, text: "My workload" },
+  { href: "/account", icon: Settings, text: "My account" },
   { href: "/approvals", icon: ShieldCheck, text: "My requests" },
   { href: `${WEB_ORIGIN}/faq`, icon: CircleHelp, text: "Support", external: true },
 ];
@@ -97,9 +98,11 @@ export function UserMenu() {
           <ul className="flex flex-col gap-1 border-b border-neutral-200 pb-3 pt-4 dark:border-neutral-800">
             {items.map((item) => {
               const Icon = item.icon;
+              // In-app pages go through next/link so they get the /staff prefix.
+              const Anchor = item.external ? "a" : Link;
               return (
                 <li key={item.text}>
-                  <a
+                  <Anchor
                     href={item.href}
                     target={item.external ? "_blank" : undefined}
                     rel={item.external ? "noreferrer" : undefined}
@@ -114,7 +117,7 @@ export function UserMenu() {
                       className="text-neutral-500 dark:text-neutral-400 group-hover:text-neutral-700 dark:group-hover:text-neutral-300"
                     />
                     {item.text}
-                  </a>
+                  </Anchor>
                 </li>
               );
             })}

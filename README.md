@@ -16,8 +16,17 @@ entrance exams. Governed by [`documents/00_Master_Development_Guide_Examora_Plat
 > waiting, across the modules on the institute's licence. Each card links to where it's dealt with.
 > Below them are small charts and today's classes. Red means overdue, amber waiting on you, blue
 > coming up, green all clear. The items come from `GET /me/attention`; the pieces are in
-> `@examora/ui`. See [ADR-0036](docs/adr/0036-home-dashboards.md). Next for 1.1: theme settings
-> (own colour, logo upload) and a responsive pass over every page.
+> `@examora/ui`. See [ADR-0036](docs/adr/0036-home-dashboards.md).
+>
+> Second piece: **theme settings**. On Organisation → Branding, an institute picks one of ten
+> colours or its own (`#rrggbb`). Examora works out eleven shades from it and keeps white button
+> text readable (4.5:1 or more). The institute can also upload its logo (PNG, JPG or WebP, up to
+> 512 KB). See [ADR-0037](docs/adr/0037-own-brand-colour-and-logo-upload.md). Next for 1.1: a
+> responsive pass over every page.
+>
+> Third piece: **one address for everyone**. Staff pages moved to http://localhost:3000/staff, with
+> one sign-in for the whole site and a **My account** page for staff (details, password, devices).
+> See [ADR-0038](docs/adr/0038-one-address-for-everyone.md).
 
 ## Quick Start — run Examora on your computer
 
@@ -62,20 +71,23 @@ To **stop** the apps, press `Ctrl + C` in the terminal. To also stop the databas
 
 ### 4. Open in your browser
 
-| What                      | Link                           | Who it's for                                                        |
-| ------------------------- | ------------------------------ | ------------------------------------------------------------------- |
-| **Website + Student app** | http://localhost:3000          | The public website; its **Log in** page is the sign-in for everyone |
-| **Staff workspace**       | http://localhost:3002          | Admins, coordinators and mentors work here                          |
-| API (for developers)      | http://localhost:3001/api/docs | Backend API documentation                                           |
+| What                   | Link                           | Who it's for                                                      |
+| ---------------------- | ------------------------------ | ----------------------------------------------------------------- |
+| **Examora (everyone)** | http://localhost:3000          | The website, students and parents; its **Log in** page is for all |
+| **Staff workspace**    | http://localhost:3000/staff    | Admins, coordinators, mentors and the Examora team (same address) |
+| API (for developers)   | http://localhost:3001/api/docs | Backend API documentation; health at http://localhost:3001/health |
 
 The first time you open a page it can take a few seconds to load (the app is preparing it). After
 that it's fast.
 
-**How signing in works:** open http://localhost:3000, click **Log in**, choose who you are
-(**Student**, **Mentor**, **Coordinator** or **Admin**) and sign in. Students stay on the website;
-everyone else is taken to the staff workspace on port 3002 (staff can also sign in there directly).
-The two sites keep separate sign-ins, so you can be a student in one and a mentor in the other in
-the same browser.
+**How signing in works (one address since 1.1):** open http://localhost:3000, click **Log in**,
+choose who you are (**Student**, **Parent**, **Mentor**, **Coordinator** or **Admin**) and sign in.
+Students and parents stay on the website; staff are taken to the staff workspace at
+http://localhost:3000/staff. It's one sign-in for the whole site, so a staff member's **My account**,
+the admin screens on the website and the workspace all open without signing in again. To be two
+people at once, use a second browser or a private window. The workspace app itself still runs on
+port 3002 behind the site (http://localhost:3002/staff works too); see
+[ADR-0038](docs/adr/0038-one-address-for-everyone.md).
 
 ### 5. Login details
 
@@ -199,7 +211,7 @@ child's mentors and the centre's coordinators answer under **Family messages** i
 workspace; the parent is told, by text too. Try it as Ananya Iyer: Kavya's father wrote back about her
 tests, and Arjun's mother is waiting for an answer.
 
-**Examora team (platform owner)** — `owner@examora.test`, signs in at http://localhost:3002/login.
+**Examora team (platform owner)** — `owner@examora.test`, signs in at http://localhost:3000/staff/login.
 Manages clients, plans, licences, branding and each client's own web address.
 
 **Each client has its own website.** http://localhost:3000 shows the default client (VDS, in
@@ -463,7 +475,7 @@ UPDATE user_roles SET role_id = (SELECT id FROM roles WHERE name = 'ADMINISTRATO
 WHERE user_id = (SELECT id FROM users WHERE email = 'you@example.com');
 ```
 
-Then re-login to pick up the new role, and visit the admin app at http://localhost:3002.
+Then re-login to pick up the new role, and visit the staff workspace at http://localhost:3000/staff.
 
 ## Repository Structure
 
@@ -527,7 +539,7 @@ pnpm install
 cp .env.example .env          # fill in local values; the defaults already match docker-compose
 docker compose up -d          # starts Postgres, Redis, MinIO (add `clamav` too for real malware scanning — optional, see TD-027)
 pnpm db:migrate                # applies Prisma migrations
-pnpm dev                       # runs api (3001), web (3000), admin (3002) in parallel
+pnpm dev                       # runs api (3001), web (3000), admin (3002, served at 3000/staff)
 ```
 
 ### Mode B — Native/local infra (no Docker)
@@ -553,8 +565,9 @@ above.
 
 - API: http://localhost:3001/api/v1, Swagger at http://localhost:3001/api/docs, health at
   http://localhost:3001/health
-- Web: http://localhost:3000
-- Admin: http://localhost:3002
+- Web (everyone): http://localhost:3000
+- Staff workspace: http://localhost:3000/staff (the admin app on port 3002, passed through by the
+  web app; set `ADMIN_INTERNAL_URL` if it runs elsewhere)
 - MinIO console (Docker mode only): http://localhost:9001
 
 ### Lightweight dev workflow (recommended if you're only touching one app)

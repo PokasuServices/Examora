@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+} from "@nestjs/common";
 import { Type } from "class-transformer";
 import {
   ArrayUnique,
@@ -19,16 +29,12 @@ import {
   ValidateIf,
   ValidateNested,
 } from "class-validator";
-import {
-  BRAND_COLOR_KEYS,
-  LICENCE_MODULE_KEYS,
-  type BrandColorKey,
-  type LicenceModuleKey,
-} from "@examora/types";
+import { LICENCE_MODULE_KEYS, type BrandColor, type LicenceModuleKey } from "@examora/types";
 import type { RequestUser } from "../auth/types/request-user";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { RequirePermissions } from "../common/decorators/require-permissions.decorator";
 import { Roles } from "../common/decorators/roles.decorator";
+import { LogoDto } from "./organisation.controller";
 // NOTE: PlatformService is constructor-injected — must stay a VALUE import, see TD-011.
 import { PlatformService } from "./platform.service";
 
@@ -100,8 +106,10 @@ class ClientDetailsDto {
   @IsOptional() @IsString() @MaxLength(8) shortName?: string | null;
   @IsOptional()
   @ValidateIf((_o, v) => v !== null)
-  @IsIn(BRAND_COLOR_KEYS)
-  brandColor?: BrandColorKey | null;
+  @IsString()
+  @MaxLength(7)
+  // A preset key or "#rrggbb"; checked in brandingData (ADR-0037).
+  brandColor?: BrandColor | null;
   @IsOptional() @ValidateIf((_o, v) => !!v) @IsString() @MaxLength(500) logoUrl?: string | null;
   @IsOptional() @ValidateIf((_o, v) => !!v) @IsString() @MaxLength(253) domain?: string | null;
 }
@@ -186,6 +194,20 @@ export class PlatformController {
     @Body() dto: ClientDetailsDto,
   ) {
     return this.platform.updateClient(user.id, id, dto);
+  }
+
+  @Put("clients/:id/logo")
+  uploadLogo(
+    @CurrentUser() user: RequestUser,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: LogoDto,
+  ) {
+    return this.platform.uploadLogo(user.id, id, dto);
+  }
+
+  @Delete("clients/:id/logo")
+  removeLogo(@CurrentUser() user: RequestUser, @Param("id", ParseUUIDPipe) id: string) {
+    return this.platform.removeLogo(user.id, id);
   }
 
   @Put("clients/:id/licence")

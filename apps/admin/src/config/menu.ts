@@ -450,7 +450,13 @@ export const MENU_GROUPS: MenuGroup[] = [
           { name: "Mentor assignments", path: "/mentors/assignments", permission: "mentor:manage" },
           { name: "Workload", path: "/mentors/dashboard", permission: "mentor:manage" },
           { name: "Mentor performance", path: "/mentors/performance", permission: "mentor:manage" },
-          { name: "Mentor analytics", path: "/mentor-analytics", permission: "analytics:mentor" },
+          // A mentor's view of their own students: people who manage mentors use Mentor performance.
+          {
+            name: "Mentor analytics",
+            path: "/mentor-analytics",
+            permission: "analytics:mentor",
+            hideWith: "mentor:manage",
+          },
         ],
       },
       {

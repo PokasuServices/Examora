@@ -3,6 +3,7 @@ import { runAsSystem, runWithTenant } from "@examora/tenancy";
 import type { RoleName } from "@examora/types";
 import type { AuditService } from "../audit/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { BrandLogoService } from "./brand-logo.service";
 import { LicenceService } from "./licence.service";
 import { OrganisationService } from "./organisation.service";
 import { TenancyService } from "./tenancy.service";
@@ -11,7 +12,8 @@ describe("organisation: centres, people and batches (integration)", () => {
   const prisma = new PrismaService();
   const licences = new LicenceService(prisma);
   const audit = { record: async () => undefined } as unknown as AuditService;
-  const org = new OrganisationService(prisma, licences, new TenancyService(prisma), audit);
+  const logos = new BrandLogoService(prisma);
+  const org = new OrganisationService(prisma, licences, new TenancyService(prisma), audit, logos);
   const tag = `org-spec-${Date.now()}`;
   const clientId = randomUUID();
   const planId = randomUUID();
@@ -152,5 +154,57 @@ describe("organisation: centres, people and batches (integration)", () => {
     expect(batch?.instituteId).toBe(nashik);
     expect(batch?.mentors).toHaveLength(0);
     expect(batch?.members.map((m) => m.user.instituteId)).toEqual([nashik]);
+  });
+  it("keeps the institute's own colour as #rrggbb and refuses anything else", async () => {
+    const own = await asHeadOffice(() =>
+      org.updateBranding(ids.headAdmin!, { brandColor: "#1F6FEB" as never }),
+    );
+    expect(own.branding.brandColor).toBe("#1f6feb");
+    await expect(
+      asHeadOffice(() => org.updateBranding(ids.headAdmin!, { brandColor: "#12345" as never })),
+    ).rejects.toThrow(/brand colours/);
+    await expect(
+      asHeadOffice(() => org.updateBranding(ids.headAdmin!, { brandColor: "tomato" as never })),
+    ).rejects.toThrow(/brand colours/);
+    const preset = await asHeadOffice(() =>
+      org.updateBranding(ids.headAdmin!, { brandColor: "teal" }),
+    );
+    expect(preset.branding.brandColor).toBe("teal");
+  });
+
+  it("uploads a logo, serves it, and removes it", async () => {
+    // A 1×1 PNG.
+    const png =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    const up = await asHeadOffice(() => org.uploadLogo(ids.headAdmin!, { data: png }));
+    expect(up.branding.logoUrl).toMatch(
+      new RegExp(`/public/branding/logo/${clientId}\\?v=[0-9a-z]+$`),
+    );
+    expect((await logos.get(clientId)).mimeType).toBe("image/png");
+
+    // Saving the form with the same address keeps the image.
+    await asHeadOffice(() => org.updateBranding(ids.headAdmin!, { logoUrl: up.branding.logoUrl }));
+    expect((await logos.get(clientId)).data.length).toBeGreaterThan(0);
+
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script/></svg>').toString(
+      "base64",
+    );
+    await expect(asHeadOffice(() => org.uploadLogo(ids.headAdmin!, { data: svg }))).rejects.toThrow(
+      /PNG, JPG or WebP/,
+    );
+    const big = Buffer.concat([
+      Buffer.from("89504e470d0a1a0a", "hex"),
+      Buffer.alloc(600 * 1024),
+    ]).toString("base64");
+    await expect(asHeadOffice(() => org.uploadLogo(ids.headAdmin!, { data: big }))).rejects.toThrow(
+      /512 KB/,
+    );
+    await expect(
+      asCentre(pune, () => org.uploadLogo(ids.headAdmin!, { data: png })),
+    ).rejects.toThrow();
+
+    const gone = await asHeadOffice(() => org.removeLogo(ids.headAdmin!));
+    expect(gone.branding.logoUrl).toBeNull();
+    await expect(logos.get(clientId)).rejects.toThrow(/No logo/);
   });
 });

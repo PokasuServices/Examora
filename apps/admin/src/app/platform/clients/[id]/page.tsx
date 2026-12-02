@@ -25,7 +25,7 @@ import {
   toCode,
   toLimit,
 } from "@/components/platform/platform-ui";
-import { BrandColorPicker, BrandPreview } from "@/components/platform/branding-ui";
+import { BrandColorPicker, BrandPreview, LogoField } from "@/components/platform/branding-ui";
 import {
   dayEnd,
   dayStart,
@@ -663,7 +663,15 @@ function BrandingCard({
   const [error, setError] = React.useState<string | null>(null);
   const [saving, setSaving] = React.useState(false);
   const [saved, flash] = useSaved();
-  React.useEffect(() => setF(init()), [init]);
+  // Reset only for another client: a logo upload must not undo an unsaved colour.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  React.useEffect(() => setF(init()), [client.id]);
+
+  /** The logo saves on its own request. */
+  function logoChanged(next: ClientDetailView) {
+    onChange(next);
+    setF((prev) => ({ ...prev, logoUrl: next.branding.logoUrl ?? "" }));
+  }
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
@@ -695,22 +703,18 @@ function BrandingCard({
       />
       <form onSubmit={save} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="flex flex-col gap-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <TextField
-              id="br-short"
-              label="Short name"
-              value={f.shortName}
-              onChange={(shortName) => setF({ ...f, shortName })}
-              hint="Up to 4 letters; empty = initials."
-            />
-            <TextField
-              id="br-logo"
-              label="Logo URL"
-              value={f.logoUrl}
-              placeholder="https://…/logo.png"
-              onChange={(logoUrl) => setF({ ...f, logoUrl })}
-            />
-          </div>
+          <TextField
+            id="br-short"
+            label="Short name"
+            value={f.shortName}
+            onChange={(shortName) => setF({ ...f, shortName })}
+            hint="Up to 4 letters; empty = initials."
+          />
+          <LogoField
+            logoUrl={f.logoUrl || null}
+            onUpload={async (data) => logoChanged(await api.uploadLogo(client.id, data))}
+            onRemove={async () => logoChanged(await api.removeLogo(client.id))}
+          />
           <BrandColorPicker
             value={f.brandColor}
             onChange={(brandColor) => setF({ ...f, brandColor })}
@@ -736,7 +740,12 @@ function BrandingCard({
             </Button>
           </div>
         </div>
-        <BrandPreview name={client.name} shortName={f.shortName} logoUrl={f.logoUrl} />
+        <BrandPreview
+          name={client.name}
+          shortName={f.shortName}
+          logoUrl={f.logoUrl}
+          brandColor={f.brandColor}
+        />
       </form>
     </Card>
   );

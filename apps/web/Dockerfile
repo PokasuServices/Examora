@@ -40,19 +40,24 @@ RUN touch .env
 #   docker build -f apps/web/Dockerfile \
 #     --build-arg NEXT_PUBLIC_API_URL=https://api.example.com/api/v1 \
 #     --build-arg NEXT_PUBLIC_API_ORIGIN=https://api.example.com \
-#     --build-arg NEXT_PUBLIC_ADMIN_ORIGIN=https://admin.example.com \
+#     --build-arg NEXT_PUBLIC_ADMIN_ORIGIN=https://learn.example.com/staff \
+#     --build-arg ADMIN_INTERNAL_URL=http://admin:3002 \
 #     --build-arg NEXT_PUBLIC_VAPID_PUBLIC_KEY=... .
 # All four are browser-exposed by design (public API base URLs and a VAPID
 # *public* key) — never pass a secret through a NEXT_PUBLIC_* build arg.
 # Unset args default to the local dev values so `docker build` with no
 # --build-arg still produces a working local-network image.
+# ADMIN_INTERNAL_URL is server-to-server, not browser-exposed: this site passes
+# /staff/* on to the admin app there (ADR-0038). Rewrites are fixed at build.
 ARG NEXT_PUBLIC_API_URL=http://localhost:3001/api/v1
 ARG NEXT_PUBLIC_API_ORIGIN=http://localhost:3001
-ARG NEXT_PUBLIC_ADMIN_ORIGIN=http://localhost:3002
+ARG NEXT_PUBLIC_ADMIN_ORIGIN=http://localhost:3000/staff
+ARG ADMIN_INTERNAL_URL=http://localhost:3002
 ARG NEXT_PUBLIC_VAPID_PUBLIC_KEY=
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_ORIGIN=$NEXT_PUBLIC_API_ORIGIN
 ENV NEXT_PUBLIC_ADMIN_ORIGIN=$NEXT_PUBLIC_ADMIN_ORIGIN
+ENV ADMIN_INTERNAL_URL=$ADMIN_INTERNAL_URL
 ENV NEXT_PUBLIC_VAPID_PUBLIC_KEY=$NEXT_PUBLIC_VAPID_PUBLIC_KEY
 
 RUN pnpm turbo run build --filter=@examora/web...

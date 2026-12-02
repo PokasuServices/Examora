@@ -1,6 +1,6 @@
 /**
- * Brand colour palettes (ADR-0026), generated from Tailwind's own colours:
- * "R G B" per shade, set as --brand-<shade> on <html> (see brand-theme.ts).
+ * Brand colour palettes (ADR-0026), taken from Tailwind's own colours:
+ * "R G B" per shade, set as --brand-<shade> on <html> (see brandScale in brand-color-scale.ts).
  */
 export const BRAND_PALETTES: Record<string, Record<string, string>> = {
   indigo: {

@@ -41,14 +41,6 @@ import type { RequestMeta } from "./auth.service";
 import type { RequestUser } from "./types/request-user";
 import { SkipLicence } from "../common/decorators/licensed-module.decorator";
 
-type ExamoraApp = "web" | "admin";
-
-/** Which Examora app sent the request (X-Examora-App), if any. */
-function appOf(req: Request): ExamoraApp | null {
-  const app = req.headers["x-examora-app"];
-  return app === "web" || app === "admin" ? app : null;
-}
-
 @ApiTags("auth")
 @SkipLicence()
 @Controller("auth")
@@ -113,7 +105,7 @@ export class AuthController {
     if (refreshToken) {
       await this.authService.logout(refreshToken, this.requestMeta(req));
     }
-    res.clearCookie(this.cookieName(req), { path: "/" });
+    res.clearCookie(this.cookieName(), { path: "/" });
   }
 
   @Get("me")
@@ -254,7 +246,7 @@ export class AuthController {
     );
 
     // Google sign-in is offered on the student site, where this redirect lands.
-    this.setRefreshCookie(req, res, result.refreshToken, "web");
+    this.setRefreshCookie(req, res, result.refreshToken);
 
     const { webOrigin } = this.configService.getOrThrow<AppConfig>("app");
     const redirectUrl = new URL("/auth/callback", webOrigin);
@@ -267,28 +259,23 @@ export class AuthController {
   // ---------------------------------------------------------------------
 
   /**
-   * The session cookie is per app: browsers share cookies across ports on
-   * one host, so without this a staff sign-in on the admin app would also
-   * become the session of the student site (and the other way round). The
-   * apps say who they are in X-Examora-App; other callers get the plain name.
+   * One session cookie for both apps (1.1, ADR-0038). The staff workspace is
+   * served under /staff on the student site's address, so a person signs in
+   * once and moves between the two (their profile, the admin pages on the
+   * site) without a second sign-in. Before 1.1 each app had its own cookie,
+   * because the two ran on separate ports.
    */
-  private cookieName(req: Request, app = appOf(req)): string {
-    const base = this.configService.getOrThrow<AppConfig>("app").auth.refreshCookieName;
-    return app ? `${base}_${app}` : base;
+  private cookieName(): string {
+    return this.configService.getOrThrow<AppConfig>("app").auth.refreshCookieName;
   }
 
   private readRefreshCookie(req: Request): string | undefined {
-    return req.cookies?.[this.cookieName(req)] as string | undefined;
+    return req.cookies?.[this.cookieName()] as string | undefined;
   }
 
-  private setRefreshCookie(
-    req: Request,
-    res: Response,
-    refreshToken: string,
-    app?: ExamoraApp,
-  ): void {
+  private setRefreshCookie(_req: Request, res: Response, refreshToken: string): void {
     const { nodeEnv, auth } = this.configService.getOrThrow<AppConfig>("app");
-    res.cookie(this.cookieName(req, app ?? appOf(req)), refreshToken, {
+    res.cookie(this.cookieName(), refreshToken, {
       httpOnly: true,
       secure: nodeEnv === "production",
       sameSite: "strict",

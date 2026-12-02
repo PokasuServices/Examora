@@ -2,14 +2,9 @@ import { Injectable, NotFoundException, Optional } from "@nestjs/common";
 // NOTE: ConfigService is constructor-injected — must stay a VALUE import, see TD-011.
 import { ConfigService } from "@nestjs/config";
 import type { TenantContext } from "@examora/tenancy";
-import {
-  BRAND_COLOR_KEYS,
-  LICENCE_MODULE_KEYS,
-  type BrandColorKey,
-  type ClientBranding,
-} from "@examora/types";
+import { LICENCE_MODULE_KEYS, isBrandColor, type ClientBranding } from "@examora/types";
 
-/** Stored branding columns → what the apps get (unknown colour keys are dropped). */
+/** Stored branding columns → what the apps get (unknown colours are dropped). */
 export function toBranding(c: {
   slug: string;
   name: string;
@@ -21,9 +16,7 @@ export function toBranding(c: {
     slug: c.slug,
     name: c.name,
     shortName: c.shortName,
-    brandColor: BRAND_COLOR_KEYS.includes(c.brandColor as BrandColorKey)
-      ? (c.brandColor as BrandColorKey)
-      : null,
+    brandColor: isBrandColor(c.brandColor) ? c.brandColor : null,
     logoUrl: c.logoUrl,
   };
 }

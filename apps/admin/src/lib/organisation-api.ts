@@ -28,6 +28,13 @@ export function useOrganisationApi() {
       ),
     updateBranding: (body: BrandingInput) =>
       request<OrganisationView>("/admin/organisation/branding", { method: "PATCH", body }),
+    uploadLogo: (data: string) =>
+      request<OrganisationView>("/admin/organisation/branding/logo", {
+        method: "PUT",
+        body: { data },
+      }),
+    removeLogo: () =>
+      request<OrganisationView>("/admin/organisation/branding/logo", { method: "DELETE" }),
     addCentre: (body: InstituteInput) =>
       request<OrganisationView>("/admin/organisation/centres", { method: "POST", body }),
     updateCentre: (id: string, body: Partial<InstituteInput>) =>

@@ -4,6 +4,33 @@ import * as React from "react";
 import type { AuthenticatedUser } from "@examora/types";
 import { ApiError, apiRequest, type ApiRequestOptions, type ExamoraApp } from "./api-client";
 
+/**
+ * The page-load session restore, shared while it is in flight. React runs
+ * effects twice in development (Strict Mode): two /auth/refresh calls with the
+ * same cookie would race, the second would find its token already rotated and
+ * fail, and the page would show you signed out. Sharing one request makes both
+ * runs get the same answer.
+ */
+const bootstrapRefresh = new Map<string, Promise<{ accessToken: string }>>();
+
+function refreshOnce(baseUrl: string, app?: ExamoraApp): Promise<{ accessToken: string }> {
+  let pending = bootstrapRefresh.get(baseUrl);
+  if (!pending) {
+    pending = apiRequest<{ accessToken: string }>("/auth/refresh", {
+      baseUrl,
+      app,
+      method: "POST",
+    });
+    bootstrapRefresh.set(baseUrl, pending);
+    const forget = () => {
+      // Keep it a moment so the second Strict Mode run still finds it.
+      setTimeout(() => bootstrapRefresh.delete(baseUrl), 1000);
+    };
+    pending.then(forget, forget);
+  }
+  return pending;
+}
+
 export interface RegisterPayload {
   email: string;
   password: string;
@@ -72,9 +99,8 @@ export function AuthProvider({
 }: {
   baseUrl: string;
   /**
-   * Which app this is. Browsers share cookies across ports on one host, so
-   * the API keeps a separate session cookie per app: signing in to the staff
-   * workspace doesn't sign you in to the student site, and vice versa.
+   * Which app this is (sent as X-Examora-App). Since 1.1 both apps share one
+   * session (ADR-0038): the staff workspace is /staff on the site's address.
    */
   app?: ExamoraApp;
   children: React.ReactNode;
@@ -102,11 +128,7 @@ export function AuthProvider({
 
     async function bootstrap(): Promise<void> {
       try {
-        const result = await apiRequest<{ accessToken: string }>("/auth/refresh", {
-          baseUrl,
-          app,
-          method: "POST",
-        });
+        const result = await refreshOnce(baseUrl, app);
         if (cancelled) return;
         setAccessToken(result.accessToken);
         await fetchMe(result.accessToken);
@@ -187,11 +209,9 @@ export function AuthProvider({
 
   const refreshAccessToken = React.useCallback((): Promise<string | null> => {
     if (!refreshingRef.current) {
-      refreshingRef.current = apiRequest<{ accessToken: string }>("/auth/refresh", {
-        baseUrl,
-        app,
-        method: "POST",
-      })
+      // Shares the page-load refresh too: a request that went out before the
+      // session was restored must not rotate the cookie a second time.
+      refreshingRef.current = refreshOnce(baseUrl, app)
         .then((result) => {
           tokenRef.current = result.accessToken;
           setAccessToken(result.accessToken);

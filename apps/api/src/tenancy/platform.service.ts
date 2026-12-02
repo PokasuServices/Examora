@@ -23,6 +23,7 @@ import {
 // NOTE: injected services must stay VALUE imports, see TD-011.
 import { AuditService } from "../audit/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { BrandLogoService, type LogoUpload } from "./brand-logo.service";
 import { effectiveLicence, STAFF_ROLES } from "./licence";
 import { LicenceService } from "./licence.service";
 import { brandingData } from "./organisation.service";
@@ -59,6 +60,7 @@ export class PlatformService {
     private readonly licences: LicenceService,
     private readonly audit: AuditService,
     private readonly tenancy: TenancyService,
+    private readonly logos: BrandLogoService,
   ) {}
 
   // ------------------------------------------------------------------ plans
@@ -294,8 +296,26 @@ export class PlatformService {
         ...(domain !== undefined ? { domain } : {}),
       },
     });
+    await this.logos.dropIfReplaced(id, brandingData(input).logoUrl);
     this.tenancy.forget();
     await this.record(actorId, "platform.client_updated", "Client", id, input);
+    return this.client(id);
+  }
+
+  /** Uploads a client's logo for them (ADR-0037). */
+  async uploadLogo(actorId: string, id: string, input: LogoUpload): Promise<ClientDetailView> {
+    await this.mustExist(id);
+    const logoUrl = await this.logos.save(id, input);
+    this.tenancy.forget();
+    await this.record(actorId, "platform.client_logo_uploaded", "Client", id, { logoUrl });
+    return this.client(id);
+  }
+
+  async removeLogo(actorId: string, id: string): Promise<ClientDetailView> {
+    await this.mustExist(id);
+    await this.logos.remove(id);
+    this.tenancy.forget();
+    await this.record(actorId, "platform.client_logo_removed", "Client", id, {});
     return this.client(id);
   }
 

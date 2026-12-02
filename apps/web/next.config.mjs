@@ -24,6 +24,20 @@ const nextConfig = {
     maxInactiveAge: 60 * 60 * 1000,
     pagesBufferLength: 200,
   },
+  // One address for everyone (1.1, ADR-0038): /staff/* is the staff workspace
+  // (apps/admin, basePath "/staff"), served from here so staff, students and
+  // parents share one web address and one sign-in. ADMIN_INTERNAL_URL is where
+  // this server reaches the admin app (fixed at build time).
+  // A first visit to a staff page compiles it in dev, which can outlast the
+  // default 30 s proxy timeout.
+  experimental: { proxyTimeout: 180_000 },
+  async rewrites() {
+    const admin = (process.env.ADMIN_INTERNAL_URL ?? "http://localhost:3002").replace(/\/+$/, "");
+    return [
+      { source: "/staff", destination: `${admin}/staff` },
+      { source: "/staff/:path*", destination: `${admin}/staff/:path*` },
+    ];
+  },
 };
 
 export default nextConfig;

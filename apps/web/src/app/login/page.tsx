@@ -11,14 +11,13 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
-import { ApiError, apiRequest, useAuth } from "@examora/auth-client";
+import { ApiError, useAuth } from "@examora/auth-client";
 import type { AuthenticatedUser, RoleName } from "@examora/types";
 import { Button, FieldError, Input, Label, cn } from "@examora/ui";
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { ADMIN_ORIGIN } from "@/components/admin-dashboard/admin-links";
 
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_ORIGIN ?? "http://localhost:3001";
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api/v1";
 
 type LoginRole = "student" | "parent" | "mentor" | "coordinator" | "admin";
 
@@ -107,36 +106,17 @@ function LoginForm() {
     setMismatch(null);
     setSubmitting(true);
     try {
+      // One sign-in for the whole site (ADR-0038): the staff workspace is
+      // /staff on this same address and shares the session.
+      const user = await login({ email, password });
+      if (!user.roles.some((r) => chosen.accepts.includes(r))) {
+        await logout();
+        setMismatch({ actual: roleOf(user) });
+        return;
+      }
       if (role === "student" || role === "parent") {
-        const user = await login({ email, password });
-        if (!user.roles.some((r) => chosen.accepts.includes(r))) {
-          await logout();
-          setMismatch({ actual: roleOf(user) });
-          return;
-        }
         router.push("/");
         return;
-      }
-
-      // Staff: sign in to the staff workspace (its own session) and go there.
-      const result = await apiRequest<{ accessToken: string; user: AuthenticatedUser }>(
-        "/auth/login",
-        { baseUrl: API_BASE_URL, app: "admin", method: "POST", body: { email, password } },
-      );
-      if (!result.user.roles.some((r) => chosen.accepts.includes(r))) {
-        await apiRequest("/auth/logout", {
-          baseUrl: API_BASE_URL,
-          app: "admin",
-          method: "POST",
-          accessToken: result.accessToken,
-        }).catch(() => undefined);
-        setMismatch({ actual: roleOf(result.user) });
-        return;
-      }
-      // Some admin screens (users, content, CMS, reports) live on this site:
-      // sign admins in here too, so those links open without a second login.
-      if (result.user.roles.includes("ADMINISTRATOR")) {
-        await login({ email, password }).catch(() => undefined);
       }
       window.location.assign(ADMIN_ORIGIN);
     } catch (err) {

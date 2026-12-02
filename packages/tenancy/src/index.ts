@@ -9,6 +9,7 @@ export const DEMO_INSTITUTE_ID = "e0a00000-0000-4000-8000-000000000101";
 /** Tables shared by every client (roles, sign-in tokens, the client list itself). */
 export const GLOBAL_MODELS = [
   "Client",
+  "ClientLogo",
   "Plan",
   "Institute",
   "Role",

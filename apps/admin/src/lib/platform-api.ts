@@ -23,6 +23,10 @@ export function usePlatformApi() {
 
     clients: () => request<ClientSummaryView[]>("/platform/clients", { method: "GET" }),
     client: (id: string) => request<ClientDetailView>(`/platform/clients/${id}`, { method: "GET" }),
+    uploadLogo: (id: string, data: string) =>
+      request<ClientDetailView>(`/platform/clients/${id}/logo`, { method: "PUT", body: { data } }),
+    removeLogo: (id: string) =>
+      request<ClientDetailView>(`/platform/clients/${id}/logo`, { method: "DELETE" }),
     createClient: (body: ClientCreateInput) =>
       request<ClientDetailView>("/platform/clients", { method: "POST", body }),
     updateClient: (id: string, body: ClientDetailsInput) =>

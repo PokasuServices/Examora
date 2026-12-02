@@ -258,7 +258,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
     <p class="lede">Examora is a licensed coaching platform for design entrance exams (NID, NIFT, UCEED). The Examora team sells it to clients; each client runs centres, batches, mentors, students and parents. This page shows where every person signs in, what they can do, and how the main work flows from one person to the next.</p>
     <div class="keys">
       <div class="key"><span class="eyebrow">Students &amp; parents</span><span class="big">localhost:3000</span><span class="muted">Website. <b>Log in</b> → choose your role</span></div>
-      <div class="key"><span class="eyebrow">Staff workspace</span><span class="big">localhost:3002</span><span class="muted">Admins, coordinators, mentors, Examora team</span></div>
+      <div class="key"><span class="eyebrow">Staff workspace</span><span class="big">localhost:3000/staff</span><span class="muted">Same address: admins, coordinators, mentors, Examora team</span></div>
       <div class="key"><span class="eyebrow">API</span><span class="big">localhost:3001</span><span class="muted">Docs at <code>/api/docs</code>, health at <code>/health</code></span></div>
       <div class="key pass"><span class="eyebrow">Password for every sample account</span><span class="big" id="pw">a-strong-password-123</span><span><button class="copy" type="button" data-copy="a-strong-password-123" style="margin-left:0">Copy password</button></span></div>
     </div>
@@ -273,7 +273,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
     </div>
     <div class="frame">
       <svg viewBox="0 0 1080 560" role="img" aria-labelledby="arch-t">
-        <title id="arch-t">Architecture: people use the website on port 3000 or the staff workspace on port 3002; both call the API on 3001, which uses PostgreSQL, Redis, MinIO and ClamAV, plus Razorpay and email/SMS outside.</title>
+        <title id="arch-t">Architecture: everyone uses one address, port 3000; the staff workspace is /staff on it (its app runs on 3002 behind the website); both call the API on 3001, which uses PostgreSQL, Redis, MinIO and ClamAV, plus Razorpay and email/SMS outside.</title>
         <defs>
           <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrow" d="M0,0 L10,5 L0,10 z"/></marker>
         </defs>
@@ -295,7 +295,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
 
         <rect class="box" x="520" y="122" width="530" height="118" rx="12"/>
         <text class="t-title" x="540" y="152">Staff workspace</text>
-        <text class="t-port" x="540" y="176">http://localhost:3002</text>
+        <text class="t-port" x="540" y="176">http://localhost:3000/staff</text>
         <text class="t-body" x="540" y="200">Centre, Fees, Organisation and content tools by role.</text>
         <text class="t-body" x="540" y="220">Examora team: /platform/clients and /platform/plans.</text>
 
@@ -346,7 +346,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
         <thead><tr><th scope="col">What</th><th scope="col">Address</th><th scope="col">Used for</th></tr></thead>
         <tbody>
           <tr><th scope="row">Website + student/parent app</th><td class="mono">http://localhost:3000</td><td>Public site, enquiries, sign-in page for everyone, the student and parent apps</td></tr>
-          <tr><th scope="row">Staff workspace</th><td class="mono">http://localhost:3002</td><td>Admins, coordinators, mentors and the Examora team</td></tr>
+          <tr><th scope="row">Staff workspace</th><td class="mono">http://localhost:3000/staff</td><td>Admins, coordinators, mentors and the Examora team: the same address, one sign-in (its app runs on 3002 behind it)</td></tr>
           <tr><th scope="row">API</th><td class="mono">http://localhost:3001/api/v1</td><td>Everything behind both apps. Docs: <code>/api/docs</code>. Health: <code>/health</code></td></tr>
           <tr><th scope="row">PostgreSQL</th><td class="mono">localhost:5433</td><td>The database (inside Docker it is 5432)</td></tr>
           <tr><th scope="row">Redis</th><td class="mono">localhost:6379</td><td>Background jobs: fee reminders at 9:00 and PTM reminders at 18:00 (India time)</td></tr>
@@ -403,12 +403,12 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
     <div class="section-head">
       <div class="eyebrow">3 · Roles</div>
       <h2>Where each person signs in, and what they do</h2>
-      <p class="muted">On <code>localhost:3000</code> click <b>Log in</b> and choose the role. Staff are sent on to the workspace on 3002, or can sign in there directly.</p>
+      <p class="muted">On <code>localhost:3000</code> click <b>Log in</b> and choose the role. Staff are taken to the workspace at <code>localhost:3000/staff</code> with the same sign-in. Every staff member has <b>My account</b> there (name, phone, password, devices).</p>
     </div>
     <div class="roles">
       <article class="role r-owner">
         <div class="role-head"><h3>Examora team</h3><span class="tag">Platform owner</span></div>
-        <dl class="where"><dt>Sign in</dt><dd>localhost:3002/login</dd><dt>Login</dt><dd>owner@examora.test</dd></dl>
+        <dl class="where"><dt>Sign in</dt><dd>localhost:3000/staff/login</dd><dt>Login</dt><dd>owner@examora.test</dd></dl>
         <ul class="does">
           <li><b>Clients:</b> add a client, pick its plan, set seat limits and modules</li>
           <li>Suspend or set an expiry date; give a client its own web address</li>
@@ -417,7 +417,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
       </article>
       <article class="role r-admin">
         <div class="role-head"><h3>Head-office admin</h3><span class="tag">Log in as Admin</span></div>
-        <dl class="where"><dt>Sign in</dt><dd>localhost:3000 → Admin, or 3002</dd><dt>Login</dt><dd>meera.kulkarni@vds.test</dd></dl>
+        <dl class="where"><dt>Sign in</dt><dd>localhost:3000 → Admin</dd><dt>Login</dt><dd>meera.kulkarni@vds.test</dd></dl>
         <ul class="does">
           <li><b>Organisation:</b> licence &amp; usage, centres, move people and batches, centre staff, branding, text messages</li>
           <li><b>Fees setup:</b> fee plans, fee settings, online payment keys, voiding receipts</li>
@@ -427,7 +427,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
       </article>
       <article class="role r-coord">
         <div class="role-head"><h3>Coordinator</h3><span class="tag">Log in as Coordinator</span></div>
-        <dl class="where"><dt>Sign in</dt><dd>localhost:3000 → Coordinator, or 3002</dd><dt>Logins</dt><dd>rohan.deshpande@vds.test (Pune)<br>sneha.patil@vds.test (Nashik)</dd></dl>
+        <dl class="where"><dt>Sign in</dt><dd>localhost:3000 → Coordinator</dd><dt>Logins</dt><dd>rohan.deshpande@vds.test (Pune)<br>sneha.patil@vds.test (Nashik)</dd></dl>
         <ul class="does">
           <li><b>Centre:</b> Today, Admissions, Timetable, Attendance, Leave requests, Notices</li>
           <li><b>Parent meetings:</b> plan PTM days, book for families who phone, remind</li>
@@ -437,7 +437,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
       </article>
       <article class="role r-mentor">
         <div class="role-head"><h3>Mentor</h3><span class="tag">Log in as Mentor</span></div>
-        <dl class="where"><dt>Sign in</dt><dd>localhost:3000 → Mentor, or 3002</dd><dt>Logins</dt><dd>ananya.iyer · kabir.mehta<br>farah.sheikh · vikram.joshi @vds.test</dd></dl>
+        <dl class="where"><dt>Sign in</dt><dd>localhost:3000 → Mentor</dd><dt>Logins</dt><dd>ananya.iyer · kabir.mehta<br>farah.sheikh · vikram.joshi @vds.test</dd></dl>
         <ul class="does">
           <li><b>Today:</b> classes, students who need attention, what to check</li>
           <li><b>Create:</b> lessons, quizzes, daily quiz, assignments</li>
@@ -542,8 +542,9 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
         <h3>Version 1.1 — in progress</h3>
         <ol class="phases">
           <li><span class="n">1</span><span>Home dashboards: "Needs your attention", charts and quick actions for every role (ADR-0036)</span><span class="state">Done</span></li>
-          <li><span class="n">2</span><span>Theme settings: the institute's own colour and logo upload</span><span class="state next">Next</span></li>
-          <li><span class="n">3</span><span>Every page checked and fixed for phones and tablets</span><span class="state next">Next</span></li>
+          <li><span class="n">2</span><span>Theme settings: the institute's own colour (shades worked out, kept readable) and logo upload (ADR-0037)</span><span class="state">Done</span></li>
+          <li><span class="n">3</span><span>One address for everyone: staff at /staff on port 3000, one sign-in, My account for staff (ADR-0038)</span><span class="state">Done</span></li>
+          <li><span class="n">4</span><span>Every page checked and fixed for phones and tablets</span><span class="state next">Next</span></li>
         </ol>
         <h3>Planned after 1.0</h3>
         <ol class="phases">
@@ -570,10 +571,10 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
         <caption style="position:absolute;left:-9999px">Where each role lands after signing in</caption>
         <thead><tr><th scope="col">Role</th><th scope="col">Sign in</th><th scope="col">Sample login</th><th scope="col">Lands on</th></tr></thead>
         <tbody>
-          <tr><td><span class="tag r-owner">Examora team</span></td><td class="mono">localhost:3002/login</td><td class="mono">owner@examora.test</td><td><b>Clients</b> <span class="mono muted">/platform/clients</span></td></tr>
-          <tr><td><span class="tag r-admin">Admin</span></td><td class="mono">3000 → Log in → Admin</td><td class="mono">meera.kulkarni@vds.test</td><td><b>Dashboard</b> <span class="mono muted">3002/dashboard</span></td></tr>
-          <tr><td><span class="tag r-coord">Coordinator</span></td><td class="mono">3000 → Log in → Coordinator</td><td class="mono">rohan.deshpande@vds.test</td><td><b>Today at your centre</b> <span class="mono muted">3002/centre</span></td></tr>
-          <tr><td><span class="tag r-mentor">Mentor</span></td><td class="mono">3000 → Log in → Mentor</td><td class="mono">ananya.iyer@vds.test</td><td><b>Dashboard</b> <span class="mono muted">3002/today</span></td></tr>
+          <tr><td><span class="tag r-owner">Examora team</span></td><td class="mono">localhost:3000/staff/login</td><td class="mono">owner@examora.test</td><td><b>Clients</b> <span class="mono muted">/platform/clients</span></td></tr>
+          <tr><td><span class="tag r-admin">Admin</span></td><td class="mono">3000 → Log in → Admin</td><td class="mono">meera.kulkarni@vds.test</td><td><b>Dashboard</b> <span class="mono muted">/staff/dashboard</span></td></tr>
+          <tr><td><span class="tag r-coord">Coordinator</span></td><td class="mono">3000 → Log in → Coordinator</td><td class="mono">rohan.deshpande@vds.test</td><td><b>Today at your centre</b> <span class="mono muted">/staff/centre</span></td></tr>
+          <tr><td><span class="tag r-mentor">Mentor</span></td><td class="mono">3000 → Log in → Mentor</td><td class="mono">ananya.iyer@vds.test</td><td><b>Dashboard</b> <span class="mono muted">/staff/today</span></td></tr>
           <tr><td><span class="tag r-student">Student</span></td><td class="mono">3000 → Log in → Student</td><td class="mono">kavya.menon@vds.test</td><td><b>Learn</b> <span class="mono muted">3000/learn</span></td></tr>
           <tr><td><span class="tag r-parent">Parent</span></td><td class="mono">3000 → Log in → Parent</td><td class="mono">suresh.menon@vds.test</td><td><b>My children</b> <span class="mono muted">3000/parent</span></td></tr>
         </tbody>
@@ -586,13 +587,23 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
       <p style="margin:0">Colours mean the same thing for everyone: <b style="color:#b91c1c">red</b> overdue or not done, <b style="color:#b45309">amber</b> waiting on you, <b style="color:#1d4ed8">blue</b> coming up, <b style="color:#047857">green</b> all clear. Each card also carries an icon and a word, so colour is never the only signal. Only modules on the institute's licence appear: no fees card without the fees module.</p>
     </div>
 
+    <div class="callout" style="margin:18px 0">
+      <h3 style="margin:0 0 6px">New in 1.1: the institute's own colour and logo</h3>
+      <p style="margin:0 0 8px">On <b>Organisation → Branding</b> (head office) or the client's page in the owner console, pick one of ten colours or <b>your own</b>: use the colour picker or type it, e.g. #c2410c. Examora works out eleven shades from it for buttons, the welcome band, rings, tags and links in both apps and on the website, in light and dark mode. If the colour is too light for white text (say, a yellow), buttons use a deeper shade so text stays readable, and the page says which.</p>
+      <p style="margin:0"><b>Upload the logo</b> (PNG, JPG or WebP, up to 512 KB). It is saved at once and appears in the menu, on the website and on fee receipts. <b>Remove</b> goes back to the short name. A live preview shows the menu top, home band and buttons before you save.</p>
+    </div>
+    <div class="callout" style="margin:18px 0">
+      <h3 style="margin:0 0 6px">New in 1.1: one address, one sign-in</h3>
+      <p style="margin:0">Everyone now uses <b>localhost:3000</b>. Staff pages are under <b>/staff</b> on the same address (for example <code>localhost:3000/staff/today</code>), and one sign-in covers the whole site, so nobody signs in twice. Staff have their own <b>My account</b> page in the user menu: name, phone, password and signed-in devices. To be two people at once, use a second browser or a private window.</p>
+    </div>
+
     <div class="walks">
 
       <!-- Owner -->
       <article class="walk r-owner">
         <div class="walk-head">
           <div><span class="tag">Examora team</span><h3>The platform owner: selling and running licences</h3></div>
-          <dl class="walk-meta"><dt>Login</dt><dd>owner@examora.test</dd><dt>Lands on</dt><dd>localhost:3002/platform/clients</dd></dl>
+          <dl class="walk-meta"><dt>Login</dt><dd>owner@examora.test</dd><dt>Lands on</dt><dd>localhost:3000/staff/platform/clients</dd></dl>
         </div>
         <div class="menu-map" aria-label="Menu">
           <div class="mg"><span class="eyebrow">Examora</span><span>Clients · Plans</span></div>
@@ -609,7 +620,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
       <article class="walk r-admin">
         <div class="walk-head">
           <div><span class="tag">Head-office admin</span><h3>Meera Kulkarni runs Vijay Design Studio across both centres</h3></div>
-          <dl class="walk-meta"><dt>Login</dt><dd>meera.kulkarni@vds.test</dd><dt>Lands on</dt><dd>localhost:3002/dashboard</dd></dl>
+          <dl class="walk-meta"><dt>Login</dt><dd>meera.kulkarni@vds.test</dd><dt>Lands on</dt><dd>localhost:3000/staff/dashboard</dd></dl>
         </div>
         <div class="menu-map" aria-label="Menu">
           <div class="mg"><span class="eyebrow">Centre</span><span>Today · Admissions · Timetable · Attendance · Leave requests · Notices · Parent meetings · Parents · Family messages</span></div>
@@ -621,7 +632,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
         <ol class="screens">
           <li><div><b>Dashboard</b> <span class="path">/dashboard</span><p>The welcome band with <i>New admission</i>, <i>Collect fees</i>, <i>Send a notice</i> and <i>Invite parents</i>. Then <b>Needs your attention</b> across every licensed module: classes without attendance, fees overdue, leave requests, new enquiries, family messages, deletion requests, reported posts, a licence ending or a centre nearly full. Then charts: fees collected with what's overdue, attendance by batch, the admissions funnel and licence use; today's classes as a timeline with <i>Mark now</i>; and every tool below.</p></div></li>
           <li><div><b>Organisation → Licence &amp; centres</b> <span class="path">/organisation</span><p>The licence and its usage against each limit. Add a centre, move students, staff and batches between centres, and name each centre's staff.</p></div></li>
-          <li><div><b>Branding</b> and <b>Text messages</b> <span class="path">/organisation/branding · /messages</span><p>Logo, colours and name that students and parents see. Choose which alerts also go by SMS or WhatsApp, watch the monthly allowance, and read the log of every text sent.</p></div></li>
+          <li><div><b>Branding</b> and <b>Text messages</b> <span class="path">/organisation/branding · /messages</span><p>Upload the logo, and pick a colour (ten ready-made, or your own, kept readable) and the short name that students and parents see. Choose which alerts also go by SMS or WhatsApp, watch the monthly allowance, and read the log of every text sent.</p></div></li>
           <li><div><b>Fees → Fee plans, Fee settings</b> <span class="path">/fees/plans · /fees/settings</span><p>Fee plans with instalments; your own fields on each fee and each payment; reminder timing; online payment with the client's own Razorpay keys; GST rate, SAC code, legal name, and each centre's GSTIN and receipt prefix.</p></div></li>
           <li><div><b>Centre and Fees, for every centre</b><p>Everything a coordinator does (below), across Pune and Nashik together, plus voiding a receipt.</p></div></li>
           <li><div><b>Approvals</b> <span class="path">/approvals</span><p>Mentors never delete. Their delete requests, with what would be removed, and content sent for review wait here to approve or reject with a note.</p></div></li>
@@ -635,7 +646,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
       <article class="walk r-coord">
         <div class="walk-head">
           <div><span class="tag">Coordinator</span><h3>Rohan Deshpande runs the Pune centre day to day</h3></div>
-          <dl class="walk-meta"><dt>Logins</dt><dd>rohan.deshpande@vds.test (Pune) · sneha.patil@vds.test (Nashik)</dd><dt>Lands on</dt><dd>localhost:3002/centre</dd></dl>
+          <dl class="walk-meta"><dt>Logins</dt><dd>rohan.deshpande@vds.test (Pune) · sneha.patil@vds.test (Nashik)</dd><dt>Lands on</dt><dd>localhost:3000/staff/centre</dd></dl>
         </div>
         <div class="menu-map" aria-label="Menu">
           <div class="mg"><span class="eyebrow">Centre</span><span>Today · Admissions · Timetable · Attendance · Leave requests · Notices · Parent meetings · Parents · Family messages · My parent meetings</span></div>
@@ -659,7 +670,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
       <article class="walk r-mentor">
         <div class="walk-head">
           <div><span class="tag">Mentor</span><h3>Ananya Iyer teaches NID 2027 – Weekend in Pune</h3></div>
-          <dl class="walk-meta"><dt>Logins</dt><dd>ananya.iyer · kabir.mehta · farah.sheikh · vikram.joshi @vds.test</dd><dt>Lands on</dt><dd>localhost:3002/today</dd></dl>
+          <dl class="walk-meta"><dt>Logins</dt><dd>ananya.iyer · kabir.mehta · farah.sheikh · vikram.joshi @vds.test</dd><dt>Lands on</dt><dd>localhost:3000/staff/today</dd></dl>
         </div>
         <div class="menu-map" aria-label="Menu">
           <div class="mg"><span class="eyebrow">Home</span><span>Dashboard · Create</span></div>
@@ -784,39 +795,39 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
   var F = [
     { t: "New student: from enquiry to first class", s: [
       ["student", "Visitor", "Fills the enquiry form and picks a centre", "localhost:3000/enquire"],
-      ["coord", "Coordinator", "Follows up the enquiry, then Admit into a batch", "3002 · Centre → Admissions"],
-      ["coord", "Coordinator", "Applies a fee plan; instalments are set", "3002 · Fees → Student fees"],
-      ["coord", "Coordinator", "Makes the parent a login, linked to the child", "3002 · Centre → Parents"],
+      ["coord", "Coordinator", "Follows up the enquiry, then Admit into a batch", "/staff · Centre → Admissions"],
+      ["coord", "Coordinator", "Applies a fee plan; instalments are set", "/staff · Fees → Student fees"],
+      ["coord", "Coordinator", "Makes the parent a login, linked to the child", "/staff · Centre → Parents"],
       ["student", "Student & parent", "Sign in and see classes, fees and meetings", "localhost:3000 → Log in"]
     ]},
     { t: "Fees: from plan to receipt", s: [
-      ["admin", "Admin", "Sets fee plans, own fields, reminders, online payment", "3002 · Fees → Fee plans / settings"],
-      ["coord", "Coordinator", "Applies a fee to each student", "3002 · Fees → Student fees"],
+      ["admin", "Admin", "Sets fee plans, own fields, reminders, online payment", "/staff · Fees → Fee plans / settings"],
+      ["coord", "Coordinator", "Applies a fee to each student", "/staff · Fees → Student fees"],
       ["system", "System", "Reminds student and parent before and after due dates, 9:00 daily", "Redis job"],
       ["parent", "Parent or student", "Pays online (UPI, card) or at the office", "3000 · Fees → Pay online"],
-      ["coord", "Coordinator", "Office payments get a numbered receipt, e.g. PUNE-DG/26-27/0007", "3002 · Student fees → Record payment"],
-      ["coord", "Coordinator", "Follows up dues, counts collection, checks online payments", "3002 · Dues / Collection / Online payments"]
+      ["coord", "Coordinator", "Office payments get a numbered receipt, e.g. PUNE-DG/26-27/0007", "/staff · Student fees → Record payment"],
+      ["coord", "Coordinator", "Follows up dues, counts collection, checks online payments", "/staff · Dues / Collection / Online payments"]
     ]},
     { t: "Parent–teacher meeting", s: [
-      ["coord", "Coordinator", "Creates a PTM: date, batches, who meets parents, slot length", "3002 · Centre → Parent meetings"],
+      ["coord", "Coordinator", "Creates a PTM: date, batches, who meets parents, slot length", "/staff · Centre → Parent meetings"],
       ["coord", "Coordinator", "Publishes it; families are invited", "same page → Publish"],
       ["parent", "Parent or student", "Books a time with each mentor", "3000 · Parent meetings / child page"],
       ["system", "System", "Reminder at 18:00 the day before", "Redis job"],
-      ["mentor", "Mentor", "Marks who came, writes notes, shares them", "3002 · Parent meetings"],
+      ["mentor", "Mentor", "Marks who came, writes notes, shares them", "/staff · Parent meetings"],
       ["parent", "Parent", "Reads the shared notes", "3000 · child page → Meetings"]
     ]},
     { t: "Classes, attendance and leave", s: [
-      ["coord", "Coordinator", "Keeps the timetable: cancel, cover mentor, extra class", "3002 · Centre → Timetable"],
-      ["mentor", "Mentor", "Marks attendance for the class", "3002 · Batches → class"],
+      ["coord", "Coordinator", "Keeps the timetable: cancel, cover mentor, extra class", "/staff · Centre → Timetable"],
+      ["mentor", "Mentor", "Marks attendance for the class", "/staff · Batches → class"],
       ["parent", "Parent", "Gets an alert when the child is absent", "Notification + email"],
       ["parent", "Student or parent", "Asks for leave", "3000 · Leave / child page → Leave"],
-      ["coord", "Coordinator", "Approves or declines; approved days count as excused", "3002 · Centre → Leave requests"]
+      ["coord", "Coordinator", "Approves or declines; approved days count as excused", "/staff · Centre → Leave requests"]
     ]},
     { t: "Selling a licence", s: [
-      ["owner", "Examora team", "Creates the client and picks its plan", "3002 · /platform/clients"],
+      ["owner", "Examora team", "Creates the client and picks its plan", "/staff · /platform/clients"],
       ["owner", "Examora team", "Sets limits, extra modules, expiry, web address", "same page"],
-      ["admin", "Client admin", "Adds centres, centre staff and branding", "3002 · Organisation"],
-      ["coord", "Coordinators", "Run their centre day to day", "3002 · Centre"]
+      ["admin", "Client admin", "Adds centres, centre staff and branding", "/staff · Organisation"],
+      ["coord", "Coordinators", "Run their centre day to day", "/staff · Centre"]
     ]}
   ];
   var fl = document.getElementById("flowlist");
@@ -832,7 +843,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
   });
 
   // ---- Directory
-  var W = "localhost:3000", S = "localhost:3002";
+  var W = "localhost:3000", S = "localhost:3000/staff";
   var D = [
     ["Examora team", "owner", "owner@examora.test", S + "/login", "Platform owner console"],
     ["Meera Kulkarni", "admin", "meera.kulkarni@vds.test", W + " → Admin", "VDS head office, both centres"],

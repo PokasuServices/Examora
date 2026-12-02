@@ -9,7 +9,8 @@ import {
 import * as argon2 from "argon2";
 import { currentClientId, currentInstituteId, runAsSystem } from "@examora/tenancy";
 import {
-  BRAND_COLOR_KEYS,
+  isBrandColor,
+  normaliseHex,
   type BrandingInput,
   type CentreDetailView,
   type CentreStaffInput,
@@ -20,6 +21,7 @@ import {
 // NOTE: injected services must stay VALUE imports, see TD-011.
 import { AuditService } from "../audit/audit.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { BrandLogoService, type LogoUpload } from "./brand-logo.service";
 import { STAFF_ROLES, type SeatKind } from "./licence";
 import { LicenceService } from "./licence.service";
 import { TenancyService, toBranding } from "./tenancy.service";
@@ -50,6 +52,7 @@ export class OrganisationService {
     private readonly licences: LicenceService,
     private readonly tenancy: TenancyService,
     private readonly audit: AuditService,
+    private readonly logos: BrandLogoService,
   ) {}
 
   /** Centre-bound admins run their own centre; the organisation is the head office's. */
@@ -84,8 +87,26 @@ export class OrganisationService {
     const clientId = this.headOffice();
     const data = brandingData(input);
     await this.prisma.client.update({ where: { id: clientId }, data });
+    await this.logos.dropIfReplaced(clientId, data.logoUrl);
     this.tenancy.forget();
     await this.record(actorId, "organisation.branding_updated", "Client", clientId, data);
+    return this.view();
+  }
+
+  /** Uploads the client's logo (ADR-0037); it shows everywhere at once. */
+  async uploadLogo(actorId: string, input: LogoUpload): Promise<OrganisationView> {
+    const clientId = this.headOffice();
+    const logoUrl = await this.logos.save(clientId, input);
+    this.tenancy.forget();
+    await this.record(actorId, "organisation.logo_uploaded", "Client", clientId, { logoUrl });
+    return this.view();
+  }
+
+  async removeLogo(actorId: string): Promise<OrganisationView> {
+    const clientId = this.headOffice();
+    await this.logos.remove(clientId);
+    this.tenancy.forget();
+    await this.record(actorId, "organisation.logo_removed", "Client", clientId, {});
     return this.view();
   }
 
@@ -453,8 +474,12 @@ export class OrganisationService {
 /** Branding columns from input (blank strings clear a value). */
 export function brandingData(input: BrandingInput) {
   const text = (v: string | null | undefined) => (v === undefined ? undefined : v?.trim() || null);
-  if (input.brandColor && !BRAND_COLOR_KEYS.includes(input.brandColor)) {
-    throw new BadRequestException("Choose one of the brand colours");
+  // A preset key, or the client's own colour as "#rrggbb" (ADR-0037).
+  const color = input.brandColor?.startsWith("#")
+    ? normaliseHex(input.brandColor)
+    : input.brandColor;
+  if (input.brandColor && !isBrandColor(color)) {
+    throw new BadRequestException("Choose one of the brand colours, or a colour like #1f6feb");
   }
   if (input.logoUrl && !/^https?:\/\/\S+$/i.test(input.logoUrl.trim())) {
     throw new BadRequestException("The logo must be a web address starting with https://");
@@ -462,7 +487,7 @@ export function brandingData(input: BrandingInput) {
   return {
     ...(input.name !== undefined ? { name: input.name.trim() } : {}),
     shortName: text(input.shortName)?.slice(0, 8),
-    brandColor: input.brandColor === undefined ? undefined : input.brandColor || null,
+    brandColor: input.brandColor === undefined ? undefined : color || null,
     logoUrl: text(input.logoUrl),
   };
 }

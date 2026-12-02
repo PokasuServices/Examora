@@ -1,5 +1,6 @@
 import { Global, Module } from "@nestjs/common";
 import { AuditModule } from "../audit/audit.module";
+import { BrandLogoService } from "./brand-logo.service";
 import { InstitutesController } from "./institutes.controller";
 import { LicenceService } from "./licence.service";
 import { OrganisationController, PublicBrandingController } from "./organisation.controller";
@@ -17,7 +18,13 @@ import { TenancyService } from "./tenancy.service";
     OrganisationController,
     PublicBrandingController,
   ],
-  providers: [TenancyService, LicenceService, PlatformService, OrganisationService],
+  providers: [
+    TenancyService,
+    LicenceService,
+    PlatformService,
+    OrganisationService,
+    BrandLogoService,
+  ],
   exports: [TenancyService, LicenceService],
 })
 export class TenancyModule {}

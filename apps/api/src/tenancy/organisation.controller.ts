@@ -1,4 +1,16 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Res,
+} from "@nestjs/common";
 import {
   IsBoolean,
   IsEmail,
@@ -12,21 +24,30 @@ import {
   ValidateIf,
 } from "class-validator";
 import { currentClientId } from "@examora/tenancy";
-import { BRAND_COLOR_KEYS, type BrandColorKey } from "@examora/types";
+import type { BrandColor } from "@examora/types";
+import type { Response } from "express";
 import type { RequestUser } from "../auth/types/request-user";
 import { CurrentUser } from "../common/decorators/current-user.decorator";
 import { Public } from "../common/decorators/public.decorator";
 import { RequirePermissions } from "../common/decorators/require-permissions.decorator";
 // NOTE: injected services must stay VALUE imports, see TD-011.
+import { BrandLogoService } from "./brand-logo.service";
 import { OrganisationService } from "./organisation.service";
 import { TenancyService } from "./tenancy.service";
+
+export class LogoDto {
+  /** Base64 image, up to 512 KB decoded (about 700 KB of text). */
+  @IsString() @MaxLength(720_000) data!: string;
+}
 
 export class BrandingDto {
   @IsOptional() @IsString() @MaxLength(8) shortName?: string | null;
   @IsOptional()
   @ValidateIf((_o, v) => v !== null)
-  @IsIn(BRAND_COLOR_KEYS)
-  brandColor?: BrandColorKey | null;
+  @IsString()
+  @MaxLength(7)
+  // A preset key or "#rrggbb"; checked in brandingData (ADR-0037).
+  brandColor?: BrandColor | null;
   @IsOptional() @ValidateIf((_o, v) => !!v) @IsString() @MaxLength(500) logoUrl?: string | null;
 }
 
@@ -82,6 +103,16 @@ export class OrganisationController {
     return this.organisation.updateBranding(user.id, dto);
   }
 
+  @Put("branding/logo")
+  uploadLogo(@CurrentUser() user: RequestUser, @Body() dto: LogoDto) {
+    return this.organisation.uploadLogo(user.id, dto);
+  }
+
+  @Delete("branding/logo")
+  removeLogo(@CurrentUser() user: RequestUser) {
+    return this.organisation.removeLogo(user.id);
+  }
+
   @Post("centres")
   addCentre(@CurrentUser() user: RequestUser, @Body() dto: CentreDto) {
     return this.organisation.addCentre(user.id, dto);
@@ -135,11 +166,34 @@ export class OrganisationController {
  */
 @Controller("public/branding")
 export class PublicBrandingController {
-  constructor(private readonly tenancy: TenancyService) {}
+  constructor(
+    private readonly tenancy: TenancyService,
+    private readonly logos: BrandLogoService,
+  ) {}
 
   @Public()
   @Get()
   branding() {
     return this.tenancy.branding(currentClientId());
+  }
+
+  /**
+   * An uploaded logo (ADR-0037). Its address carries a version, so it is
+   * cached for good; it is shown on the website and apps (other origins), so
+   * cross-origin use is allowed, and it can never run as a page.
+   */
+  @Public()
+  @Get("logo/:clientId")
+  async logo(@Param("clientId", ParseUUIDPipe) clientId: string, @Res() res: Response) {
+    const logo = await this.logos.get(clientId);
+    res.set({
+      "Content-Type": logo.mimeType,
+      "Content-Length": String(logo.data.length),
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "Cross-Origin-Resource-Policy": "cross-origin",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
+      "X-Content-Type-Options": "nosniff",
+    });
+    res.end(logo.data);
   }
 }
