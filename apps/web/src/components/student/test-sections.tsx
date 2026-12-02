@@ -102,7 +102,7 @@ export function TestSections({ sections }: { sections: PracticeTestSection[] }) 
         ) : null}
         {section.marking.length > 0 ? (
           <div className="overflow-x-auto rounded-md border border-neutral-200 dark:border-neutral-800">
-            <table className="w-full min-w-[520px] text-left text-sm">
+            <table className="table-stack w-full min-w-[520px] text-left text-sm">
               <caption className="sr-only">Marking scheme for {section.title}</caption>
               <thead className="bg-neutral-50 text-xs text-neutral-500 dark:bg-white/[0.03] dark:text-neutral-400">
                 <tr>

@@ -64,7 +64,7 @@ export function TopicPerformanceChart({ topics }: { topics: TopicInsight[] }) {
       </div>
       {asTable ? (
         <div className="mt-2 overflow-x-auto">
-          <table className="w-full min-w-[480px] text-sm">
+          <table className="table-stack w-full min-w-[480px] text-sm">
             <caption className="sr-only">Topic performance by answer method</caption>
             <thead>
               <tr className="text-left text-xs text-neutral-500">

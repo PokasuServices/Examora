@@ -23,7 +23,7 @@ export function NotificationSection({
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <div className="overflow-x-auto contain-layout">
-            <table className="w-full min-w-[480px] text-left text-sm">
+            <table className="table-stack w-full min-w-[480px] text-left text-sm">
               <thead className="bg-neutral-50 dark:bg-white/[0.03]">
                 <tr>
                   <th className="whitespace-nowrap px-3 py-2 text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">

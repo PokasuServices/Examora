@@ -132,7 +132,7 @@ function MyActions({ data }: { data: LearnTopicDetail }) {
                   className={cn(
                     "group inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
                     s.kind === "lesson"
-                      ? "border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300"
+                      ? "border-primary-200 bg-primary-50 text-primary-700 hover:bg-primary-100 dark:border-primary-500/30 dark:bg-primary-500/10 dark:text-primary-300"
                       : "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200",
                   )}
                 >
@@ -301,7 +301,7 @@ function SummaryCards({ data }: { data: LearnTopicDetail }) {
       <ToneCard tone="indigo" index={0} className="flex items-start gap-4 p-5">
         <ToneIcon tone="indigo" icon={BookOpen} />
         <div className="min-w-0">
-          <p className="text-xs font-medium uppercase tracking-wide text-indigo-700/80 dark:text-indigo-300/80">
+          <p className="text-xs font-medium uppercase tracking-wide text-primary-700/80 dark:text-primary-300/80">
             Lessons covered
           </p>
           <p className="mt-0.5 text-2xl font-semibold tabular-nums text-neutral-900 dark:text-white">
@@ -313,7 +313,7 @@ function SummaryCards({ data }: { data: LearnTopicDetail }) {
               href="#lessons"
               className={cn(
                 JUMP_LINK,
-                "mt-2 bg-indigo-600 hover:bg-indigo-700 focus-visible:ring-indigo-500",
+                "mt-2 bg-primary-600 hover:bg-primary-700 focus-visible:ring-primary-500",
               )}
             >
               Learn <ChevronRight size={14} aria-hidden="true" />
@@ -421,27 +421,27 @@ function LessonsCard({ data }: { data: LearnTopicDetail }) {
             <li key={l.id} className="motion-safe:animate-fade-up" style={stagger(i, 45)}>
               <Link
                 href={`/learn/lessons/${l.id}`}
-                className="group flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-indigo-50/50 focus-visible:bg-indigo-50/60 focus-visible:outline-none dark:hover:bg-indigo-500/5"
+                className="group flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-primary-50/50 focus-visible:bg-primary-50/60 focus-visible:outline-none dark:hover:bg-primary-500/5"
               >
                 <span
                   className={cn(
                     "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums",
                     l.completed
                       ? "bg-emerald-500 text-white"
-                      : "bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-300 dark:ring-indigo-500/30",
+                      : "bg-primary-50 text-primary-700 ring-1 ring-inset ring-primary-200 dark:bg-primary-500/10 dark:text-primary-300 dark:ring-primary-500/30",
                   )}
                   aria-label={l.completed ? "Completed" : `Lesson ${i + 1}, not completed`}
                 >
                   {l.completed ? <Check size={16} aria-hidden="true" /> : i + 1}
                 </span>
-                <span className="min-w-0 flex-1 text-sm font-medium text-neutral-800 group-hover:text-indigo-700 dark:text-white/90 dark:group-hover:text-indigo-300">
+                <span className="min-w-0 flex-1 text-sm font-medium text-neutral-800 group-hover:text-primary-700 dark:text-white/90 dark:group-hover:text-primary-300">
                   {l.title}
                 </span>
                 <XpBadge xp={l.xpReward} earned={l.completed} />
                 <ChevronRight
                   size={16}
                   aria-hidden="true"
-                  className="shrink-0 text-neutral-300 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-500 motion-reduce:transition-none"
+                  className="shrink-0 text-neutral-300 transition-transform group-hover:translate-x-0.5 group-hover:text-primary-500 motion-reduce:transition-none"
                 />
               </Link>
             </li>

@@ -312,7 +312,7 @@ function FormattingHelp({ onFormula }: { onFormula: (tex: string) => void }) {
                   key={f.label}
                   type="button"
                   onClick={() => onFormula(f.tex)}
-                  className="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 font-medium text-indigo-700 hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300"
+                  className="rounded-full border border-primary-200 bg-primary-50 px-2 py-0.5 font-medium text-primary-700 hover:bg-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:border-primary-500/30 dark:bg-primary-500/10 dark:text-primary-300"
                 >
                   {f.label}
                 </button>

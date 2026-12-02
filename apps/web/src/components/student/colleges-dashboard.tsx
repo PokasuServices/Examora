@@ -123,7 +123,7 @@ export function CollegesDashboard() {
                 <li key={c.id} className="motion-safe:animate-fade-up" style={stagger(i)}>
                   <Link
                     href={`/colleges/${c.slug}`}
-                    className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-indigo-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:bg-indigo-500/10"
+                    className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-primary-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:bg-primary-500/10"
                   >
                     <span className="truncate font-medium text-neutral-800 dark:text-white/90">
                       {c.name}

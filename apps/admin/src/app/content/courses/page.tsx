@@ -146,7 +146,7 @@ function CoursesContent() {
       </div>
 
       <div className="mt-4 overflow-x-auto rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900">
-        <table className="w-full text-left text-sm">
+        <table className="table-stack w-full text-left text-sm">
           <thead className="border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-white/[0.03] text-neutral-700 dark:text-neutral-300">
             <tr>
               <th className="px-4 py-3 font-medium">Title</th>

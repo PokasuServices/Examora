@@ -183,7 +183,7 @@ function OnlineContent() {
               />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="table-stack w-full text-sm">
                   <caption className="sr-only">Online payments</caption>
                   <thead>
                     <tr className="text-left text-xs uppercase tracking-wide text-neutral-500">

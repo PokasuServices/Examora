@@ -284,7 +284,7 @@ function DeadlineTimeline({ d }: { d: StudentAssignmentDashboard }) {
                   className="group flex flex-wrap items-center justify-between gap-2 rounded-md px-2 py-1 hover:bg-amber-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 dark:hover:bg-amber-500/5"
                 >
                   <span className="min-w-0">
-                    <span className="block text-sm font-medium text-neutral-800 group-hover:text-indigo-700 dark:text-white/90">
+                    <span className="block text-sm font-medium text-neutral-800 group-hover:text-primary-700 dark:text-white/90">
                       {i.title}
                     </span>
                     <span className="block text-xs text-neutral-500">
@@ -338,7 +338,7 @@ function AssignmentCard({ i, index }: { i: StudentAssignmentItem; index: number 
             <Icon size={12} aria-hidden="true" /> {s.label}
           </span>
           {i.isNew ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+            <span className="inline-flex items-center gap-1 rounded-full bg-primary-600 px-2 py-0.5 text-[11px] font-semibold text-white">
               <Sparkles size={11} aria-hidden="true" /> New
             </span>
           ) : null}
@@ -477,7 +477,7 @@ function AssignmentsContent() {
                       className={cn(
                         "rounded-full px-3 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
                         selected
-                          ? "bg-indigo-600 text-white shadow-sm"
+                          ? "bg-primary-600 text-white shadow-sm"
                           : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200 dark:bg-white/5 dark:text-neutral-300",
                       )}
                     >

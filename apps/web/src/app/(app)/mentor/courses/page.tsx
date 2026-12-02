@@ -144,7 +144,7 @@ function StudentsTable({ data }: { data: MentorCourseProgress }) {
         <EmptyState heading="No students match your search" />
       ) : (
         <div className="overflow-x-auto rounded-card border border-neutral-200 bg-white shadow-soft dark:border-neutral-800 dark:bg-neutral-900">
-          <table className="w-full min-w-[760px] text-left text-sm">
+          <table className="table-stack w-full min-w-[760px] text-left text-sm">
             <thead>
               <tr className="border-b border-neutral-100 text-xs font-medium text-neutral-400 dark:border-neutral-800 dark:text-neutral-500">
                 <th scope="col" className="px-5 py-3">

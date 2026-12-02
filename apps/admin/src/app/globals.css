@@ -3,6 +3,12 @@
 @tailwind utilities;
 
 @layer base {
+  /* A fieldset won't shrink below its content by default, so a form box would
+     stick out past its card on a phone. */
+  fieldset {
+    min-width: 0;
+  }
+
   /* Brand colour (ADR-0026): Examora indigo unless the client picked another. */
   :root {
     --brand-50: 238 242 255;
@@ -136,4 +142,76 @@
 }
 .dark .recharts-legend-item-text {
   color: theme("colors.neutral.400") !important;
+}
+
+/*
+ * Phones: a wide table (class "table-stack") shows each row as a small card,
+ * every value labelled with its column's header (copied into data-label by
+ * <TableLabels />). The first cell is the row's title. Tablets and up keep
+ * the table, scrolling sideways inside its box if it must.
+ */
+@media (max-width: 639px) {
+  table.table-stack {
+    min-width: 0 !important;
+    width: 100%;
+  }
+  table.table-stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  table.table-stack,
+  table.table-stack tbody,
+  table.table-stack tfoot,
+  table.table-stack tr {
+    display: block;
+  }
+  table.table-stack tr {
+    padding: 0.5rem 0;
+  }
+  table.table-stack tbody tr + tr,
+  table.table-stack tfoot tr {
+    border-top: 1px solid rgb(226 232 240);
+  }
+  .dark table.table-stack tbody tr + tr,
+  .dark table.table-stack tfoot tr {
+    border-top-color: rgb(30 41 59);
+  }
+  table.table-stack tr > td,
+  table.table-stack tr > th {
+    display: block;
+    max-width: none !important;
+    padding: 0.25rem 1rem !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    text-align: right !important;
+    overflow-wrap: anywhere;
+  }
+  table.table-stack tr > [data-label]:not([data-label=""])::before {
+    content: attr(data-label);
+    float: left;
+    max-width: 45%;
+    margin-right: 0.75rem;
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: rgb(100 116 139);
+  }
+  table.table-stack tr > td::after,
+  table.table-stack tr > th::after {
+    content: "";
+    display: block;
+    clear: both;
+  }
+  table.table-stack tr > :first-child {
+    text-align: left !important;
+    font-weight: 500;
+  }
+  table.table-stack tr > :empty {
+    display: none;
+  }
 }

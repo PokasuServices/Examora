@@ -172,7 +172,7 @@ function OverviewContent() {
                 By centre
               </h2>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[32rem] text-sm">
+                <table className="table-stack w-full min-w-[32rem] text-sm">
                   <thead>
                     <tr className="text-left text-xs text-neutral-500 dark:text-neutral-400">
                       <th scope="col" className="py-2 font-medium">

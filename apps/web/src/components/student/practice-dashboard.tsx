@@ -109,10 +109,10 @@ export function PracticeDashboard({ overview }: { overview: PracticeOverview }) 
           <div className="flex flex-wrap items-center gap-4">
             <ToneIcon tone="indigo" icon={Play} size="lg" />
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-medium uppercase tracking-wide text-indigo-700/80 dark:text-indigo-300/80">
+              <p className="text-xs font-medium uppercase tracking-wide text-primary-700/80 dark:text-primary-300/80">
                 Up next · {next.category}
               </p>
-              <p className="truncate text-lg font-semibold text-neutral-900 dark:text-white">
+              <p className="line-clamp-2 text-lg font-semibold text-neutral-900 dark:text-white sm:line-clamp-1">
                 {next.title}
               </p>
               <p className="text-sm text-neutral-500 dark:text-neutral-400">
@@ -124,7 +124,7 @@ export function PracticeDashboard({ overview }: { overview: PracticeOverview }) 
             </div>
             <Link
               href={`/practice/tests/${next.id}`}
-              className="inline-flex h-10 items-center gap-1.5 rounded-md bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-neutral-900"
+              className="inline-flex h-10 w-full items-center justify-center sm:w-auto gap-1.5 rounded-md bg-primary-600 px-4 text-sm font-medium text-white hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-neutral-900"
             >
               Open test <ArrowRight size={16} aria-hidden="true" />
             </Link>

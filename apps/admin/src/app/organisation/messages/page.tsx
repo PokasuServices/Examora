@@ -244,7 +244,7 @@ function MessagesContent() {
                 What goes by text
               </h2>
               <div className="mt-3 overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="table-stack w-full text-sm">
                   <caption className="sr-only">
                     Alerts sent by text, to parents and to students
                   </caption>
@@ -361,7 +361,7 @@ function MessagesContent() {
               <p className="text-sm text-neutral-500">No texts yet.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+                <table className="table-stack w-full text-sm">
                   <caption className="sr-only">Recent text messages</caption>
                   <thead>
                     <tr className="text-left text-xs uppercase tracking-wide text-neutral-500">

@@ -168,7 +168,7 @@ function QuizInfoContent() {
         <ToneCard tone="indigo" index={0} className="flex items-center gap-4 p-5">
           <ToneIcon tone="indigo" icon={ListChecks} />
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-indigo-700/80 dark:text-indigo-300/80">
+            <p className="text-xs font-medium uppercase tracking-wide text-primary-700/80 dark:text-primary-300/80">
               Questions
             </p>
             <p className="text-2xl font-semibold tabular-nums text-neutral-900 dark:text-white">

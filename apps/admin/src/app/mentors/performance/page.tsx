@@ -40,7 +40,7 @@ function PerformanceContent() {
         <Card className="text-sm text-neutral-500">Loading…</Card>
       ) : (
         <Card density="compact" className="overflow-x-auto p-0">
-          <table className="min-w-full text-sm">
+          <table className="table-stack min-w-full text-sm">
             <thead className="bg-neutral-50 text-left text-xs text-neutral-500 dark:bg-white/[0.03]">
               <tr>
                 <th className="px-3 py-2 font-medium">Mentor</th>

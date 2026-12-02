@@ -333,7 +333,7 @@ function FranchiseesCard({
         </div>
       ) : null}
       <div className="overflow-x-auto contain-layout">
-        <table className="w-full min-w-[720px] text-left text-sm">
+        <table className="table-stack w-full min-w-[720px] text-left text-sm">
           <thead className="bg-neutral-50 dark:bg-white/[0.03]">
             <tr>
               <th className={TH}>Franchisee</th>

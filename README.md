@@ -21,12 +21,20 @@ entrance exams. Governed by [`documents/00_Master_Development_Guide_Examora_Plat
 > Second piece: **theme settings**. On Organisation → Branding, an institute picks one of ten
 > colours or its own (`#rrggbb`). Examora works out eleven shades from it and keeps white button
 > text readable (4.5:1 or more). The institute can also upload its logo (PNG, JPG or WebP, up to
-> 512 KB). See [ADR-0037](docs/adr/0037-own-brand-colour-and-logo-upload.md). Next for 1.1: a
-> responsive pass over every page.
+> 512 KB). See [ADR-0037](docs/adr/0037-own-brand-colour-and-logo-upload.md).
 >
 > Third piece: **one address for everyone**. Staff pages moved to http://localhost:3000/staff, with
 > one sign-in for the whole site and a **My account** page for staff (details, password, devices).
 > See [ADR-0038](docs/adr/0038-one-address-for-everyone.md).
+>
+> Fourth piece: **phones and tablets**. Every page of every role was checked at phone (390 px) and
+> tablet (768 px) width: nothing scrolls sideways or is cut off. On phones every wide list becomes
+> one labelled card per row (`table-stack` in `globals.css`), the timetable lists one day under
+> another, form boxes fit their card, and the
+> student pages' buttons, tabs and progress bars follow the institute's colour. Sessions also
+> got sturdier: two tabs refreshing at once, or a reload mid-refresh, no longer signs you out,
+> and a server restart is retried rather than treated as signing out. See
+> [ADR-0039](docs/adr/0039-sessions-survive-races-and-restarts.md).
 
 ## Quick Start — run Examora on your computer
 

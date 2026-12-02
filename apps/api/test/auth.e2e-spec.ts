@@ -253,7 +253,7 @@ describe("Auth (e2e)", () => {
   });
 
   describe("session management and refresh rotation", () => {
-    it("rotates the refresh token on every use — the old cookie stops working", async () => {
+    it("rotates the refresh token on every use — the old cookie stops working after the grace", async () => {
       const loginRes = await request(app.getHttpServer())
         .post("/api/v1/auth/login")
         .send({ email, password: currentPassword })
@@ -267,17 +267,50 @@ describe("Auth (e2e)", () => {
       expect(refreshRes.body.data.accessToken).toEqual(expect.any(String));
       expect(refreshRes.headers["set-cookie"]).toBeDefined();
 
-      // The original (now-rotated) cookie must no longer work.
-      await request(app.getHttpServer())
-        .post("/api/v1/auth/refresh")
-        .set("Cookie", originalCookie)
-        .expect(401);
-
-      // But the newly-issued cookie does.
+      // The newly-issued cookie works.
       await request(app.getHttpServer())
         .post("/api/v1/auth/refresh")
         .set("Cookie", refreshRes.headers["set-cookie"])
         .expect(200);
+
+      // Once the grace has passed, the original (rotated) cookie stops working.
+      await prisma.refreshToken.updateMany({
+        where: { user: { email }, replacedById: { not: null } },
+        data: { revokedAt: new Date(Date.now() - 31_000) },
+      });
+      await request(app.getHttpServer())
+        .post("/api/v1/auth/refresh")
+        .set("Cookie", originalCookie)
+        .expect(401);
+    });
+
+    it("lets a refresh that lost the race succeed briefly, while the new session is live", async () => {
+      const loginRes = await request(app.getHttpServer())
+        .post("/api/v1/auth/login")
+        .send({ email, password: currentPassword })
+        .expect(200);
+      const original = loginRes.headers["set-cookie"];
+
+      // Two tabs refresh with the same cookie at once: both get in (ADR-0039).
+      const first = await request(app.getHttpServer())
+        .post("/api/v1/auth/refresh")
+        .set("Cookie", original)
+        .expect(200);
+      await request(app.getHttpServer())
+        .post("/api/v1/auth/refresh")
+        .set("Cookie", original)
+        .expect(200);
+
+      // Signing out ends the session that replaced it: the old cookie is dead too.
+      await request(app.getHttpServer())
+        .post("/api/v1/auth/logout")
+        .set("Cookie", first.headers["set-cookie"])
+        .set("Authorization", `Bearer ${first.body.data.accessToken as string}`)
+        .expect(204);
+      await request(app.getHttpServer())
+        .post("/api/v1/auth/refresh")
+        .set("Cookie", original)
+        .expect(401);
     });
 
     it("lists sessions, revokes one, and revokes the rest", async () => {

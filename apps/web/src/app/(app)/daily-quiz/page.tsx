@@ -130,7 +130,7 @@ function Player({
   return (
     <ToneCard tone="indigo" className="flex flex-col gap-4 p-6">
       <div className="flex items-center justify-between text-sm">
-        <span className="font-medium text-indigo-700 dark:text-indigo-300">
+        <span className="font-medium text-primary-700 dark:text-primary-300">
           {label} · Question {index + 1} of {questions.length}
         </span>
         <span
@@ -156,7 +156,7 @@ function Player({
         <div
           className={cn(
             "h-full transition-[width] duration-100 ease-linear",
-            pct < 30 ? "bg-rose-500" : "bg-indigo-500",
+            pct < 30 ? "bg-rose-500" : "bg-primary-500",
           )}
           style={{ width: `${pct}%` }}
         />
@@ -169,9 +169,9 @@ function Player({
             key={o.id}
             type="button"
             onClick={() => record(o.id)}
-            className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-white px-4 py-3 text-left text-sm text-neutral-800 transition hover:-translate-y-0.5 hover:border-indigo-400 hover:shadow-soft-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white/90"
+            className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-white px-4 py-3 text-left text-sm text-neutral-800 transition hover:-translate-y-0.5 hover:border-primary-400 hover:shadow-soft-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 motion-reduce:transition-none motion-reduce:hover:translate-y-0 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white/90"
           >
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-semibold text-primary-700 dark:bg-primary-500/15 dark:text-primary-300">
               {String.fromCharCode(65 + i)}
             </span>
             {o.text}
@@ -541,7 +541,8 @@ const CELL: Record<DailyCalendarDay["status"], string> = {
     "bg-cyan-100 text-cyan-800 ring-1 ring-inset ring-cyan-300 dark:bg-cyan-500/20 dark:text-cyan-200",
   missed:
     "bg-rose-50 text-rose-600 ring-1 ring-inset ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300",
-  today: "bg-white text-indigo-700 ring-2 ring-indigo-500 dark:bg-neutral-900 dark:text-indigo-300",
+  today:
+    "bg-white text-primary-700 ring-2 ring-primary-500 dark:bg-neutral-900 dark:text-primary-300",
   "no-quiz": "bg-neutral-100 text-neutral-400 dark:bg-white/5",
 };
 
@@ -848,7 +849,7 @@ function BoardRows({ rows, showDays }: { rows: DailyBoardRow[]; showDays: boolea
               className={cn(
                 "flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm motion-safe:animate-fade-up",
                 r.isMe
-                  ? "bg-indigo-50 font-semibold ring-1 ring-indigo-200 dark:bg-indigo-500/15 dark:ring-indigo-500/30"
+                  ? "bg-primary-50 font-semibold ring-1 ring-primary-200 dark:bg-primary-500/15 dark:ring-primary-500/30"
                   : "bg-neutral-50 dark:bg-white/[0.03]",
               )}
               style={stagger(i, 40)}
@@ -864,7 +865,7 @@ function BoardRows({ rows, showDays }: { rows: DailyBoardRow[]; showDays: boolea
                 </span>
                 <span className="truncate">
                   {r.name}
-                  {r.isMe ? <span className="ml-1.5 text-xs text-indigo-600">(you)</span> : null}
+                  {r.isMe ? <span className="ml-1.5 text-xs text-primary-600">(you)</span> : null}
                 </span>
               </span>
               <span className="shrink-0 tabular-nums text-neutral-600 dark:text-neutral-400">

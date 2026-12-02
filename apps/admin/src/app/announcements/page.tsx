@@ -122,7 +122,7 @@ function AnnouncementsContent() {
                   setTitle(t.title);
                   setBody(t.body);
                 }}
-                className="rounded-full bg-white px-2.5 py-1 text-xs text-indigo-700 shadow-soft hover:bg-indigo-50 dark:bg-neutral-900 dark:text-indigo-300"
+                className="rounded-full bg-white px-2.5 py-1 text-xs text-primary-700 shadow-soft hover:bg-primary-50 dark:bg-neutral-900 dark:text-primary-300"
               >
                 {t.title}
               </button>

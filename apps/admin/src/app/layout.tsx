@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { Providers } from "./providers";
+import { TableLabels } from "@/components/table-labels";
 
 // Same typefaces as apps/web (Inter body / Plus Jakarta Sans headings) —
 // one product, one typographic voice. The heading font is self-hosted (Latin,
@@ -40,6 +41,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         className="min-h-screen bg-neutral-50 font-sans text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-300"
       >
         <Providers>{children}</Providers>
+        {/* Phones: wide tables read as labelled cards (globals.css, table-stack). */}
+        <TableLabels />
       </body>
     </html>
   );

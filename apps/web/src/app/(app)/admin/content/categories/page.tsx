@@ -150,7 +150,7 @@ function CategoriesContent() {
           />
         ) : (
           <div className="overflow-x-auto contain-layout">
-            <table className="w-full min-w-[640px] text-left text-sm">
+            <table className="table-stack w-full min-w-[640px] text-left text-sm">
               <thead className="bg-neutral-50 dark:bg-white/[0.03]">
                 <tr>
                   <th className="whitespace-nowrap border-b border-neutral-200 dark:border-neutral-800 px-4 py-3 text-sm font-medium text-neutral-700 dark:text-neutral-300">

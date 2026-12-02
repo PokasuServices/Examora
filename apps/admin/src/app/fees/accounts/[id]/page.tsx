@@ -543,7 +543,7 @@ function AccountContent() {
             Instalments
           </h2>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[28rem] text-sm">
+            <table className="table-stack w-full min-w-[28rem] text-sm">
               <caption className="sr-only">Instalments and what has been paid towards each</caption>
               <thead>
                 <tr className="text-left text-xs text-neutral-500 dark:text-neutral-400">

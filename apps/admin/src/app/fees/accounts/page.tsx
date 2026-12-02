@@ -62,6 +62,44 @@ function Row({ a, showCentre }: { a: FeeAccountSummary; showCentre: boolean }) {
   );
 }
 
+/** Phones: one card per student instead of a table that scrolls sideways. */
+function PhoneRow({ a, showCentre }: { a: FeeAccountSummary; showCentre: boolean }) {
+  return (
+    <li className="border-t border-neutral-100 py-3 first:border-t-0 dark:border-neutral-800">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <Link
+            href={`/fees/accounts/${a.id}`}
+            className="font-medium text-neutral-800 hover:underline dark:text-white/90"
+          >
+            {a.student.name}
+          </Link>
+          <p className="text-xs text-neutral-500 dark:text-neutral-400">
+            {a.title}
+            {a.cohort ? ` · ${a.cohort.name}` : ""}
+            {showCentre ? ` · ${a.instituteName}` : ""}
+          </p>
+        </div>
+        <StandingChip standing={a.standing} />
+      </div>
+      <p className="mt-1.5 text-sm tabular-nums text-neutral-700 dark:text-neutral-300">
+        Paid {money(a.paid)} of {money(a.net)}
+        {a.overdue ? (
+          <span className="font-medium text-danger-700 dark:text-danger-400">
+            {" "}
+            · {money(a.overdue)} overdue
+          </span>
+        ) : null}
+      </p>
+      {a.nextDue ? (
+        <p className="text-xs text-neutral-500 dark:text-neutral-400">
+          Next: {money(a.nextDue.amount)} on {shortDate(a.nextDue.date, false)}
+        </p>
+      ) : null}
+    </li>
+  );
+}
+
 function AccountsContent() {
   const api = useFeesApi();
   const router = useRouter();
@@ -174,49 +212,61 @@ function AccountsContent() {
             actionHref={search || standing ? undefined : "/fees/accounts/new"}
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[48rem] text-sm">
-              <caption className="sr-only">Student fee accounts</caption>
-              <thead>
-                <tr className="text-left text-xs text-neutral-500 dark:text-neutral-400">
-                  <th scope="col" className="pb-2 font-medium">
-                    Student
-                  </th>
-                  <th scope="col" className="pb-2 pr-3 text-right font-medium">
-                    Fee
-                  </th>
-                  <th scope="col" className="pb-2 pr-3 text-right font-medium">
-                    Paid
-                  </th>
-                  <th scope="col" className="pb-2 pr-3 text-right font-medium">
-                    Overdue
-                  </th>
-                  <th scope="col" className="pb-2 pr-3 font-medium">
-                    Next due
-                  </th>
-                  <th scope="col" className="pb-2 text-right font-medium">
-                    <span className="sr-only">Standing</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((a) => (
-                  <Row key={a.id} a={a} showCentre={headOffice} />
-                ))}
-              </tbody>
-              <tfoot>
-                <tr className="border-t-2 border-neutral-200 text-sm font-medium dark:border-neutral-700">
-                  <th scope="row" className="pt-3 text-left">
-                    {rows.length} student{rows.length === 1 ? "" : "s"}
-                  </th>
-                  <td className="pt-3 pr-3 text-right tabular-nums">{money(totals.net)}</td>
-                  <td className="pt-3 pr-3 text-right tabular-nums">{money(totals.paid)}</td>
-                  <td className="pt-3 pr-3 text-right tabular-nums">{money(totals.overdue)}</td>
-                  <td colSpan={2} />
-                </tr>
-              </tfoot>
-            </table>
-          </div>
+          <>
+            <ul className="sm:hidden" aria-label="Student fee accounts">
+              {rows.map((a) => (
+                <PhoneRow key={a.id} a={a} showCentre={headOffice} />
+              ))}
+              <li className="border-t-2 border-neutral-200 pt-3 text-sm font-medium tabular-nums dark:border-neutral-700">
+                {rows.length} student{rows.length === 1 ? "" : "s"} · paid {money(totals.paid)} of{" "}
+                {money(totals.net)}
+                {totals.overdue ? ` · ${money(totals.overdue)} overdue` : ""}
+              </li>
+            </ul>
+            <div className="relative hidden overflow-x-auto sm:block">
+              <table className="w-full min-w-[48rem] text-sm">
+                <caption className="sr-only">Student fee accounts</caption>
+                <thead>
+                  <tr className="text-left text-xs text-neutral-500 dark:text-neutral-400">
+                    <th scope="col" className="pb-2 font-medium">
+                      Student
+                    </th>
+                    <th scope="col" className="pb-2 pr-3 text-right font-medium">
+                      Fee
+                    </th>
+                    <th scope="col" className="pb-2 pr-3 text-right font-medium">
+                      Paid
+                    </th>
+                    <th scope="col" className="pb-2 pr-3 text-right font-medium">
+                      Overdue
+                    </th>
+                    <th scope="col" className="pb-2 pr-3 font-medium">
+                      Next due
+                    </th>
+                    <th scope="col" className="pb-2 text-right font-medium">
+                      <span className="sr-only">Standing</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((a) => (
+                    <Row key={a.id} a={a} showCentre={headOffice} />
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t-2 border-neutral-200 text-sm font-medium dark:border-neutral-700">
+                    <th scope="row" className="pt-3 text-left">
+                      {rows.length} student{rows.length === 1 ? "" : "s"}
+                    </th>
+                    <td className="pt-3 pr-3 text-right tabular-nums">{money(totals.net)}</td>
+                    <td className="pt-3 pr-3 text-right tabular-nums">{money(totals.paid)}</td>
+                    <td className="pt-3 pr-3 text-right tabular-nums">{money(totals.overdue)}</td>
+                    <td colSpan={2} />
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </>
         )}
       </Card>
     </main>

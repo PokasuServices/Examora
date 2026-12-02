@@ -544,7 +544,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
           <li><span class="n">1</span><span>Home dashboards: "Needs your attention", charts and quick actions for every role (ADR-0036)</span><span class="state">Done</span></li>
           <li><span class="n">2</span><span>Theme settings: the institute's own colour (shades worked out, kept readable) and logo upload (ADR-0037)</span><span class="state">Done</span></li>
           <li><span class="n">3</span><span>One address for everyone: staff at /staff on port 3000, one sign-in, My account for staff (ADR-0038)</span><span class="state">Done</span></li>
-          <li><span class="n">4</span><span>Every page checked and fixed for phones and tablets</span><span class="state next">Next</span></li>
+          <li><span class="n">4</span><span>Every page checked and fixed for phones and tablets; sessions survive two tabs and server restarts (ADR-0039)</span><span class="state">Done</span></li>
         </ol>
         <h3>Planned after 1.0</h3>
         <ol class="phases">
@@ -595,6 +595,11 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
     <div class="callout" style="margin:18px 0">
       <h3 style="margin:0 0 6px">New in 1.1: one address, one sign-in</h3>
       <p style="margin:0">Everyone now uses <b>localhost:3000</b>. Staff pages are under <b>/staff</b> on the same address (for example <code>localhost:3000/staff/today</code>), and one sign-in covers the whole site, so nobody signs in twice. Staff have their own <b>My account</b> page in the user menu: name, phone, password and signed-in devices. To be two people at once, use a second browser or a private window.</p>
+    </div>
+    <div class="callout" style="margin:18px 0">
+      <h3 style="margin:0 0 6px">New in 1.1: phones and tablets</h3>
+      <p style="margin:0 0 8px">Every page for every role was opened at phone width (390 px) and tablet width (768 px): nothing scrolls sideways or gets cut off. On a phone, <b>Student fees</b> shows one card per student (paid of fee, overdue, next due), the <b>Timetable</b> lists one day under another, and long titles wrap instead of being cut. Every wide list (admissions, users, dues, moderation, orders and 50 more) turns into one small card per row on a phone, each value labelled with its column, so nothing hides off to the right; tablets keep the table. Student pages' buttons, tabs and progress bars now follow the institute's colour.</p>
+      <p style="margin:0">Staying signed in is sturdier too: with the website and the staff pages open in two tabs, both can refresh at once without signing you out, and if the server is restarting the page waits and tries again instead of sending you to the sign-in page.</p>
     </div>
 
     <div class="walks">

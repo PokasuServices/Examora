@@ -118,13 +118,13 @@ function ProfileContent() {
         subtitle="Your batches and how the last 30 days went."
       />
       <ToneCard tone="indigo" className="flex items-center gap-4 p-5">
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-600 text-lg font-semibold text-white">
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-600 text-lg font-semibold text-white">
           {(w?.mentor.name ?? user?.email ?? "?").slice(0, 1).toUpperCase()}
         </span>
         <div>
           <p className="font-heading text-lg font-semibold">{w?.mentor.name ?? "…"}</p>
           <p className="text-sm text-neutral-500">{user?.email}</p>
-          <p className="mt-0.5 flex items-center gap-1 text-xs text-indigo-700 dark:text-indigo-300">
+          <p className="mt-0.5 flex items-center gap-1 text-xs text-primary-700 dark:text-primary-300">
             <GraduationCap size={12} aria-hidden="true" /> Mentor
           </p>
         </div>

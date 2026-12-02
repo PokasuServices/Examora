@@ -270,7 +270,7 @@ function SubjectsBlock({ a }: { a: AttemptAnalysis }) {
               aria-label={`${s.title}: ${s.correct} of ${s.total} correct`}
             >
               <span
-                className="block h-full origin-left rounded-full bg-gradient-to-r from-indigo-500 to-indigo-600 motion-safe:animate-grow-x"
+                className="block h-full origin-left rounded-full bg-gradient-to-r from-primary-500 to-primary-600 motion-safe:animate-grow-x"
                 style={{ width: `${s.percent}%` }}
               />
             </span>
@@ -290,7 +290,7 @@ function SectionsBlock({ a }: { a: AttemptAnalysis }) {
     <div>
       <BlockTitle>By section</BlockTitle>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[520px] text-left text-sm">
+        <table className="table-stack w-full min-w-[520px] text-left text-sm">
           <thead className="text-xs text-neutral-500 dark:text-neutral-400">
             <tr>
               <th scope="col" className="py-2 pr-3 font-medium">

@@ -4,6 +4,7 @@ import "katex/dist/katex.min.css";
 import "./globals.css";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { Providers } from "./providers";
+import { TableLabels } from "@/components/table-labels";
 
 // Design system typefaces (Student Dashboard spec, 2026-08-01): Plus Jakarta
 // Sans for headings, Inter for body/UI text. Self-hosted via next/font — no
@@ -38,6 +39,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         className="min-h-screen bg-neutral-50 font-sans text-neutral-900 antialiased dark:bg-neutral-950 dark:text-neutral-300"
       >
         <Providers>{children}</Providers>
+        {/* Phones: wide tables read as labelled cards (globals.css, table-stack). */}
+        <TableLabels />
       </body>
     </html>
   );

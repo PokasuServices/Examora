@@ -224,7 +224,7 @@ function CollectionContent() {
               />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[44rem] text-sm">
+                <table className="table-stack w-full min-w-[44rem] text-sm">
                   <caption className="sr-only">
                     Receipts from {span.from} to {span.to}
                   </caption>

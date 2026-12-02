@@ -24,7 +24,7 @@ export function ReportTable({ result }: { result: ReportResult }) {
 
   return (
     <div className="overflow-x-auto rounded-md border border-neutral-200 dark:border-neutral-800">
-      <table className="w-full min-w-[640px] text-left text-sm">
+      <table className="table-stack w-full min-w-[640px] text-left text-sm">
         <thead className="bg-neutral-50 dark:bg-white/[0.03]">
           <tr>
             {result.columns.map((col) => (

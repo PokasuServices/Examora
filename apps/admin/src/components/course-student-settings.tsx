@@ -386,7 +386,7 @@ export function CourseStudentSettings({
           <p className="text-sm text-neutral-500">Add subjects in the curriculum below first.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-[640px]">
+            <table className="table-stack min-w-[640px]">
               <tbody>
                 {subjects.map((s) => (
                   <SubjectRow key={`${s.id}-${s.updatedAt}`} subject={s} onSaved={loadSubjects} />

@@ -136,7 +136,7 @@ export function VersionHistoryPanel({
           </p>
         ) : (
           <div className="overflow-x-auto contain-layout rounded-md border border-neutral-100 dark:border-neutral-800">
-            <table className="w-full min-w-[480px] text-left text-sm">
+            <table className="table-stack w-full min-w-[480px] text-left text-sm">
               <thead className="bg-neutral-50 dark:bg-white/[0.03]">
                 <tr>
                   <th className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">

@@ -177,7 +177,7 @@ function DuesContent() {
               </Button>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[40rem] text-sm">
+              <table className="table-stack w-full min-w-[40rem] text-sm">
                 <caption className="sr-only">
                   {tab === "overdue" ? "Overdue instalments" : "Instalments due soon"}
                 </caption>

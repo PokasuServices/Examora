@@ -17,7 +17,7 @@ export function CoursePerformanceSection({ entries }: { entries: AdminCoursePerf
           <EmptyState heading="No published courses yet" />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
+            <table className="table-stack w-full min-w-[640px] text-left text-sm">
               <thead>
                 <tr className="text-xs font-semibold uppercase tracking-wide text-neutral-500 dark:text-neutral-400">
                   <th className="px-3 py-2">Course</th>

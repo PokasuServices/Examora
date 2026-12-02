@@ -13,14 +13,31 @@ import { ApiError, apiRequest, type ApiRequestOptions, type ExamoraApp } from ".
  */
 const bootstrapRefresh = new Map<string, Promise<{ accessToken: string }>>();
 
+/** The server didn't answer (restarting, offline, a proxy error): worth retrying, not a sign-out. */
+const isUnreachable = (err: unknown): boolean => !(err instanceof ApiError) || err.status >= 500;
+
+async function refreshWithRetry(
+  baseUrl: string,
+  app?: ExamoraApp,
+): Promise<{ accessToken: string }> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await apiRequest<{ accessToken: string }>("/auth/refresh", {
+        baseUrl,
+        app,
+        method: "POST",
+      });
+    } catch (err) {
+      if (!isUnreachable(err) || attempt >= 3) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** attempt));
+    }
+  }
+}
+
 function refreshOnce(baseUrl: string, app?: ExamoraApp): Promise<{ accessToken: string }> {
   let pending = bootstrapRefresh.get(baseUrl);
   if (!pending) {
-    pending = apiRequest<{ accessToken: string }>("/auth/refresh", {
-      baseUrl,
-      app,
-      method: "POST",
-    });
+    pending = refreshWithRetry(baseUrl, app);
     bootstrapRefresh.set(baseUrl, pending);
     const forget = () => {
       // Keep it a moment so the second Strict Mode run still finds it.
@@ -218,6 +235,9 @@ export function AuthProvider({
           return result.accessToken;
         })
         .catch((err: unknown) => {
+          // Still unreachable after retries: keep the session; this request
+          // fails and the page offers to try again.
+          if (isUnreachable(err)) return null;
           if (isLicenceBlock(err)) setSignedOutReason(err.message);
           tokenRef.current = null;
           setAccessToken(null);

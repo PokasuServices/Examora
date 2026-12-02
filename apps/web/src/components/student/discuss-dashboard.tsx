@@ -133,7 +133,7 @@ export function DiscussDashboard() {
                     className={cn(
                       "block rounded-lg border px-3 py-2 transition hover:shadow-soft-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
                       r.isNew
-                        ? "border-indigo-200 bg-indigo-50/60 dark:border-indigo-500/30 dark:bg-indigo-500/10"
+                        ? "border-primary-200 bg-primary-50/60 dark:border-primary-500/30 dark:bg-primary-500/10"
                         : "border-neutral-200 dark:border-neutral-800",
                     )}
                   >
@@ -146,7 +146,7 @@ export function DiscussDashboard() {
                       </span>
                       <span className="shrink-0">
                         {r.isNew ? (
-                          <span className="mr-1.5 rounded-full bg-indigo-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                          <span className="mr-1.5 rounded-full bg-primary-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                             New
                           </span>
                         ) : null}

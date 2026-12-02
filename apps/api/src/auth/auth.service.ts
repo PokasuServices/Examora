@@ -49,6 +49,13 @@ const EMAIL_VERIFICATION_EXPIRY = "24h";
 const PASSWORD_RESET_EXPIRY = "1h";
 
 /**
+ * How long a just-rotated refresh token still works (ADR-0039): long enough for
+ * a second tab that refreshed at the same moment, or a reload that lost the
+ * response, but only while the session that replaced it is still live.
+ */
+export const ROTATION_GRACE_MS = 30_000;
+
+/**
  * Sprint 1 authentication service (ADR-0006, ADR-0009, ADR-0010).
  * - Refresh rotates the token on every use (closes TD-008).
  * - Self-registration always assigns the STUDENT role; mentor/reviewer/admin
@@ -225,7 +232,10 @@ export class AuthService {
     const tokenHash = hashToken(refreshTokenPlain);
     const stored = await this.prisma.refreshToken.findUnique({ where: { tokenHash } });
 
-    if (!stored || stored.revokedAt || stored.expiresAt < new Date()) {
+    if (!stored || stored.expiresAt < new Date()) {
+      throw new UnauthorizedException("Invalid or expired refresh token");
+    }
+    if (stored.revokedAt && !(await this.inRotationGrace(stored))) {
       throw new UnauthorizedException("Invalid or expired refresh token");
     }
 
@@ -234,12 +244,32 @@ export class AuthService {
       throw new UnauthorizedException("Invalid or expired refresh token");
     }
 
-    await this.prisma.refreshToken.update({
-      where: { id: stored.id },
-      data: { revokedAt: new Date() },
+    const session = await this.issueSession(user, meta);
+    // Rotate: only the first refresh with this token marks it replaced; one
+    // that raced it (or came back within the grace) leaves that record alone.
+    await this.prisma.refreshToken.updateMany({
+      where: { id: stored.id, revokedAt: null },
+      data: { revokedAt: new Date(), replacedById: session.sessionId },
     });
+    return session.tokens;
+  }
 
-    return this.issueTokens(user, meta);
+  /**
+   * A rotated token is accepted again only briefly, and only while the session
+   * that replaced it is live: signing out, a password change or revoking that
+   * device ends the session for good.
+   */
+  private async inRotationGrace(stored: {
+    revokedAt: Date | null;
+    replacedById: string | null;
+  }): Promise<boolean> {
+    if (!stored.revokedAt || !stored.replacedById) return false;
+    if (Date.now() - stored.revokedAt.getTime() > ROTATION_GRACE_MS) return false;
+    const successor = await this.prisma.refreshToken.findUnique({
+      where: { id: stored.replacedById },
+      select: { revokedAt: true, expiresAt: true },
+    });
+    return !!successor && !successor.revokedAt && successor.expiresAt > new Date();
   }
 
   async logout(refreshTokenPlain: string, meta: RequestMeta): Promise<void> {
@@ -608,6 +638,14 @@ export class AuthService {
     user: NonNullable<UserWithRoles>,
     meta: RequestMeta,
   ): Promise<IssuedTokens> {
+    return (await this.issueSession(user, meta)).tokens;
+  }
+
+  /** Issues tokens and says which refresh-token row (session) backs them. */
+  private async issueSession(
+    user: NonNullable<UserWithRoles>,
+    meta: RequestMeta,
+  ): Promise<{ tokens: IssuedTokens; sessionId: string }> {
     const { auth } = this.configService.getOrThrow<AppConfig>("app");
 
     // No sessions for a client whose licence is suspended, expired or not yet
@@ -617,7 +655,7 @@ export class AuthService {
     const accessToken = await this.signAccessToken(user);
     const refreshToken = generateOpaqueToken();
 
-    await this.prisma.refreshToken.create({
+    const row = await this.prisma.refreshToken.create({
       data: {
         userId: user.id,
         tokenHash: hashToken(refreshToken),
@@ -625,9 +663,13 @@ export class AuthService {
         ipAddress: meta.ipAddress,
         expiresAt: expiresAtFromNow(auth.refreshExpiresIn),
       },
+      select: { id: true },
     });
 
-    return { accessToken, refreshToken, user: await this.toAuthenticatedUser(user) };
+    return {
+      tokens: { accessToken, refreshToken, user: await this.toAuthenticatedUser(user) },
+      sessionId: row.id,
+    };
   }
 
   private async signAccessToken(user: NonNullable<UserWithRoles>): Promise<string> {

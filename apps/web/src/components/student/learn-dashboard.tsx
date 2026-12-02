@@ -172,12 +172,12 @@ function ContinueCard({ d, courseTitle }: { d: LearnDashboard; courseTitle: stri
       <div className="flex flex-wrap items-center gap-4">
         <ToneIcon tone="indigo" icon={c?.kind === "quiz" ? FileQuestion : BookOpen} size="lg" />
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium uppercase tracking-wide text-indigo-700/80 dark:text-indigo-300/80">
+          <p className="text-xs font-medium uppercase tracking-wide text-primary-700/80 dark:text-primary-300/80">
             {c ? "Continue where you left off" : "Your progress"}
           </p>
           {c ? (
             <>
-              <p className="truncate text-lg font-semibold text-neutral-900 dark:text-white">
+              <p className="line-clamp-2 text-lg font-semibold text-neutral-900 dark:text-white sm:line-clamp-1">
                 {c.title}
               </p>
               <p className="truncate text-sm text-neutral-500 dark:text-neutral-400">
@@ -192,14 +192,15 @@ function ContinueCard({ d, courseTitle }: { d: LearnDashboard; courseTitle: stri
             </p>
           )}
         </div>
-        <div className="flex flex-col items-end gap-2">
+        {/* Phones: its own row under the title, so the title isn't squeezed. */}
+        <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:flex-col sm:items-end">
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
             <Zap size={12} aria-hidden="true" /> {d.xpThisWeek} XP this week
           </span>
           {c ? (
             <Link
               href={c.kind === "lesson" ? `/learn/lessons/${c.id}` : `/learn/quizzes/${c.id}`}
-              className="inline-flex h-10 items-center gap-1.5 rounded-md bg-indigo-600 px-4 text-sm font-medium text-white transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-neutral-900"
+              className="inline-flex h-10 items-center gap-1.5 rounded-md bg-primary-600 px-4 text-sm font-medium text-white transition hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-neutral-900"
             >
               Continue <ArrowRight size={16} aria-hidden="true" />
             </Link>
@@ -216,12 +217,12 @@ function ContinueCard({ d, courseTitle }: { d: LearnDashboard; courseTitle: stri
           aria-valuemax={100}
         >
           <div
-            className="h-full origin-left rounded-full bg-gradient-to-r from-indigo-500 to-cyan-500 motion-safe:animate-grow-x"
+            className="h-full origin-left rounded-full bg-gradient-to-r from-primary-500 to-cyan-500 motion-safe:animate-grow-x"
             style={{ width: `${d.percent}%` }}
           />
         </div>
         <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-          <strong className="text-indigo-700 dark:text-indigo-300">{d.percent}%</strong> of{" "}
+          <strong className="text-primary-700 dark:text-primary-300">{d.percent}%</strong> of{" "}
           {courseTitle} done
         </p>
       </div>
@@ -353,7 +354,7 @@ function TopicBoard({
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500",
                 selected
-                  ? "bg-indigo-600 text-white shadow-sm"
+                  ? "bg-primary-600 text-white shadow-sm"
                   : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200 dark:bg-white/5 dark:text-neutral-300",
               )}
             >
@@ -382,7 +383,7 @@ function TopicBoard({
               <li
                 key={t.id}
                 className={cn(
-                  "group flex items-center gap-3 rounded-lg border border-neutral-200 bg-white px-3 py-2.5 transition hover:border-indigo-200 hover:shadow-soft-hover motion-safe:animate-fade-up motion-reduce:transition-none dark:border-neutral-800 dark:bg-neutral-900",
+                  "group flex items-center gap-3 rounded-lg border border-neutral-200 bg-white px-3 py-2.5 transition hover:border-primary-200 hover:shadow-soft-hover motion-safe:animate-fade-up motion-reduce:transition-none dark:border-neutral-800 dark:bg-neutral-900",
                   t.onHold && "opacity-70",
                 )}
                 style={stagger(Math.min(i, 12), 30)}
@@ -395,7 +396,7 @@ function TopicBoard({
                   href={`/learn/topics/${t.id}`}
                   className="min-w-0 flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                 >
-                  <span className="block truncate text-sm font-medium text-neutral-800 group-hover:text-indigo-700 dark:text-white/90">
+                  <span className="block truncate text-sm font-medium text-neutral-800 group-hover:text-primary-700 dark:text-white/90">
                     {t.title}
                   </span>
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-neutral-500">

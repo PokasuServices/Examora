@@ -209,7 +209,7 @@ function DashboardContent() {
 
         <Attention extra={todo} />
 
-        <section aria-label="At a glance" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <section aria-label="At a glance" className="grid gap-4 sm:grid-cols-3">
           <StatTile
             index={0}
             tone={percentTone(attendance)}

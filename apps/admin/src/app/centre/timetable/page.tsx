@@ -212,15 +212,16 @@ function TimetableContent() {
           <RetryInline message="Couldn't load the timetable" onRetry={load} />
         </Card>
       ) : (
-        <div className="overflow-x-auto contain-layout">
-          <div className="grid min-w-[980px] grid-cols-7 gap-2">
+        // Phones: one day under another. Wider screens: the week side by side.
+        <div className="contain-layout md:overflow-x-auto">
+          <div className="grid grid-cols-1 gap-2 md:min-w-[980px] md:grid-cols-7">
             {days.map((d) => {
               const list = data.sessions.filter((s) => s.date === d);
               return (
                 <div
                   key={d}
                   className={cn(
-                    "min-h-[12rem] rounded-card border p-2",
+                    "rounded-card border p-2 md:min-h-[12rem]",
                     d === today
                       ? "border-primary-400 bg-white dark:border-primary-500/60 dark:bg-neutral-900"
                       : "border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900",

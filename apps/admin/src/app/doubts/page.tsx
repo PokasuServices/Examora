@@ -81,7 +81,7 @@ function Thread({ id, onChanged }: { id: string; onChanged: () => void }) {
             className={cn(
               "rounded-lg p-3",
               r.isStaff
-                ? "ml-6 bg-indigo-50 dark:bg-indigo-500/10"
+                ? "ml-6 bg-primary-50 dark:bg-primary-500/10"
                 : "bg-white shadow-soft dark:bg-neutral-900",
             )}
           >
