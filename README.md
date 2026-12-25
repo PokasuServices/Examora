@@ -266,6 +266,7 @@ and `guardian@examora.test`, plus numbered accounts like `student0001@bulk.examo
 | Every page shows an error (500) after a `git pull`                   | Stop with `Ctrl + C` and run `pnpm dev` again.                                                                                                                                                 |
 | Login says the email or password is wrong                            | Run `pnpm db:seed` — it recreates the sample accounts and resets their password. Also check you chose the right role (Student, Mentor, …) on the login page.                                   |
 | Website shows **"API: unreachable"** or data doesn't load            | The backend is still starting — wait 10–20 seconds and refresh. If it persists, restart `pnpm dev`.                                                                                            |
+| `pnpm dev` fails with `spawn UNKNOWN` (Windows)                      | Windows **Smart App Control** blocks `turbo.exe` because it isn't signed. Run `pnpm dev:direct` instead: it starts the same apps without turbo, and keeps your Windows protection on.          |
 | `pnpm` is not recognised                                             | Run `corepack enable` once (needs Node.js installed first), then open a new terminal.                                                                                                          |
 | `docker compose up` says a port is already allocated                 | Another project uses it. In `.env` change the `*_PORT` value **and** the matching URL (`DATABASE_URL`, `REDIS_URL`, or `S3_ENDPOINT` for `MINIO_PORT`).                                        |
 | Uploaded files won't download / seed says "S3/MinIO unavailable"     | `S3_ENDPOINT` in `.env` must use the same port as `MINIO_PORT`. Fix it, then run `pnpm db:seed` again.                                                                                         |
@@ -597,6 +598,30 @@ the app(s) you asked for — it does not require running `pnpm build` first, and
 a completely fresh clone in both Docker and native infra modes, same as plain `pnpm dev`. Switch
 which app you're running any time by stopping the command and starting a different one; the package
 builds are cached by Turborepo, so switching is near-instant after the first run.
+
+### Without turbo (Windows Smart App Control)
+
+All the commands above go through Turborepo (`turbo.exe`). Windows 11's **Smart App Control** refuses
+to run programs that aren't digitally signed, and `turbo.exe` isn't, so with it switched on they fail
+with `spawn UNKNOWN` ("An Application Control policy has blocked this file"). Turbo is a developer tool
+only; it isn't part of Examora and never runs for your users. Instead of turning that protection off:
+
+```bash
+pnpm dev:direct   # builds the shared packages once (in order), then starts API + Web + Admin
+```
+
+It uses pnpm alone, so nothing unsigned runs. Unlike `pnpm dev` it doesn't watch the shared packages:
+after changing one under `packages/`, stop it and run it again. The other checks work the same way
+without turbo:
+
+```bash
+pnpm -r --no-bail run typecheck
+pnpm -r --no-bail run lint
+pnpm -r --no-bail --workspace-concurrency=1 run test
+pnpm --filter @examora/api run test:e2e
+```
+
+The git commit hook (`lint-staged`) doesn't use turbo, so committing works either way.
 
 ## Common Commands
 

@@ -269,7 +269,7 @@ body { font-size: 12.5px; -webkit-print-color-adjust: exact; print-color-adjust:
     <div class="section-head">
       <div class="eyebrow">1 · Apps &amp; ports</div>
       <h2>Three apps, one API, four helper services</h2>
-      <p class="muted">Both websites talk only to the API. The API holds every rule (who may see what, licence limits, tenancy) and stores everything in PostgreSQL. Start it all with <code>docker compose up -d</code> then <code>pnpm dev</code>.</p>
+      <p class="muted">Both websites talk only to the API. The API holds every rule (who may see what, licence limits, tenancy) and stores everything in PostgreSQL. Start it all with <code>docker compose up -d</code> then <code>pnpm dev</code>. On Windows with Smart App Control on, which blocks the unsigned <code>turbo.exe</code>, use <code>pnpm dev:direct</code>: the same apps, started without turbo.</p>
     </div>
     <div class="frame">
       <svg viewBox="0 0 1080 560" role="img" aria-labelledby="arch-t">

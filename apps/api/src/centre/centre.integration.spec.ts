@@ -8,6 +8,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { LicenceService } from "../tenancy/licence.service";
 import { TenancyService } from "../tenancy/tenancy.service";
 import { UsersService } from "../users/users.service";
+import { addDays, todayIndia } from "../fees/fees.util";
 import { AdmissionsService } from "./admissions.service";
 import { CentreContext } from "./centre-context";
 import { classesBetween, LeaveService } from "./leave.service";
@@ -36,6 +37,10 @@ describe("coordinator tools (integration)", () => {
   const notices = new NoticesService(prisma, ctx, notifications, audit, guardians);
 
   const tag = `centre-spec-${Date.now()}`;
+  // Leave may start at most two weeks back, so the missed class and the leave
+  // are dated from today rather than fixed days that age out.
+  const missedDay = addDays(todayIndia(), -3);
+  const nextDay = addDays(todayIndia(), -2);
   const clientId = randomUUID();
   const pune = randomUUID();
   const nashik = randomUUID();
@@ -91,12 +96,12 @@ describe("coordinator tools (integration)", () => {
           { cohortId: ids.batch!, userId: ids.other! },
         ],
       });
-      // A class last Monday the student missed.
+      // A class a few days ago that the student missed.
       ids.session = (
         await prisma.classSession.create({
           data: {
             cohortId: ids.batch!,
-            date: new Date("2026-11-23T00:00:00Z"),
+            date: new Date(`${missedDay}T00:00:00Z`),
             start: "10:00",
             end: "11:00",
           },
@@ -186,8 +191,8 @@ describe("coordinator tools (integration)", () => {
     const l = await asCentre(pune, () =>
       leave.apply(ids.student!, {
         type: "SICK",
-        fromDate: "2026-11-23",
-        toDate: "2026-11-24",
+        fromDate: missedDay,
+        toDate: nextDay,
         reason: "Fever",
       }),
     );
@@ -196,8 +201,8 @@ describe("coordinator tools (integration)", () => {
       asCentre(pune, () =>
         leave.apply(ids.student!, {
           type: "OTHER",
-          fromDate: "2026-11-24",
-          toDate: "2026-11-24",
+          fromDate: nextDay,
+          toDate: nextDay,
           reason: "Again",
         }),
       ),

@@ -21,6 +21,7 @@
     "dev:web": "turbo run build --filter=\"@examora/web^...\" --filter=\"@examora/api^...\" && turbo run dev --filter=@examora/web --filter=@examora/api",
     "dev:admin": "turbo run build --filter=\"@examora/admin^...\" --filter=\"@examora/api^...\" && turbo run dev --filter=@examora/admin --filter=@examora/api",
     "dev:api": "turbo run build --filter=\"@examora/api^...\" && turbo run dev --filter=@examora/api",
+    "dev:direct": "pnpm -r --filter \"./packages/*\" --filter @examora/database run build && pnpm -r --parallel --filter @examora/api --filter @examora/web --filter @examora/admin run dev",
     "lint": "turbo run lint",
     "lint:fix": "turbo run lint -- --fix",
     "typecheck": "turbo run typecheck",
